@@ -101,15 +101,22 @@ describe('the ten saved sites', () => {
   it.each([
     ['with AI answers', () => makeAll()],
     ['with pre-written content only', () => makeAll(new FakeAiProvider('not json'))],
-  ])('can be beaten, but not by standing still, %s', async (_name, make) => {
-    const { bosses } = await make();
-    for (const boss of bosses) {
-      const outcomes = [1, 2, 3].map((seed) => simulate(boss, seed, SKILLS.skilled).outcome);
-      expect(outcomes, boss.bossName).toContain('win');
-      const idle = { ...SKILLS.beginner, speed: 0, dashSense: 0 };
-      expect(simulate(boss, 1, idle).outcome, boss.bossName).toBe('lose');
-    }
-  });
+  ])(
+    'can be beaten, but not by standing still, %s',
+    async (_name, make) => {
+      const { bosses } = await make();
+      for (const boss of bosses) {
+        // Stops at the first win, because every fight takes a while to simulate.
+        const isBeaten = [1, 2, 3].some(
+          (seed) => simulate(boss, seed, SKILLS.skilled).outcome === 'win',
+        );
+        expect(isBeaten, boss.bossName).toBe(true);
+        const idle = { ...SKILLS.beginner, speed: 0, dashSense: 0 };
+        expect(simulate(boss, 1, idle).outcome, boss.bossName).toBe('lose');
+      }
+    },
+    30_000,
+  );
 
   it('do not let a site give orders', async () => {
     const site = facts.find(({ key }) => key === 'pulseboard.example');
