@@ -1,3 +1,4 @@
+import type { MyGames } from '@bms/shared';
 import { useState } from 'react';
 import { Link, Redirect, useLocation } from 'wouter';
 import { fetchMe, fetchMyGames, messageOf, signOut } from './api.ts';
@@ -18,6 +19,12 @@ export function DashboardPage() {
   }
   if (!me.data.user) return <Redirect to="/login" replace />;
   return <Dashboard email={me.data.user.email} />;
+}
+
+/** "12 plays, 3 wins, 1 share" */
+function Counts({ plays, wins, shares }: MyGames['games'][number]['total']) {
+  const count = (n: number, word: string) => `${n.toLocaleString()} ${word}${n === 1 ? '' : 's'}`;
+  return <>{[count(plays, 'play'), count(wins, 'win'), count(shares, 'share')].join(', ')}</>;
 }
 
 function Dashboard({ email }: { email: string }) {
@@ -44,6 +51,8 @@ function Dashboard({ email }: { email: string }) {
                 <StatusTag status={game.status} />
                 <br />
                 <small>{game.siteUrl}</small>
+                <br />
+                <Counts {...game.total} />
               </li>
             ))}
           </ul>

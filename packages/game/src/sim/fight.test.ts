@@ -204,7 +204,8 @@ describe.each(ATTACK_IDS)('%s', (id) => {
       attacks += play.attacksSeen[id] ?? 0;
     }
     expect(hits / attacks).toBeLessThan(0.1);
-  });
+    // Six whole fights take over 5 seconds, Vitest's limit, on a busy CI runner.
+  }, 30_000);
 });
 
 it.each(['aimed-shot', 'spread-fan', 'rain', 'bouncer', 'charge'] as const)(
