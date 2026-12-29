@@ -49,8 +49,22 @@ const send = (path: string, body: unknown, method = 'POST') =>
     body: JSON.stringify(body),
   });
 
-export const fetchGame = async (slug: string, signal: AbortSignal): Promise<PublicGame> =>
-  publicGameSchema.parse(await request(`/api/games/${encodeURIComponent(slug)}`, { signal }));
+/**
+ * The game that the server put in the page. Read here, because React replaces that part. It is used
+ * once, so that a player who comes back after an edit gets the new boss.
+ */
+let pageGame = publicGameSchema.safeParse(
+  JSON.parse(document.getElementById('game-data')?.textContent ?? 'null'),
+).data;
+
+export async function fetchGame(slug: string, signal: AbortSignal): Promise<PublicGame> {
+  const ready = pageGame;
+  pageGame = undefined;
+  if (ready?.slug === slug) return ready;
+  return publicGameSchema.parse(
+    await request(`/api/games/${encodeURIComponent(slug)}`, { signal }),
+  );
+}
 
 export const fetchMe = async (signal: AbortSignal): Promise<Me> =>
   meSchema.parse(await request('/api/me', { signal }));

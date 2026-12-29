@@ -29,6 +29,9 @@ export function authSettings(env: Env, requestUrl: string) {
   return { origin: env.APP_ORIGIN, secret: env.BETTER_AUTH_SECRET };
 }
 
+/** The address of the site, for full links. */
+export const siteOrigin = (env: Env, requestUrl: string) => authSettings(env, requestUrl).origin;
+
 /** Marks the browser that asked for a login link. */
 const ASKED_COOKIE = 'bms_login';
 

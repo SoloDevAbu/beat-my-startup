@@ -82,8 +82,14 @@ Newest last. Each entry says what was chosen and why.
     without AI.** A wrong joke there hurts people. This can change after tests with the real model.
 35. **The text filter is only a first line.** It knows English and misses things, so games stay
     unlisted until their owner is verified, and people can report them.
-36. **The proof that a site is yours is not stored.** It is an HMAC of the account and the host, so it
+36. **The server fills in the built web page for `/g/:slug`** instead of rendering React there. It adds
+    the title, preview tags, a readable start and the game data, so the app needs no second request.
+    `pnpm dev` serves that page without this step. Use `pnpm preview` to see it.
+37. **We draw preview pictures ourselves, in pixels, as PNG files.** The usual libraries add megabytes to
+    the Worker and need a font file. Ours are about 5 kB. The font has only Latin letters, so a name in
+    another script is replaced on the picture, but not in the title and description next to it.
+38. **The proof that a site is yours is not stored.** It is an HMAC of the account and the host, so it
     needs no table, and a tag that one maker added does not work for another account. The tag counts
     only in the page's head, on the same host, and without the query of the address.
-37. **A proven site stays official.** We do not check again later. An admin can hide a game when a
+39. **A proven site stays official.** We do not check again later. An admin can hide a game when a
     site changes hands.
