@@ -1,44 +1,11 @@
-import { execFileSync } from 'node:child_process';
-import { createHash, randomBytes } from 'node:crypto';
 import { expect, type Page, test } from '@playwright/test';
 import { checkPage } from './check-page.ts';
-
-/** Puts a copy of the demo boss in the local database, as a draft that this browser made. */
-async function openDraft(page: Page) {
-  const key = randomBytes(32).toString('hex');
-  const slug = `draft-${key.slice(0, 12)}`;
-  const hash = createHash('sha256').update(key).digest('hex');
-  const sql = `INSERT INTO games
-    (id, slug, site_url, site_key, config, maker_key_hash, created_at, updated_at)
-    SELECT '${slug}', '${slug}', site_url, site_key, config, '${hash}', 1, 1
-    FROM games WHERE slug = 'demo'`;
-  execFileSync(
-    'pnpm',
-    [
-      '--filter',
-      '@bms/api',
-      'exec',
-      'wrangler',
-      'd1',
-      'execute',
-      'DB',
-      '--local',
-      '--command',
-      sql,
-    ],
-    { stdio: ['ignore', 'ignore', 'inherit'] },
-  );
-  const url = test.info().project.use.baseURL ?? '';
-  await page.context().addCookies([{ name: 'bms_maker', value: key, url }]);
-  await page.goto(`/edit/${slug}`);
-  await expect(page.getByLabel('Boss name')).toHaveValue('The Deadline');
-  return slug;
-}
+import { openDraft } from './drafts.ts';
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 
 test('a maker edits a draft, signs in, publishes it and deletes it', async ({ page }) => {
-  const slug = await openDraft(page);
+  const slug = await openDraft(page, 0);
   await page.getByLabel('Boss name').fill('The Browser Boss');
   await button(page, 'Add a joke').click();
   await page.getByLabel('Joke 4').fill('   ');
@@ -82,7 +49,7 @@ test('a maker edits a draft, signs in, publishes it and deletes it', async ({ pa
 });
 
 test('the editor never loses what a maker typed', async ({ page, context }) => {
-  const slug = await openDraft(page);
+  const slug = await openDraft(page, 1);
 
   // Typing while a save is still running.
   let release = () => {};
