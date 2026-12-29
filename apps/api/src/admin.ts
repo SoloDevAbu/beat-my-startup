@@ -7,7 +7,7 @@ import {
   adminRemovalsSchema,
 } from '@bms/shared';
 import { DEMO_BOSSES } from '@bms/shared/demo';
-import { and, asc, desc, eq, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, isNull, lte, or, sql } from 'drizzle-orm';
 import { type Context, Hono } from 'hono';
 import { csrf } from 'hono/csrf';
 import { getSession, siteOrigin } from './auth.ts';
@@ -23,6 +23,8 @@ export const adminEmails = (env: Env): string[] =>
     .split(',')
     .map((email) => email.trim().toLowerCase())
     .filter(Boolean);
+
+const SPONSORED_MS = 7 * 24 * 60 * 60 * 1_000;
 
 const isAdmin = (env: Env, email: string) => {
   // "admin+anything@example.com" works too, so that browser tests can run at the same time.
@@ -103,7 +105,12 @@ admin.get('/games', async (c) => {
     .where(text ? matching(text.toLowerCase(), siteOrigin(c.env, c.req.url)) : undefined)
     .orderBy(desc(closeness(text)), desc(games.createdAt))
     .limit(50);
-  const list = rows.map((game) => ({ ...game, bossName: game.config.bossName }));
+  const now = Date.now();
+  const list = rows.map((game) => {
+    const until = game.sponsoredUntil?.getTime() ?? 0;
+    const sponsoredUntil = until > now ? until : null;
+    return { ...game, bossName: game.config.bossName, sponsoredUntil };
+  });
   return c.json(adminGamesSchema.parse({ games: list }) satisfies AdminGames);
 });
 
@@ -132,6 +139,33 @@ admin.post('/games/:slug/restore', async (c) => {
   const status = isDemo ? 'published' : 'draft';
   await db.update(games).set({ status, updatedAt: new Date() }).where(isHidden);
   return c.json({ ok: true });
+});
+
+/** Starts one sponsored week now. The Sponsor plan is sold by hand, so nothing else sets it. */
+admin.post('/games/:slug/sponsor', async (c) => {
+  const db = createDb(c.env.DB);
+  const ofSlug = eq(games.slug, c.req.param('slug'));
+  const isOver = or(isNull(games.sponsoredUntil), lte(games.sponsoredUntil, new Date()));
+  // Only live bosses of a proven site may stand on public lists.
+  const [game] = await db
+    .update(games)
+    .set({ sponsoredUntil: new Date(Date.now() + SPONSORED_MS) })
+    .where(and(ofSlug, isOver, eq(games.status, 'published'), eq(games.official, true)))
+    .returning();
+  if (game) return c.json({ ok: true });
+  if (!(await db.$count(games, ofSlug))) return notFound(c);
+  const message =
+    'Only a live boss of a proven site can be sponsored, and only one week at a time.';
+  return fail(c, 409, 'conflict', message);
+});
+
+admin.post('/games/:slug/end-sponsor', async (c) => {
+  const [game] = await createDb(c.env.DB)
+    .update(games)
+    .set({ sponsoredUntil: null })
+    .where(eq(games.slug, c.req.param('slug')))
+    .returning();
+  return game ? c.json({ ok: true }) : notFound(c);
 });
 
 admin.get('/removals', async (c) => {

@@ -32,6 +32,27 @@ test('someone asks to remove a site, and an admin finds the game', async ({ page
   await expect(page.getByRole('status')).toHaveText(new RegExp(`^${slug} is hidden\\.`));
   await page.getByRole('button', { name: `Restore ${slug}` }).click();
   await expect(page.getByRole('status')).toHaveText(new RegExp(`^${slug} is no longer hidden\\.`));
+  // Its site is not proven, so it cannot be sponsored.
+  await expect(page.getByRole('button', { name: 'Sponsor for a week' })).toHaveCount(0);
   await request.getByRole('button', { name: 'Mark as done' }).click();
   await expect(request).toHaveCount(0);
+});
+
+test('an admin sponsors a boss for a week and ends it', async ({ page }) => {
+  // A demo boss that no other test uses, and another one for each project that runs beside this one.
+  const slug = test.info().project.name === 'mobile' ? 'the-no-show' : 'the-vanity-metric';
+  await page.goto('/login?next=/admin');
+  await signInByEmail(page, `admin+${crypto.randomUUID()}@example.com`);
+  await page.getByLabel('Game link or website').fill(slug);
+  await page.getByRole('button', { name: 'Search' }).click();
+  await page.getByRole('button', { name: `Sponsor for a week: ${slug}` }).click();
+  await expect(page.getByText('Sponsored until')).toBeVisible();
+  await checkPage(page, 'admin-sponsored');
+  const player = await page.context().newPage();
+  await player.goto(`/g/${slug}`);
+  // Only the app draws this button. The server already sends the label.
+  await expect(player.getByRole('button', { name: 'Fight!' })).toBeVisible({ timeout: 20_000 });
+  await expect(player.getByText('Sponsored', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: `End sponsoring: ${slug}` }).click();
+  await expect(page.getByText('Sponsored until')).toHaveCount(0);
 });

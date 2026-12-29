@@ -35,7 +35,8 @@ progress, each in its own branch. Check the open pull requests before starting a
   The claim form (`apps/web/src/claim-prize.tsx`) is on the end screen of a won fight. A browser test wins
   a whole fight with a simulated player (`packages/game/dev/autoplay.ts`) and opens the prize. Only the
   controls differ from the real game.
-- A boss with `sponsored_until` in the future is marked as sponsored on its page and card. No page sets it yet.
+- A boss with `sponsored_until` in the future is marked as sponsored on its page and card. An admin
+  starts or ends that week on `/admin`.
 - Free bosses link to us before and after the fight. Launch and Pro take both links away.
 - A maker proves that a site is theirs with a meta tag or a DNS TXT record, in the editor. Their games
   of that page then lose the "Unofficial" label. Tested with made-up sites, not with a real one.
