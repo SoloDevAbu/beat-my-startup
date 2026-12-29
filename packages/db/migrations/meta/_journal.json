@@ -43,6 +43,13 @@
       "when": 1798538778506,
       "tag": "0005_prizes",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1798546474704,
+      "tag": "0006_removals",
+      "breakpoints": true
     }
   ]
 }

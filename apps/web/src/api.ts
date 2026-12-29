@@ -1,10 +1,15 @@
 import {
+  type AdminGames,
+  type AdminRemovals,
+  adminGamesSchema,
+  adminRemovalsSchema,
   apiErrorSchema,
   type Billing,
   billingSchema,
   type Checkout,
   type ClaimPrize,
   type CreatedGame,
+  type CreateRemoval,
   createdGameSchema,
   type DomainProof,
   domainProofSchema,
@@ -184,6 +189,21 @@ export async function fetchScoreCard(slug: string, shareId: string, name: string
   if (!response.ok) throw new Error(`Status ${response.status}`);
   return new File([await response.blob()], 'score-card.png', { type: 'image/png' });
 }
+export const askForRemoval = (request: CreateRemoval) => send('/api/removals', request);
+
+export const fetchAdminGames = async (q: string, signal: AbortSignal): Promise<AdminGames> =>
+  adminGamesSchema.parse(
+    await request(`/api/admin/games?${new URLSearchParams({ q })}`, { signal }),
+  );
+
+export const fetchRemovals = async (signal: AbortSignal): Promise<AdminRemovals> =>
+  adminRemovalsSchema.parse(await request('/api/admin/removals', { signal }));
+
+export const setHidden = (slug: string, hidden: boolean) =>
+  send(`/api/admin/games/${encodeURIComponent(slug)}/${hidden ? 'hide' : 'restore'}`, {});
+
+export const closeRemoval = (id: string) =>
+  send(`/api/admin/removals/${encodeURIComponent(id)}/close`, {});
 
 export const fetchMyPrize = async (slug: string, signal: AbortSignal): Promise<MyPrize> =>
   myPrizeSchema.parse(await request(`${myGame(slug)}/prize`, { signal }));

@@ -26,7 +26,7 @@ const code = async (response: Response) => apiErrorSchema.parse(await response.j
 /** A signed-in maker with one live game. */
 async function maker(slug: string) {
   const browser = api.browser();
-  await api.makeDraft(browser, slug);
+  await api.makeDraft(browser, slug, `https://${slug}.example/`);
   await browser.signIn(`${slug}@example.com`);
   await browser.request(`/api/my/games/${slug}/publish`, { method: 'POST' });
   const [game] = await api.db.select().from(games).where(eq(games.slug, slug));
@@ -155,7 +155,8 @@ describe('Pro', () => {
 
   it('allows more live games, and leaves them live when Pro ends', async () => {
     const { browser, accountId } = await maker('many-1');
-    for (const slug of ['many-2', 'many-3', 'many-4']) await api.makeDraft(browser, slug);
+    for (const slug of ['many-2', 'many-3', 'many-4'])
+      await api.makeDraft(browser, slug, `https://${slug}.example/`);
     await browser.signIn('many-1@example.com');
     const publish = (slug: string) =>
       browser.request(`/api/my/games/${slug}/publish`, { method: 'POST' });
