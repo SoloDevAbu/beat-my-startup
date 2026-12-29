@@ -1,6 +1,7 @@
 import type { BossConfig, PlayStats } from '@bms/shared';
 import type { GameHandle } from '@bms/shared/game';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { CalmSwitch, SoundButton, useFightSettings } from './fight-settings.tsx';
 
 type Phase =
   | { at: 'loading' }
@@ -17,6 +18,11 @@ export function Fight({ config, children }: { config: BossConfig; children: Reac
   const parent = useRef<HTMLDivElement>(null);
   const game = useRef<GameHandle | null>(null);
   const [phase, setPhase] = useState<Phase>({ at: 'loading' });
+  const settings = useFightSettings();
+  const { muted, calm } = settings;
+  /** The game loads for a while, and a setting may change until it is there. */
+  const latest = useRef(settings);
+  latest.current = settings;
 
   useEffect(() => {
     let left = false;
@@ -27,7 +33,6 @@ export function Fight({ config, children }: { config: BossConfig; children: Reac
       const handle = await mountGame({
         parent: parent.current,
         config,
-        reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
         onEvent: (event) => {
           if (left) return;
           if (event.type === 'started') setPhase({ at: 'fighting' });
@@ -37,6 +42,8 @@ export function Fight({ config, children }: { config: BossConfig; children: Reac
       });
       if (left) return handle.destroy();
       game.current = handle;
+      handle.setMuted(latest.current.muted);
+      handle.setReducedMotion(latest.current.calm);
       setPhase({ at: 'ready' });
     };
     setPhase({ at: 'loading' });
@@ -60,6 +67,9 @@ export function Fight({ config, children }: { config: BossConfig; children: Reac
     return () => document.removeEventListener('visibilitychange', onHide);
   }, []);
 
+  useEffect(() => game.current?.setMuted(muted), [muted]);
+  useEffect(() => game.current?.setReducedMotion(calm), [calm]);
+
   const start = () => game.current?.start(newSeed());
   const resume = () => {
     game.current?.resume();
@@ -82,6 +92,7 @@ export function Fight({ config, children }: { config: BossConfig; children: Reac
               >
                 {phase.at === 'loading' ? 'Waking the boss…' : 'Fight!'}
               </button>
+              <CalmSwitch calm={calm} onChange={settings.setCalm} />
             </>
           )}
           {phase.at === 'paused' && (
@@ -90,6 +101,7 @@ export function Fight({ config, children }: { config: BossConfig; children: Reac
               <button className="button" type="button" onClick={resume}>
                 Back to the fight
               </button>
+              <CalmSwitch calm={calm} onChange={settings.setCalm} />
             </>
           )}
           {phase.at === 'ended' && <Result config={config} stats={phase.stats} onAgain={start} />}
@@ -104,6 +116,7 @@ export function Fight({ config, children }: { config: BossConfig; children: Reac
           )}
         </div>
       )}
+      <SoundButton muted={muted} onChange={settings.setMuted} />
     </main>
   );
 }
