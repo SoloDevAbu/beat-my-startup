@@ -32,9 +32,13 @@ requests before starting anything.
   http://localhost:5180 (`dev/main.ts` lists the options) and `pnpm balance` shows how simulated
   players do.
 - The site reader in `packages/ai/src/site`: opens a public website safely and finds the product's
-  name, words and brand colors. Tested with a fake network only, and nothing uses it yet.
+  name, words and brand colors. Tested with a fake network only.
 - The boss maker in `packages/ai/src/boss`: turns those facts into a checked boss with AI, or with one of
   32 pre-written bosses when the AI fails or the month's money is used up. Tested with fake AI only.
+- The form on the home page and `POST /api/games` (`apps/api/src/create-game.ts`) turn a website into a
+  private draft and open it in the editor. With fakes, `taskly.example` and the other nine sample
+  names have their own boss. Other addresses are really opened and get a pre-written boss.
+  Three games per person per day, 30 tries per network. AI bosses are reused for 30 days.
 - Ten saved sample sites in `packages/ai/fixtures/sites` become ten clearly different, valid bosses, with
   pre-written content and with hand-written answers in place of the AI. One of them tries to give
   the AI orders.

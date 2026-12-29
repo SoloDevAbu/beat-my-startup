@@ -88,17 +88,27 @@ Newest last. Each entry says what was chosen and why.
 37. **We draw preview pictures ourselves, in pixels, as PNG files.** The usual libraries add megabytes to
     the Worker and need a font file. Ours are about 5 kB. The font has only Latin letters, so a name in
     another script is replaced on the picture, but not in the title and description next to it.
-38. **Dodo and Resend are called with `fetch`, without their libraries.** We need four requests, and the
+38. **A person's daily limit counts games, a network's limit counts tries.** A mistyped address
+    should not cost a game. Clearing cookies gives new games, so the network limit is the real
+    guard. It is higher because an office shares one address.
+39. **Only AI bosses about pages we could read are saved for reuse**, for 30 days, in `site_bosses`.
+    Otherwise a short outage of the AI or the site would decide what everyone gets. What a maker
+    edits is never reused for others.
+40. **With fake services, real websites are still opened.** Reading a site needs no key. Names ending
+    in `.example` never exist, so those give made-up sites for tests.
+41. **One day may use at most a fifth of the monthly AI money.** Limits per network can be passed by
+    someone with many addresses. This keeps such a day from ending AI bosses for the month.
+42. **Dodo and Resend are called with `fetch`, without their libraries.** We need four requests, and the
     Dodo library alone covers hundreds. Field names come from the types in `dodopayments` 2.68.
-39. **A partial refund changes nothing, a full one ends the plan.** Money back as a favour should not
+43. **A partial refund changes nothing, a full one ends the plan.** Money back as a favour should not
     take a boss away. A lost or unanswered dispute counts as a full refund.
-40. **Paid access is worked out from saved payment events, never stored as a status.** Services repeat
+44. **Paid access is worked out from saved payment events, never stored as a status.** Services repeat
     events and send them late. `payment_events` only grows, and `readEntitlements` in
     `packages/core` sorts by the time inside each event, so order and repeats cannot matter.
-41. **Pro stays on for 3 extra days after an unpaid renewal**, because confirmations and card retries
+45. **Pro stays on for 3 extra days after an unpaid renewal**, because confirmations and card retries
     take time. A canceled Pro ends exactly on its last day and a refunded one at once.
-42. **Live games stay live when Pro ends**, with our branding and without paid features. Breaking
+46. **Live games stay live when Pro ends**, with our branding and without paid features. Breaking
     links that a maker already shared would punish their players.
-43. **The payment service sends receipts and invoices**, not us. Dodo Payments is the legal seller.
-44. **A visitor returns to `/thanks` after paying, and that page only waits.** The webhook is the one
+47. **The payment service sends receipts and invoices**, not us. Dodo Payments is the legal seller.
+48. **A visitor returns to `/thanks` after paying, and that page only waits.** The webhook is the one
     thing that gives access.

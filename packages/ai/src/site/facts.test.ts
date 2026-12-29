@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { readSite } from './facts.ts';
+import { createSiteReader } from './read.ts';
 import { parseSiteUrl } from './url.ts';
 
 function setup(files: Record<string, [type: string, body: string]>) {
@@ -10,7 +11,7 @@ function setup(files: Record<string, [type: string, body: string]>) {
   });
   const resolveHost = async (host: string) => (host === 'gone.com' ? [] : ['93.184.215.14']);
   const read = (url: string) =>
-    readSite(parseSiteUrl(url), { fetch: fetcher as typeof fetch, resolveHost });
+    readSite(parseSiteUrl(url), createSiteReader({ fetch: fetcher as typeof fetch, resolveHost }));
   return { read, fetcher };
 }
 
@@ -62,11 +63,13 @@ describe('readSite', () => {
   });
 
   it('does not blame the site when the visitor leaves', async () => {
-    const result = readSite(parseSiteUrl('a.com'), {
+    const signal = AbortSignal.abort();
+    const read = createSiteReader({
       fetch: setup({}).fetcher as typeof fetch,
       resolveHost: async () => ['93.184.215.14'],
-      signal: AbortSignal.abort(),
+      signal,
     });
+    const result = readSite(parseSiteUrl('a.com'), read, signal);
     await expect(result).rejects.toMatchObject({ name: 'AbortError' });
   });
 

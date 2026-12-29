@@ -1,7 +1,7 @@
 import { type Palette, TEXT_LIMITS } from '@bms/shared';
 import { buildPalette } from './color.ts';
 import { countCssColors, extractPage, type PageFacts, rankColors, tidy } from './extract.ts';
-import { createSiteReader, type ReadText, SITE_LIMITS, type SiteReaderOptions } from './read.ts';
+import { type ReadText, SITE_LIMITS } from './read.ts';
 import { SiteError, siteCacheKey } from './url.ts';
 
 /** Everything the boss maker knows about a site. All text is untrusted. */
@@ -25,8 +25,7 @@ const HTML_TYPES = ['text/html', 'application/xhtml+xml'];
  * Reads a public website. Throws `SiteError` when the address is not allowed or does not exist.
  * Many real sites refuse robots, so those still get facts, made from the domain name alone.
  */
-export async function readSite(url: URL, options: SiteReaderOptions): Promise<SiteFacts> {
-  const read = createSiteReader(options);
+export async function readSite(url: URL, read: ReadText, signal?: AbortSignal): Promise<SiteFacts> {
   try {
     const page = await read(url, { types: HTML_TYPES, maxBytes: SITE_LIMITS.pageBytes });
     const facts = extractPage(page.text);
@@ -34,7 +33,7 @@ export async function readSite(url: URL, options: SiteReaderOptions): Promise<Si
     return toFacts(url, facts);
   } catch (error) {
     // The visitor left. The site did nothing wrong.
-    options.signal?.throwIfAborted();
+    signal?.throwIfAborted();
     if (error instanceof SiteError && error.reason === 'unreadable') return toFacts(url, null);
     throw error;
   }
