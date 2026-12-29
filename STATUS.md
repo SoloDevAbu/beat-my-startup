@@ -3,7 +3,7 @@
 Update this file after every merge. A new session must be able to continue from it alone.
 
 **Now:** Phase 1 (Foundation) is done, except that the owner must still protect
-`main` (see the end). Phases 2, 3, 5 and 6 are in progress, each in its own branch. Check the open pull
+`main` (see the end). Phase 2 (the fight) is done too. Phases 3, 5, 6 and 7 are in progress, each in its own branch. Check the open pull
 requests before starting anything.
 
 ## What works
@@ -66,7 +66,7 @@ requests before starting anything.
 
 ## Next
 
-1. Phase 2 (in progress): the fight. Add a full fight to `e2e/app.spec.ts` with it.
+1. Phase 4: art and sound. Phase 2 (the fight) is done and passed its fun check.
 2. Phase 3 (in progress): website URL to boss.
 3. Phase 6 (in progress): accounts and dashboard.
 4. Phase 5 (in progress): score cards, clips, leaderboards and the weekly featured page.
@@ -99,7 +99,9 @@ and commit the migration. Never edit a migration that is already on `main`.
   read the jokes.
 - Dodo Payments and Resend (`apps/api/src/providers`) are written and tested against copied message
   formats only, never with real keys. They are not switched on: `SERVICES` accepts only `fake`.
-- The fight's balance is a first guess: the average simulated player wins too often. There is no sound.
+- The fight's balance is an estimate from simulated players (`pnpm balance` in `packages/game`). It
+  assumes that new players improve over about six tries. Only a test with real people can confirm it.
+- The fight has no sound yet, and its shapes are placeholders until Phase 4.
 - The browser tests lose a fight on purpose. No browser test wins one yet.
 - The code scan (CodeQL) and GitHub's own secret scanning are free only while the repo is public.
   Before making it private, buy GitHub Advanced Security or replace the `code` job. The gitleaks
@@ -120,6 +122,8 @@ and commit the migration. Never edit a migration that is already on `main`.
   one for Pro with the prices in `packages/core/src/plans.ts`. Add a webhook to
   `<APP_ORIGIN>/api/webhooks/payments` for payment, subscription, refund and dispute events. Then set the
   `DODO_` values in `.env.example`.
+- **Play test:** ask about 5 people to play on their own phones, up to 6 tries each, without help. Note
+  the try they first win on, what they say hit them unfairly, and if they want another go.
 - **Emails:** verify your domain at Resend, then set `RESEND_API_KEY` and `EMAIL_FROM`.
 - **Sponsor contact:** set `VITE_CONTACT_EMAIL` when building the site. Without it the pricing page says
   that Sponsor is not open yet.

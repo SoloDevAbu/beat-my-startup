@@ -1,12 +1,13 @@
 import type { GameObjects } from 'phaser';
-import { BOSS, FIELD, PLAYER, WORLD } from '../sim/constants.ts';
+import { BOSS, FIELD, PLAYER, STAGE_HP, WALL, WORLD } from '../sim/constants.ts';
+import { gapsAhead, greenInset } from '../sim/hazards.ts';
 import type { Boss, Fight, Player, Zone } from '../sim/types.ts';
 import { SIGNAL, type Theme } from './colors.ts';
 
 type Pen = GameObjects.Graphics;
 /** Longer than any line inside the world. */
 const FAR = 760;
-const DANGER_TOP = 170;
+const DANGER_TOP = WALL.top;
 
 export function drawArena(g: Pen, theme: Theme): void {
   g.clear();
@@ -26,17 +27,52 @@ export function drawFrame(g: Pen, theme: Theme): void {
   g.fillRect(-big, -big, big * 3, big).fillRect(-big, WORLD.height, big * 3, big);
 }
 
-export function drawZones(g: Pen, zones: readonly Zone[], boss: Boss): void {
+export function drawZones(g: Pen, { zones, boss, player }: Fight): void {
   g.clear();
+  drawSafePath(g, zones, player);
   for (const z of zones) {
     if (z.warn > 0) drawWarning(g, z, 1 - z.warn / z.warnTotal, boss);
     else if (z.live > 0) drawDanger(g, z);
   }
 }
 
-/** `ready` goes from 0 to 1 while the warning runs. Yellow is danger to come, green is safe. */
+const STUB = 60;
+
+/**
+ * Green shows where to be. Only the next wall or ring to arrive gets a full-length mark. Later ones
+ * get a short one, because following those too early means flying into the first.
+ */
+function drawSafePath(g: Pen, zones: readonly Zone[], ship: Player): void {
+  const { player } = SIGNAL;
+  gapsAhead(zones, ship.x, ship.y).forEach((z, i) => {
+    const next = i === 0;
+    if (z.shape === 'ring') {
+      const length = next ? FAR : z.radius + STUB;
+      for (const gap of z.gaps) {
+        const inset = greenInset(z);
+        const x = z.x + Math.cos(gap) * inset;
+        const y = z.y + Math.sin(gap) * inset;
+        const [from, to] = [gap - z.gapHalf, gap + z.gapHalf];
+        wedge(g, x, y, Math.max(length - inset, STUB), from, to, player, next ? 0.2 : 0.12);
+      }
+      return;
+    }
+    const height = next ? WORLD.height - DANGER_TOP : STUB;
+    g.fillStyle(player, next ? 0.16 : 0.1);
+    g.fillRect(z.x - z.half, DANGER_TOP, z.half * 2, height);
+    if (!next) return;
+    g.fillStyle(player, 0.55);
+    const slide = (1 - z.warn / z.warnTotal) * 2;
+    for (let n = 0; n < 4; n++) {
+      const y = 200 + ((n / 4 + slide) % 1) * 380;
+      g.fillTriangle(z.x - 11, y, z.x + 11, y, z.x, y + 12);
+    }
+  });
+}
+
+/** `ready` goes from 0 to 1 while the warning runs. Yellow is danger to come. */
 function drawWarning(g: Pen, z: Zone, ready: number, boss: Boss): void {
-  const { warning, player } = SIGNAL;
+  const { warning } = SIGNAL;
   const alpha = 0.12 + ready * 0.25;
   switch (z.shape) {
     case 'circle':
@@ -60,15 +96,23 @@ function drawWarning(g: Pen, z: Zone, ready: number, boss: Boss): void {
     case 'ring':
       g.lineStyle(3, warning, 0.4 + ready * 0.6);
       g.strokeCircle(z.x, z.y, z.radius + (1 - ready) * 50);
-      for (const gap of z.gaps) {
-        wedge(g, z.x, z.y, FAR, gap - z.gapHalf, gap + z.gapHalf, player, 0.1 + ready * 0.12);
-      }
       break;
     case 'lane': {
       const x = z.x - z.half;
       const height = WORLD.height - DANGER_TOP;
+      const filled = (z.warnTotal - z.warn) / z.launch;
+      if (filled > 1) {
+        // Bullets on their way down only need a faint lane. The boss itself needs a strong one.
+        g.fillStyle(warning, z.by === 'charge' ? 0.35 : 0.07).fillRect(
+          x,
+          DANGER_TOP,
+          z.half * 2,
+          height,
+        );
+        break;
+      }
       g.fillStyle(warning, 0.1).fillRect(x, DANGER_TOP, z.half * 2, height);
-      g.fillStyle(warning, 0.16).fillRect(x, DANGER_TOP, z.half * 2, height * ready);
+      g.fillStyle(warning, 0.16).fillRect(x, DANGER_TOP, z.half * 2, height * filled);
       g.lineStyle(2, warning, 0.6).strokeRect(x, DANGER_TOP, z.half * 2, height + 4);
       break;
     }
@@ -76,23 +120,62 @@ function drawWarning(g: Pen, z: Zone, ready: number, boss: Boss): void {
       wedge(g, z.x, z.y, 90 + ready * 380, z.angle - z.half, z.angle + z.half, warning, alpha / 2);
       break;
     case 'charge-up':
-      g.lineStyle(3, warning, 0.4 + ready * 0.6);
-      g.strokeCircle(boss.x, boss.y, BOSS.radius + 6 + (1 - ready) * 50);
-      g.lineStyle(2, warning, 0.3 + ready * 0.4);
-      g.strokeCircle(boss.x, boss.y, BOSS.radius + 6 + (1 - ready) * 90);
+      drawChargeUp(g, z, ready, boss);
       break;
     case 'gap': {
+      if (z.warnTotal - z.warn > z.launch) break;
       const right = z.x + z.half;
-      g.fillStyle(warning, alpha + 0.2);
+      g.fillStyle(warning, 0.5);
       g.fillRect(0, DANGER_TOP, z.x - z.half, 12);
       g.fillRect(right, DANGER_TOP, WORLD.width - right, 12);
-      g.fillStyle(player, 0.1).fillRect(z.x - z.half, DANGER_TOP, z.half * 2, WORLD.height);
-      g.fillStyle(player, 0.55);
-      for (let i = 0; i < 4; i++) {
-        const y = 200 + ((i / 4 + ready * 0.5) % 1) * 380;
-        g.fillTriangle(z.x - 11, y, z.x + 11, y, z.x, y + 12);
-      }
       break;
+    }
+  }
+}
+
+/** Three warnings around the boss that look different, because each needs a different answer. */
+function drawChargeUp(
+  g: Pen,
+  z: Extract<Zone, { shape: 'charge-up' }>,
+  ready: number,
+  boss: Boss,
+): void {
+  const { warning } = SIGNAL;
+  const strong = 0.4 + ready * 0.6;
+  if (z.look === 'ring') {
+    g.lineStyle(3, warning, strong);
+    g.strokeCircle(boss.x, boss.y, BOSS.radius + 6 + (1 - ready) * 50);
+    g.lineStyle(2, warning, strong / 2);
+    g.strokeCircle(boss.x, boss.y, BOSS.radius + 6 + (1 - ready) * 90);
+  } else if (z.look === 'spiral') {
+    // Curved arms that turn the way the bullets will.
+    const turn = z.angle - z.spin * (1 - ready);
+    g.lineStyle(4, warning, strong);
+    for (let arm = 0; arm < z.arms; arm++) {
+      const start = turn + (arm / z.arms) * Math.PI * 2;
+      g.beginPath();
+      for (let i = 0; i <= 8; i++) {
+        const angle = start - z.spin * i * 0.07;
+        const distance = BOSS.radius + 6 + i * 9 * (0.4 + ready * 0.6);
+        const x = boss.x + Math.cos(angle) * distance;
+        const y = boss.y + Math.sin(angle) * distance;
+        if (i === 0) g.moveTo(x, y);
+        else g.lineTo(x, y);
+      }
+      g.strokePath();
+    }
+  } else {
+    // Darts that slide out on the sides where they will be launched.
+    g.fillStyle(warning, strong);
+    for (const angle of z.angles) {
+      const point = (turn: number, distance: number) =>
+        [boss.x + Math.cos(turn) * distance, boss.y + Math.sin(turn) * distance] as const;
+      const base = BOSS.radius + 6 + ready * 16;
+      g.fillTriangle(
+        ...point(angle - 0.2, base),
+        ...point(angle + 0.2, base),
+        ...point(angle, base + 26),
+      );
     }
   }
 }
@@ -156,8 +239,10 @@ export function drawBoss(g: Pen, fight: Fight, theme: Theme, seconds: number, hi
   const r = BOSS.radius;
   g.clear();
   g.setPosition(boss.x, boss.y);
+  // Harmless while it climbs back up after a slam.
+  g.setAlpha(!boss.ramming && boss.y > BOSS.home.y + 40 ? 0.45 : 1);
   const spikes = 5 + stage * 3;
-  const turn = seconds * (0.3 + stage * 0.4);
+  const turn = seconds * (0.3 + stage * 0.4 + (fight.lastStand ? 1.5 : 0));
   const point = (angle: number, distance: number) =>
     [Math.cos(angle) * distance, Math.sin(angle) * distance] as const;
   g.fillStyle(theme.bossTrim);
@@ -169,7 +254,13 @@ export function drawBoss(g: Pen, fight: Fight, theme: Theme, seconds: number, hi
       ...point(a, r + 5 + stage * 4),
     );
   }
+  if (fight.lastStand) {
+    // A slow heartbeat, about once a second.
+    const beat = 0.5 + 0.5 * Math.sin(seconds * 7);
+    g.fillStyle(SIGNAL.danger, 0.25).fillCircle(0, 0, r + 12 + beat * 8);
+  }
   g.fillStyle(theme.boss).fillCircle(0, 0, r);
+  if (fight.lastStand) g.fillStyle(SIGNAL.danger, 0.45).fillCircle(0, 0, r);
   // Shots land ten times a second, so a hit makes the boss glow steadily. Real flashing at that
   // speed can trigger seizures.
   if (hit) g.fillStyle(SIGNAL.dangerCore, 0.3).fillCircle(0, 0, r);
@@ -212,9 +303,16 @@ export function drawBars(g: Pen, fight: Fight, theme: Theme, shownHp: number): v
   const width = WORLD.width - x * 2;
   g.fillStyle(0x000000, 0.5).fillRect(x - 2, y - 2, width + 4, 14);
   g.fillStyle(SIGNAL.dangerCore).fillRect(x, y, (width * shownHp) / boss.maxHp, 10);
-  g.fillStyle(theme.boss).fillRect(x, y, (width * boss.hp) / boss.maxHp, 10);
+  g.fillStyle(fight.lastStand ? SIGNAL.danger : theme.boss).fillRect(
+    x,
+    y,
+    (width * boss.hp) / boss.maxHp,
+    10,
+  );
   g.fillStyle(0x000000, 0.8);
-  for (const part of [1, 2]) g.fillRect(x + (width * part) / 3 - 1.5, y - 2, 3, 14);
+  for (const part of [STAGE_HP.second, STAGE_HP.third]) {
+    g.fillRect(x + width * part - 1.5, y - 2, 3, 14);
+  }
   for (let i = 0; i < tuning.hearts; i++) {
     const full = i < player.hp;
     drawHeart(g, x + 9 + i * 21, 59, full ? SIGNAL.danger : 0x000000, full ? 1 : 0.45);

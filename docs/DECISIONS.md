@@ -126,12 +126,17 @@ Newest last. Each entry says what was chosen and why.
     gets lost, and a second, better result for the same session changes nothing.
 54. **A play has two ids.** `playId` proves a win and goes only to the player. `shareId` is for score
     cards and links that anyone may see.
-55. **Every winner of a game gets the same code, and it is sent once per email address.** Shops
+55. **Difficulty is tuned for a player who improves.** "Wins within 3 to 6 tries" is measured with a
+    simulated player that starts as a beginner and is average on the sixth try. A bot that is average
+    from the start wins a normal boss in about 2 tries.
+56. **Green shows only the next safe place in full.** With several walls or rings on the way, a full mark
+    for a later one led players into the first one.
+57. **Every winner of a game gets the same code, and it is sent once per email address.** Shops
     limit how often a code works, and we cannot make codes for them. A winner keeps the code they won when
     the maker changes it.
-56. **News from the maker is asked for after the prize is open, never with it.** Only the owner of the
+58. **News from the maker is asked for after the prize is open, never with it.** Only the owner of the
     address can answer there, and the prize does not depend on the answer. Makers get only the emails of
     people who said yes, and otherwise only a number.
-57. **Players manage their data with a link, without an account.** It holds a random id and works for
+59. **Players manage their data with a link, without an account.** It holds a random id and works for
     one-click unsubscribe in mail apps. Addresses that nobody proves are deleted every night once their
     link is a day old.

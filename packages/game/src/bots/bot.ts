@@ -1,5 +1,5 @@
-import { BOSS, DT, FIELD, PLAYER, STEPS_PER_SECOND } from '../sim/constants.ts';
-import { BOUNCE_AREA, bounce, zoneHits } from '../sim/hazards.ts';
+import { BOSS, DT, FIELD, PLAYER, RAIN, RAM, STEPS_PER_SECOND } from '../sim/constants.ts';
+import { angleDiff, BOUNCE_AREA, bounce, gapsAhead, zoneHits } from '../sim/hazards.ts';
 import { Rng } from '../sim/rng.ts';
 import type { Boss, Bullet, Fight, FightInput, Zone } from '../sim/types.ts';
 
@@ -60,6 +60,26 @@ export const SKILLS = {
 } as const satisfies Record<string, Skill>;
 export type SkillName = keyof typeof SKILLS;
 
+/**
+ * How a new player is assumed to improve: from beginner on the first try to average on the sixth.
+ * This is a guess that only a play test can confirm.
+ */
+export function skillOnTry(attempt: number): Skill {
+  const share = Math.min(1, (attempt - 1) / 5);
+  const { beginner, average } = SKILLS;
+  const mix = (key: keyof Skill) => beginner[key] + (average[key] - beginner[key]) * share;
+  return {
+    reaction: mix('reaction'),
+    think: mix('think'),
+    speed: mix('speed'),
+    horizon: mix('horizon'),
+    misjudge: mix('misjudge'),
+    attention: Math.round(mix('attention')),
+    dashSense: mix('dashSense'),
+    lapse: mix('lapse'),
+  };
+}
+
 interface Glimpse {
   boss: Boss;
   bullets: Bullet[];
@@ -81,8 +101,6 @@ const DISTANCES = [28, 70, 130, 200];
 const CHECK_EVERY = 0.05;
 /** The room that everyone tries to leave around a threat. */
 const MARGIN = 5;
-const LANE_TOP = 150;
-const LANE_SPEED = 600;
 /** Where bots like to stay when nothing is happening. */
 const COMFORT_Y = 510;
 
@@ -125,7 +143,7 @@ export class Bot {
   /** Picks where to go. Returns true when it wants to dash there. */
   private plan(f: Fight, seen: Glimpse): boolean {
     const { x, y } = f.player;
-    const threats = this.threats(seen, x, y);
+    const threats = this.threats(seen, x, y, f.tuning.speed);
     const options = [
       { x, y },
       { x: seen.boss.x, y: COMFORT_Y },
@@ -158,6 +176,7 @@ export class Bot {
     y: number,
     safeTime: (to: Point) => number,
   ): Point & { safe: number } {
+    const [mark] = gapsAhead(seen.zones, x, y);
     let best = { x, y, safe: 0 };
     let bestCost = Number.POSITIVE_INFINITY;
     for (const option of options) {
@@ -171,6 +190,8 @@ export class Bot {
         Math.max(0, Math.abs(to.x - seen.boss.x) - BOSS.radius * 0.6) * 0.9 +
         Math.abs(to.y - COMFORT_Y) * 0.3 +
         Math.hypot(to.x - x, to.y - y) * 0.15 +
+        // People go where the green mark is, long before the danger arrives.
+        (mark ? outsideSafeMark(mark, to) * 2 : 0) +
         this.rng.next() * 12;
       if (cost < bestCost) {
         bestCost = cost;
@@ -201,7 +222,7 @@ export class Bot {
   }
 
   /** The nearest threats, moved forward from when they were seen to now. */
-  private threats(seen: Glimpse, x: number, y: number): Threat[] {
+  private threats(seen: Glimpse, x: number, y: number, speed: number): Threat[] {
     const late = this.skill.reaction;
     const bullets = seen.bullets
       .map((b) => ({ b, distance: Math.hypot(b.x + b.vx * late - x, b.y + b.vy * late - y) }))
@@ -216,7 +237,8 @@ export class Bot {
       const ex = this.noise() * this.skill.misjudge;
       const ey = this.noise() * this.skill.misjudge;
       return (px, py, t) =>
-        warnedLane(z, px + ex, py, t + late) || zoneHits(z, px + ex, py + ey, t + late, MARGIN);
+        warnedLane(z, px + ex, py, t + late, speed) ||
+        zoneHits(z, px + ex, py + ey, t + late, MARGIN);
     });
     const { boss } = seen;
     const reach = BOSS.radius + MARGIN;
@@ -250,7 +272,19 @@ export class Bot {
 }
 
 /** People see that something will come down a marked lane, and roughly when it reaches them. */
-function warnedLane(z: Zone, x: number, y: number, ahead: number): boolean {
-  if (z.shape !== 'lane' || ahead < z.warn + (y - LANE_TOP) / LANE_SPEED - 0.1) return false;
-  return Math.abs(z.x - x) < z.half + PLAYER.radius;
+function warnedLane(z: Zone, x: number, y: number, ahead: number, speed: number): boolean {
+  if (z.shape !== 'lane' || Math.abs(z.x - x) >= z.half + PLAYER.radius) return false;
+  const fall = z.by === 'charge' ? RAM : RAIN;
+  const untilLaunch = z.launch - (z.warnTotal - z.warn);
+  const arrival = untilLaunch + (y - fall.top) / (fall.speed * speed);
+  // The boss stays at the bottom for a while, but bullets are gone at once.
+  return ahead > arrival - 0.1 && (z.by === 'charge' || ahead < arrival + 0.1);
+}
+
+/** How far a point is outside the green mark for the next wall or ring. */
+function outsideSafeMark(next: ReturnType<typeof gapsAhead>[number], to: Point): number {
+  if (next.shape === 'gap') return Math.max(0, Math.abs(to.x - next.x) - next.half * 0.6);
+  const angle = Math.atan2(to.y - next.y, to.x - next.x);
+  const off = Math.min(...next.gaps.map((gap) => Math.abs(angleDiff(angle, gap))));
+  return Math.max(0, off - next.gapHalf * 0.6) * Math.hypot(to.x - next.x, to.y - next.y);
 }

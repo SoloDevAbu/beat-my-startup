@@ -1,4 +1,4 @@
-import type { BossConfig, PlayStats } from '@bms/shared';
+import type { AttackId, BossConfig, PlayStats } from '@bms/shared';
 import type { GameEvent } from '@bms/shared/game';
 import * as Phaser from 'phaser';
 import { DT, PLAYER, TIMING, WORLD } from '../sim/constants.ts';
@@ -24,7 +24,7 @@ export interface SceneOptions {
 
 const FONT = 'ui-monospace, Menlo, Consolas, monospace';
 /** Seconds between the last hit and the `ended` event, so the ending can be seen. */
-const ENDING = 1.1;
+const ENDING = { win: 1.1, lose: 0.9 };
 const NO_INPUT: FightInput = { moveX: 0, moveY: 0, dash: false };
 /** Drawing order, back to front. Dangers and the ship are never covered by text or effects. */
 const DEPTH = {
@@ -60,6 +60,8 @@ export class FightScene extends Phaser.Scene {
   private bannerTime = 0;
   private taunts = 0;
   private attacks = 0;
+  private fights = 0;
+  private lastHitBy: AttackId | null = null;
 
   private zones!: Pen;
   private boss!: Pen;
@@ -108,7 +110,7 @@ export class FightScene extends Phaser.Scene {
       .setDepth(DEPTH.line);
     const middle = WORLD.width / 2;
     this.lineText = this.makeText(middle, 200, 14, SIGNAL.text, DEPTH.line).setWordWrapWidth(320);
-    this.hint = this.makeText(middle, 420, 14, SIGNAL.player, DEPTH.line);
+    this.hint = this.makeText(middle, 566, 14, SIGNAL.player, DEPTH.line);
     this.banner = this.makeText(middle, 194, 17, SIGNAL.warning, DEPTH.line);
     this.nameText = this.makeText(12, 9, 14, SIGNAL.text, DEPTH.hud).setOrigin(0);
     this.nameText.setText(this.options.config.bossName);
@@ -131,6 +133,7 @@ export class FightScene extends Phaser.Scene {
     this.bannerTime = 0;
     this.taunts = 0;
     this.attacks = 0;
+    this.fights++;
     this.sparks.killAll();
     this.tweens.killAll();
     this.hurtFlash.setAlpha(0);
@@ -209,6 +212,8 @@ export class FightScene extends Phaser.Scene {
     switch (event.type) {
       case 'attack':
         this.announce(event.label.toUpperCase(), 1.1);
+        // The first warning gets the player's full attention.
+        if (this.attacks === 0) this.lineTime = 0;
         if (++this.attacks % 4 === 3) this.taunt();
         break;
       case 'boss-hit':
@@ -234,7 +239,12 @@ export class FightScene extends Phaser.Scene {
         this.burst(event.x, event.y, 16, SIGNAL.dangerCore);
         this.announce('COUNTER! TRIPLE FIRE', 0.9);
         break;
+      case 'last-stand':
+        this.shake(0.01, 300);
+        this.announce('LAST STAND!', 1.2);
+        break;
       case 'player-hit':
+        this.lastHitBy = event.by;
         this.stop(0.12);
         this.shake(0.018, 260);
         this.burst(event.x, event.y, 20, SIGNAL.player);
@@ -253,7 +263,7 @@ export class FightScene extends Phaser.Scene {
         this.options.onEvent({ type: 'stage', stage: event.stage });
         break;
       case 'over':
-        this.ending = ENDING;
+        this.ending = ENDING[event.outcome];
         this.bannerTime = 0;
         this.shake(0.02, 500);
         if (event.outcome === 'win') {
@@ -262,9 +272,19 @@ export class FightScene extends Phaser.Scene {
         } else {
           this.burst(player.x, player.y, 40, SIGNAL.player);
           this.say(config.victoryLine, 5);
+          this.explainLoss();
         }
         break;
     }
+  }
+
+  /** Losing feels fair when you know what got you and how close you were. */
+  private explainLoss(): void {
+    const { boss } = this.fight;
+    const attack = this.options.config.attacks.find((a) => a.id === this.lastHitBy);
+    const reason = this.fight.player.hp > 0 ? 'OUT OF TIME' : `HIT BY ${attack?.label ?? ''}`;
+    const left = Math.max(1, Math.round((boss.hp / boss.maxHp) * 100));
+    this.announce(`${reason.toUpperCase()}\nBOSS HAD ${left}% LEFT`, 5);
   }
 
   private taunt(): void {
@@ -299,11 +319,11 @@ export class FightScene extends Phaser.Scene {
   private draw(ahead: number): void {
     const { fight, theme } = this;
     const moving = this.freeze > 0 || this.ending > 0 ? 0 : ahead;
-    drawZones(this.zones, fight.zones, fight.boss);
+    drawZones(this.zones, fight);
     const beaten = fight.outcome === 'win';
     this.boss.setVisible(!beaten || this.ending > 0);
-    this.boss.setAlpha(beaten ? Math.max(0, this.ending / ENDING) : 1);
     drawBoss(this.boss, fight, theme, this.seconds, this.bossFlash > 0);
+    if (beaten) this.boss.setAlpha(Math.max(0, this.ending / ENDING.win));
     this.ship.setVisible(fight.outcome !== 'lose');
     drawPlayer(this.ship, fight.player, this.reducedMotion ? 0 : this.seconds);
     drawBars(this.bars, fight, theme, this.shownHp);
@@ -317,23 +337,27 @@ export class FightScene extends Phaser.Scene {
       image.setDisplaySize(b.radius * 2.4, b.radius * 2.4);
     });
     this.banner.setVisible(this.bannerTime > 0);
-    this.lineText.setVisible(this.lineTime > 0).setY(this.bannerTime > 0 ? 222 : 200);
+    this.lineText
+      .setVisible(this.lineTime > 0)
+      .setY(this.banner.y + (this.bannerTime > 0 ? this.banner.height + 6 : 6));
     const left = Math.ceil(TIMING.limit - fightSeconds(fight));
     this.timer.setVisible(left <= 20).setText(`${left}s`);
     this.drawHint();
   }
 
+  /** One thing at a time, and only in the first fight: first how to move, later how to dash. */
   private drawHint(): void {
-    const show = this.running && this.fight.outcome === null && this.seconds < 4;
-    this.hint.setVisible(show);
+    const time = this.seconds;
+    const moving = time < 3.5;
+    const show =
+      this.fights === 1 && this.fight.outcome === null && (moving || time > 5) && time < 9;
+    this.hint.setVisible(show && this.running);
     if (!show) return;
     const used = this.controls?.used;
     const touch = used ? used === 'touch' : window.matchMedia('(pointer: coarse)').matches;
-    this.hint.setText(
-      touch
-        ? 'DRAG TO MOVE\nTAP TO DASH THROUGH DANGER'
-        : 'MOUSE OR ARROWS TO MOVE\nCLICK OR SPACE TO DASH',
-    );
+    const move = touch ? 'DRAG TO MOVE' : 'MOUSE OR ARROWS TO MOVE';
+    const dash = `${touch ? 'TAP' : 'CLICK OR SPACE'} = DASH\nTHROUGH DANGER`;
+    this.hint.setText(moving ? move : dash);
   }
 
   /** Reuses images, so that bullets do not create garbage. */
