@@ -6,6 +6,8 @@ import {
   type ClaimPrize,
   type CreatedGame,
   createdGameSchema,
+  type DomainProof,
+  domainProofSchema,
   type ErrorCode,
   type Me,
   type MyGame,
@@ -129,6 +131,11 @@ export async function openPortal(): Promise<void> {
   const body = await send('/api/my/billing/portal', {});
   window.location.assign(paymentPageSchema.parse(body).url);
 }
+export const fetchDomainProof = async (slug: string, signal: AbortSignal): Promise<DomainProof> =>
+  domainProofSchema.parse(await request(`${myGame(slug)}/domain`, { signal }));
+
+export const checkDomain = async (slug: string): Promise<DomainProof> =>
+  domainProofSchema.parse(await send(`${myGame(slug)}/domain`, {}));
 
 export const fetchMyPrize = async (slug: string, signal: AbortSignal): Promise<MyPrize> =>
   myPrizeSchema.parse(await request(`${myGame(slug)}/prize`, { signal }));

@@ -1,37 +1,12 @@
-import { execFileSync } from 'node:child_process';
-import { createHash, randomBytes } from 'node:crypto';
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 
-/** Puts a copy of the demo boss in the local database, as a draft that this browser made. */
+/** Makes a draft that belongs to this browser. "taskly.example" exists only with fake services. */
 export async function openDraft(page: Page) {
-  const key = randomBytes(32).toString('hex');
-  const slug = `draft-${key.slice(0, 12)}`;
-  const hash = createHash('sha256').update(key).digest('hex');
-  const sql = `INSERT INTO games
-    (id, slug, site_url, site_key, config, maker_key_hash, created_at, updated_at)
-    SELECT '${slug}', '${slug}', site_url, site_key, config, '${hash}', 1, 1
-    FROM games WHERE slug = 'demo'`;
-  execFileSync(
-    'pnpm',
-    [
-      '--filter',
-      '@bms/api',
-      'exec',
-      'wrangler',
-      'd1',
-      'execute',
-      'DB',
-      '--local',
-      '--command',
-      sql,
-    ],
-    { stdio: ['ignore', 'ignore', 'inherit'] },
-  );
-  const url = test.info().project.use.baseURL ?? '';
-  await page.context().addCookies([{ name: 'bms_maker', value: key, url }]);
+  const response = await page.request.post('/api/games', { data: { url: 'taskly.example' } });
+  const { slug } = await response.json();
   await page.goto(`/edit/${slug}`);
   await expect(page.getByLabel('Boss name')).toHaveValue('The Deadline');
-  return slug;
+  return String(slug);
 }
 
 /** Starts on the login page and ends on the page that was asked for before it. */

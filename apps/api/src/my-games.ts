@@ -1,6 +1,8 @@
-import { type Entitlements, maxPublished, plansOfGame } from '@bms/core';
+import { bareHost, ownershipProof, provesOwnership, SITE_LIMITS } from '@bms/ai';
+import { type Entitlements, LIMITS, maxPublished, plansOfGame } from '@bms/core';
 import { createDb, games } from '@bms/db';
 import {
+  domainProofSchema,
   type MyGame,
   type MyGames,
   myGameSchema,
@@ -12,9 +14,12 @@ import { and, desc, eq, ne, sql } from 'drizzle-orm';
 import { type Context, Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { csrf } from 'hono/csrf';
+import { authSettings } from './auth.ts';
 import { loadEntitlements } from './billing.ts';
 import { type AppEnv, fail, readJson } from './context.ts';
+import { sign } from './hash.ts';
 import { getMaker, ownsGame } from './maker.ts';
+import { useLimit } from './rate-limit.ts';
 import { myPrize } from './my-prize.ts';
 
 type Game = typeof games.$inferSelect;
@@ -114,6 +119,48 @@ myGames.post('/:slug/unpublish', async (c) => {
     .where(and(eq(games.id, c.get('game').id), ne(games.status, 'hidden')))
     .returning();
   return saved ? c.json(toMyGame(saved, await paidBy(c))) : hidden(c);
+});
+
+myGames.use('/:slug/domain', async (c, next) => {
+  const { ownerId, siteUrl } = c.get('game');
+  if (!ownerId) return fail(c, 401, 'not-signed-in', 'Sign in to prove that this is your site.');
+  const site = new URL(siteUrl);
+  // Different for every account and site, so nobody can use a tag that someone else added.
+  const token = await sign(
+    authSettings(c.env, c.req.url).secret,
+    `site-owner:${ownerId}:${bareHost(site)}`,
+  );
+  c.set('claim', { ownerId, site, token: token.slice(0, 32) });
+  return next();
+});
+
+const toProof = (site: URL, token: string, official: boolean) =>
+  domainProofSchema.parse({ official, ...ownershipProof(site, token) });
+
+myGames.get('/:slug/domain', (c) => {
+  const { site, token } = c.get('claim');
+  return c.json(toProof(site, token, c.get('game').official));
+});
+
+myGames.post('/:slug/domain', async (c) => {
+  const { ownerId, site, token } = c.get('claim');
+  const db = createDb(c.env.DB);
+  const limit = await useLimit(db, `domain:${ownerId}`, LIMITS.domainChecksPerAccount);
+  if (!limit.allowed) {
+    return fail(c, 429, 'rate-limited', 'That is a lot of checks. Please try again in an hour.');
+  }
+  const { open, lookupTxt } = c.get('services').site;
+  const signal = AbortSignal.timeout(SITE_LIMITS.totalMs);
+  if (!(await provesOwnership(site, token, { readText: open(signal), lookupTxt, signal }))) {
+    const message = 'We did not find the tag or the DNS record yet. DNS can take up to an hour.';
+    return fail(c, 422, 'domain-not-verified', message);
+  }
+  // Every game this account made from the same page, so that the check is needed only once.
+  await db
+    .update(games)
+    .set({ official: true, updatedAt: new Date() })
+    .where(and(eq(games.ownerId, ownerId), eq(games.siteKey, c.get('game').siteKey)));
+  return c.json(toProof(site, token, true));
 });
 
 const hidden = (c: Context) =>

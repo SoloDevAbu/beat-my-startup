@@ -16,8 +16,9 @@ test('a wrong link shows a friendly message', async ({ page }) => {
   await checkPage(page, 'missing-game');
 });
 
-test('a maker can sign in with a link from an email, and out again', async ({ page }, info) => {
-  const email = `${info.project.name}@example.com`;
+test('a maker can sign in with a link from an email, and out again', async ({ page }) => {
+  // A new address each time, because one address gets only a few links an hour.
+  const email = `${crypto.randomUUID()}@example.com`;
   await page.goto('/dashboard');
   await expect(page.getByRole('heading', { name: 'Save your boss' })).toBeVisible();
   await checkPage(page, 'login');
