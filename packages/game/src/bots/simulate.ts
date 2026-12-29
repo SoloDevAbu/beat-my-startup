@@ -1,6 +1,6 @@
 import type { AttackId, BossConfig, PlayStats } from '@bms/shared';
 import { createFight, fightStats, stepFight } from '../sim/fight.ts';
-import { Bot, type Skill } from './bot.ts';
+import { Bot, type Skill, skillOnTry } from './bot.ts';
 
 export { SKILLS } from './bot.ts';
 
@@ -23,4 +23,13 @@ export function simulate(config: BossConfig, seed: number, skill: Skill): Simula
     }
   }
   return { ...fightStats(fight), hitsBy, attacksSeen };
+}
+
+/** How many tries a new player who gets better needs for a first win. Gives up after `limit`. */
+export function triesToWin(config: BossConfig, seed: number, limit = 15): number {
+  for (let attempt = 1; attempt <= limit; attempt++) {
+    const play = simulate(config, seed * 100 + attempt, skillOnTry(attempt));
+    if (play.outcome === 'win') return attempt;
+  }
+  return limit + 1;
 }

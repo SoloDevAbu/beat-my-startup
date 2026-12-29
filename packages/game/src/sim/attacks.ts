@@ -1,5 +1,5 @@
 import type { AttackId } from '@bms/shared';
-import { BOSS, FIELD, STEPS_PER_SECOND, WORLD } from './constants.ts';
+import { BOSS, FIELD, PLAYER, RAIN, RAM, STEPS_PER_SECOND, WALL, WORLD } from './constants.ts';
 import type { Bullet, Fight, ZoneShape } from './types.ts';
 
 /**
@@ -9,6 +9,8 @@ import type { Bullet, Fight, ZoneShape } from './types.ts';
 type Attack = (a: AttackTools, level: 1 | 2 | 3) => number;
 
 const DOWN = Math.PI / 2;
+/** Falling bullets have passed every player here, so their marks can go. */
+const ROW_PASSED = FIELD.bottom + 15;
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
 
 /** The small set of actions that attacks are built from. */
@@ -111,7 +113,7 @@ const aimedShot: Attack = (a, level) => {
       }
     });
   }
-  return volleys * every + 0.3;
+  return volleys * every + 0.1;
 };
 
 const spreadFan: Attack = (a, level) => {
@@ -124,26 +126,28 @@ const spreadFan: Attack = (a, level) => {
   for (let i = 0; i < volleys; i++) {
     a.at(i * every, () => {
       const angle = clamp(a.aim(), 0.9, Math.PI - 0.9);
-      a.zone({ shape: 'fan', x: a.boss.x, y: a.boss.y, angle, half }, warn);
+      // In stage 3 the next attack can move the boss, but the bullets must come from the mark.
+      const { x, y } = a.boss;
+      a.zone({ shape: 'fan', x, y, angle, half }, warn);
       a.at(i * every + warn, () => {
         a.fire();
         for (let n = 0; n < count; n++) {
-          a.shoot(a.boss.x, a.boss.y, angle - half + (2 * half * n) / (count - 1), 265);
+          a.shoot(x, y, angle - half + (2 * half * n) / (count - 1), 265);
         }
       });
     });
   }
-  return volleys * every + 0.5;
+  return volleys * every + 0.2;
 };
 
 const ringBurst: Attack = (a, level) => {
   const rings = 1 + level;
-  const count = 18 + level * 5;
+  const count = 20 + level * 6;
   const warn = a.warning(0.7);
   const every = 0.6;
   const turn = a.rng.next();
   a.hold();
-  a.zone({ shape: 'charge-up', x: a.boss.x, y: a.boss.y }, warn);
+  a.zone({ shape: 'charge-up', look: 'ring' }, warn);
   for (let i = 0; i < rings; i++) {
     a.at(warn + i * every, () => {
       a.fire();
@@ -153,18 +157,20 @@ const ringBurst: Attack = (a, level) => {
       }
     });
   }
-  return warn + rings * every + 0.6;
+  return warn + rings * every + 0.2;
 };
 
 const spiral: Attack = (a, level) => {
-  const arms = 2 + level;
+  const arms = 3 + level;
   const warn = a.warning(0.75);
   const length = 2.4 + level * 0.3;
   const every = 0.11;
   const spin = a.rng.sign() * 1.15;
   const first = a.rng.range(0, Math.PI * 2);
   a.moveBoss(BOSS.home.x);
-  a.at(0.25, () => a.zone({ shape: 'charge-up', x: BOSS.home.x, y: a.boss.y }, warn));
+  a.at(0.25, () => {
+    a.zone({ shape: 'charge-up', look: 'spiral', angle: first, spin, arms }, warn);
+  });
   for (let i = 0; i * every < length; i++) {
     a.at(0.25 + warn + i * every, () => {
       if (i % 4 === 0) a.fire();
@@ -174,16 +180,17 @@ const spiral: Attack = (a, level) => {
       }
     });
   }
-  return 0.25 + warn + length + 0.7;
+  return 0.25 + warn + length + 0.2;
 };
 
 const rain: Attack = (a, level) => {
   const lanes = 9;
   const width = WORLD.width / lanes;
   const waves = 3 + level;
-  const filled = 2 + level;
+  const filled = Math.min(4, 2 + level);
   const warn = a.warning(0.65);
-  const every = 0.72;
+  const every = level === 3 ? 0.9 : 0.75;
+  const passed = (ROW_PASSED - RAIN.top) / (RAIN.speed * a.speed);
   for (let i = 0; i < waves; i++) {
     a.at(i * every, () => {
       const order = a.rng.shuffle(Array.from({ length: lanes }, (_, n) => n));
@@ -193,8 +200,8 @@ const rain: Attack = (a, level) => {
       a.at(i * every + warn, () => a.fire());
       for (const lane of chosen) {
         const x = (lane + 0.5) * width;
-        a.zone({ shape: 'lane', x, half: width / 2 - 3 }, warn);
-        a.at(i * every + warn, () => a.shoot(x, 150, DOWN, 430, { radius: 11 }));
+        a.zone({ shape: 'lane', x, half: width / 2 - 3, launch: warn }, warn + passed);
+        a.at(i * every + warn, () => a.shoot(x, RAIN.top, DOWN, RAIN.speed, { radius: 11 }));
       }
     });
   }
@@ -202,9 +209,9 @@ const rain: Attack = (a, level) => {
 };
 
 const laserSweep: Attack = (a, level) => {
-  const sweeps = level;
+  const sweeps = Math.min(2, level);
   const warn = a.warning(0.85);
-  const length = 1.5 / a.speed;
+  const length = (level === 3 ? 1.2 : 1.5) / a.speed;
   const every = warn + length + 0.15;
   const side = a.rng.sign();
   a.moveBoss(BOSS.home.x);
@@ -215,8 +222,8 @@ const laserSweep: Attack = (a, level) => {
       const x = BOSS.home.x;
       const y = BOSS.home.y;
       const angle = DOWN + from * 0.62;
-      const spin = (-from * 0.84) / length;
-      a.zone({ shape: 'beam', x, y, angle, spin, half: 9 }, warn, length);
+      const spin = (-from * 0.92) / length;
+      a.zone({ shape: 'beam', x, y, angle, spin, half: 11 }, warn, length);
       a.at(0.35 + i * every + warn, () => a.fire());
     });
   }
@@ -226,15 +233,15 @@ const laserSweep: Attack = (a, level) => {
 const homing: Attack = (a, level) => {
   const count = 2 + level;
   const warn = a.warning(0.7);
-  const every = 0.45;
+  const every = 0.4;
   a.hold();
-  a.zone({ shape: 'charge-up', x: a.boss.x, y: a.boss.y }, warn);
+  const angles = [DOWN - 1.1, DOWN + 1.1];
+  a.zone({ shape: 'charge-up', look: 'homing', angles }, warn);
   for (let i = 0; i < count; i++) {
     a.at(warn + i * every, () => {
       a.fire();
-      const side = i % 2 === 0 ? 1 : -1;
       const extra = { kind: 'homing', radius: 9, life: 3.6, hp: 3 } as const;
-      a.shoot(a.boss.x, a.boss.y, DOWN + side * 1.1, 185, extra);
+      a.shoot(a.boss.x, a.boss.y, angles[i % 2] ?? DOWN, 185, extra);
     });
   }
   return warn + count * every + 2.4;
@@ -263,9 +270,9 @@ const bouncer: Attack = (a, level) => {
 
 const minefield: Attack = (a, level) => {
   const waves = 2 + level;
-  const count = 6 + level * 2;
+  const count = 5 + level;
   const warn = a.warning(0.9);
-  const every = 0.85;
+  const every = warn + 0.35;
   const radius = 48;
   for (let i = 0; i < waves; i++) {
     a.at(i * every, () => {
@@ -286,19 +293,20 @@ const minefield: Attack = (a, level) => {
 };
 
 const charge: Attack = (a, level) => {
-  const slams = level;
+  const slams = Math.min(2, level);
   const warn = a.warning(0.75);
-  const top = BOSS.home.y - 18;
   const floor = FIELD.bottom - 26;
-  const speed = 1_150 * a.speed;
-  const fall = (floor - top) / speed + 0.04;
-  const every = warn + fall + 1.15;
+  const speed = RAM.speed * a.speed;
+  const fall = (floor - RAM.top) / speed + 0.04;
+  const wait = a.warning(0.7);
+  // The debris must be gone before the next lane is marked.
+  const every = warn + fall + wait + 1.2 / a.speed;
   for (let i = 0; i < slams; i++) {
     const start = i * every;
     a.at(start, () => {
       const x = clamp(a.player.x, 50, WORLD.width - 50);
-      a.moveBoss(x, top, 520);
-      a.zone({ shape: 'lane', x, half: BOSS.radius - 4 }, warn);
+      a.moveBoss(x, RAM.top, 520);
+      a.zone({ shape: 'lane', x, half: BOSS.radius - 4, launch: warn }, warn + fall);
       a.at(start + warn, () => {
         a.boss.ramming = true;
         a.moveBoss(x, floor, speed);
@@ -309,14 +317,12 @@ const charge: Attack = (a, level) => {
       a.emit({ type: 'slam', x: a.boss.x, y: a.boss.y });
       // Debris flies up from the hole a moment later, inside a marked fan.
       const { x, y } = a.boss;
-      const wait = a.warning(0.45);
-      a.zone({ shape: 'fan', x, y, angle: -DOWN, half: 0.3 + level * 0.22 }, wait);
+      const angles = Array.from({ length: level + 1 }, (_, n) => 0.4 + n * 0.25);
+      a.zone({ shape: 'fan', x, y, angle: -DOWN, half: 0.45 + level * 0.25 }, wait);
       a.at(start + warn + fall + wait, () => {
         a.fire();
         for (const side of [-1, 1]) {
-          for (let n = 1; n <= level + 1; n++) {
-            a.shoot(x, y, -DOWN + side * n * 0.22, 210, { radius: 7 });
-          }
+          for (const angle of angles) a.shoot(x, y, -DOWN + side * angle, 180, { radius: 7 });
         }
       });
       a.moveBoss(BOSS.home.x, BOSS.home.y, 620);
@@ -328,7 +334,7 @@ const charge: Attack = (a, level) => {
 const shockwave: Attack = (a, level) => {
   const waves = 1 + level;
   const warn = a.warning(0.8);
-  const every = 1.15;
+  const every = 1.25;
   const speed = 235 * a.speed;
   a.moveBoss(BOSS.home.x);
   for (let i = 0; i < waves; i++) {
@@ -340,37 +346,44 @@ const shockwave: Attack = (a, level) => {
       const side = angle > DOWN ? -1 : 1;
       const gaps = [clamp(angle + side * step, DOWN - 0.4, DOWN + 0.4)];
       const ring = { shape: 'ring', x, y, radius: BOSS.radius, speed, half: 6 } as const;
-      a.zone({ ...ring, gaps, gapHalf: 0.19 }, warn, 620 / speed);
+      a.zone({ ...ring, gaps, gapHalf: 0.17 }, warn, 620 / speed);
       a.at(0.2 + i * every + warn, () => a.fire());
     });
   }
-  return 0.2 + waves * every + warn + 1.1;
+  return 0.2 + (waves - 1) * every + warn + 1.7;
 };
 
 const wallGap: Attack = (a, level) => {
   const rows = 2 + level;
   const warn = a.warning(0.75);
-  const every = 1;
-  const half = 44;
+  const every = 1.15;
+  const half = 40;
+  const radius = 8;
+  const clear = radius + PLAYER.radius + 1;
+  const speed = WALL.speed * a.speed;
+  const passed = (ROW_PASSED - WALL.top) / speed;
   const spacing = 24;
   let gap = a.player.x;
   for (let i = 0; i < rows; i++) {
     a.at(i * every, () => {
       // Far enough to need a move, close enough to reach in time.
-      const shift = a.rng.range(60, 115);
+      const shift = a.rng.range(75, 125);
       const side = gap > WORLD.width / 2 ? -1 : 1;
       gap = clamp(gap + side * shift, half + 12, WORLD.width - half - 12);
       const x = gap;
-      a.zone({ shape: 'gap', x, half }, warn);
+      a.zone({ shape: 'gap', x, half, launch: warn, speed }, warn + passed);
       a.at(i * every + warn, () => {
         a.fire();
-        for (let bx = spacing / 2; bx < WORLD.width; bx += spacing) {
-          if (Math.abs(bx - x) > half) a.shoot(bx, 170, DOWN, 225);
+        // Clear of the whole green lane, so its edges are as safe as its middle.
+        for (let off = half + clear; off < WORLD.width; off += spacing) {
+          for (const bx of [x - off, x + off]) {
+            if (bx > 0 && bx < WORLD.width) a.shoot(bx, WALL.top, DOWN, WALL.speed, { radius });
+          }
         }
       });
     });
   }
-  return rows * every + warn + 1.3;
+  return (rows - 1) * every + warn + 1.6;
 };
 
 export const ATTACKS: Record<AttackId, Attack> = {

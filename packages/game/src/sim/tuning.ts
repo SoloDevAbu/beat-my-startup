@@ -25,11 +25,11 @@ export const TUNING: Record<Difficulty, Tuning> = {
   },
   normal: {
     hearts: 3,
-    bossHp: 265,
-    speed: 1,
+    bossHp: 275,
+    speed: 1.03,
     warning: 1,
     rest: [0.5, 0.3, 0.1],
-    pester: [0, 2, 1.1],
+    pester: [0, 0.9, 0.55],
   },
   hard: {
     hearts: 3,

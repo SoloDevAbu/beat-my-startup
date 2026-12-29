@@ -1,19 +1,27 @@
-import type { AttackId, BossConfig, PlayStats } from '@bms/shared';
+import type { AttackId, BossAttack, BossConfig, PlayStats } from '@bms/shared';
 import { ATTACKS, AttackTools } from './attacks.ts';
-import { BOSS, DT, FIELD, PLAYER, STEPS_PER_SECOND, TIMING, WORLD } from './constants.ts';
+import { BOSS, DT, FIELD, PLAYER, STAGE_HP, STEPS_PER_SECOND, TIMING, WORLD } from './constants.ts';
 import { angleDiff, BOUNCE_AREA, bossHits, bounce, bulletHits, zoneHits } from './hazards.ts';
 import { Rng } from './rng.ts';
 import { TUNING } from './tuning.ts';
 import type { Bullet, Fight, FightInput } from './types.ts';
 
-/** Attacks that leave room for extra shots. The others already tell the player where to go. */
-const PESTER_DURING: ReadonlySet<AttackId> = new Set([
-  'aimed-shot',
+/** Attacks that leave no room for extra shots. */
+const NO_PESTER: ReadonlySet<AttackId> = new Set(['charge', 'minefield', 'homing']);
+/** In stage 3 the next attack starts while one of these is still going. */
+const OVERLAPS: ReadonlySet<AttackId> = new Set([
   'spread-fan',
   'ring-burst',
   'spiral',
-  'laser-sweep',
+  'homing',
   'bouncer',
+]);
+const OVERLAP_AT = 0.55;
+const HARD_TO_READ: ReadonlySet<AttackId> = new Set([
+  'charge',
+  'minefield',
+  'wall-gap',
+  'shockwave',
 ]);
 const HOMING_TURN = 1.5;
 const steps = (seconds: number) => Math.round(seconds * STEPS_PER_SECOND);
@@ -63,6 +71,7 @@ export function createFight(config: BossConfig, seed: number): Fight {
     stageFresh: true,
     hitsTaken: 0,
     dashes: 0,
+    lastStand: false,
     nextId: 1,
     events: [],
   };
@@ -191,15 +200,21 @@ function runAttacks(f: Fight): void {
     // The attack just ended: rest before the next one.
     f.attack = null;
     f.boss.goal = null;
-    const late = fightSeconds(f) > TIMING.overtime || f.boss.hp < f.boss.maxHp / 6;
-    const rest = late ? 0.1 : f.tuning.rest[f.boss.stage - 1];
-    f.nextStep = f.step + steps(rest ?? 0);
+    const rest = isRushing(f) ? 0 : (f.tuning.rest[f.boss.stage - 1] ?? 0);
+    f.nextStep = f.step + steps(rest);
     return;
   }
   const attack = pickAttack(f);
+  if (attack.id === 'charge' && f.queue.length > 0) {
+    // The boss must not carry a burst of bullets down to the player.
+    f.bag.unshift(attack);
+    f.nextStep = Math.max(...f.queue.map((q) => q.step)) + 1;
+    return;
+  }
   f.attack = attack;
   f.events.push({ type: 'attack', id: attack.id, label: attack.label });
-  const length = ATTACKS[attack.id](new AttackTools(f, attack.id), f.boss.stage);
+  const whole = ATTACKS[attack.id](new AttackTools(f, attack.id), f.boss.stage);
+  const length = f.boss.stage === 3 && OVERLAPS.has(attack.id) ? whole * OVERLAP_AT : whole;
   f.nextStep = f.step + steps(length);
   // Run what the attack planned for right now.
   const now = f.queue.filter((q) => q.step <= f.step);
@@ -207,11 +222,14 @@ function runAttacks(f: Fight): void {
   for (const q of now) q.run();
 }
 
+/** Near its end, or when the fight takes too long, the boss stops resting. */
+const isRushing = (f: Fight) => f.lastStand || fightSeconds(f) > TIMING.overtime;
+
 /** From stage 2 the boss adds single aimed shots, so that no spot is safe for long. */
 function pester(f: Fight): void {
-  const every = steps(f.tuning.pester[f.boss.stage - 1] ?? 0);
+  const every = steps((f.tuning.pester[f.boss.stage - 1] ?? 0) * (isRushing(f) ? 0.7 : 1));
   if (every === 0 || f.step % every !== 0) return;
-  if (!f.attack || !PESTER_DURING.has(f.attack.id)) return;
+  if (!f.attack || NO_PESTER.has(f.attack.id)) return;
   const tools = new AttackTools(f, f.attack.id);
   const { x, y } = f.boss;
   const angle = tools.aim();
@@ -226,6 +244,11 @@ function unlocked(f: Fight, stage: number) {
   return stage === 3 ? all : all.slice(0, stage + 1);
 }
 
+/** A new player should not meet one of the harder attacks before anything else. */
+function gentleFirst(pool: readonly BossAttack[]): BossAttack[] {
+  return [...pool].sort((a, b) => Number(HARD_TO_READ.has(a.id)) - Number(HARD_TO_READ.has(b.id)));
+}
+
 function pickAttack(f: Fight) {
   if (f.bag.length === 0) {
     const stage = f.boss.stage;
@@ -234,7 +257,7 @@ function pickAttack(f: Fight) {
     const last = f.lastAttack;
     // A new stage opens with its new attacks. After that the order is mixed.
     const isNew = (id: string) => f.stageFresh && !known.some((k) => k.id === id);
-    const mixed = f.stageFresh && stage === 1 ? [...pool] : f.rng.shuffle(pool);
+    const mixed = f.stageFresh && stage === 1 ? gentleFirst(pool) : f.rng.shuffle(pool);
     f.bag = [...mixed.filter((a) => isNew(a.id)), ...mixed.filter((a) => !isNew(a.id))];
     f.stageFresh = false;
     if (f.bag.length > 1 && f.bag[0]?.id === last) f.bag.push(...f.bag.splice(0, 1));
@@ -274,7 +297,7 @@ function damageBoss(f: Fight, x: number, y: number): void {
   f.events.push({ type: 'boss-hit', x, y });
   if (b.hp <= 0) {
     end(f, 'win');
-  } else if (b.stage < 3 && b.hp <= b.maxHp * (1 - b.stage / 3)) {
+  } else if (b.stage < 3 && b.hp <= b.maxHp * (b.stage === 1 ? STAGE_HP.second : STAGE_HP.third)) {
     const stage = b.stage === 1 ? 2 : 3;
     b.stage = stage;
     b.goal = { ...BOSS.home, speed: 420 };
@@ -286,6 +309,9 @@ function damageBoss(f: Fight, x: number, y: number): void {
     clearDanger(f);
     f.nextStep = f.step + steps(TIMING.stageShift);
     f.events.push({ type: 'stage', stage });
+  } else if (!f.lastStand && b.hp <= b.maxHp * STAGE_HP.lastStand) {
+    f.lastStand = true;
+    f.events.push({ type: 'last-stand' });
   }
 }
 
