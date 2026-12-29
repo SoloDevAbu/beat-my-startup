@@ -1,38 +1,22 @@
-import type { PublicGame } from '@bms/shared';
-import { useEffect, useState } from 'react';
 import { Link } from 'wouter';
-import { ApiRequestError, fetchGame } from './api.ts';
-
-type State = { game: PublicGame } | { error: string } | null;
+import { fetchGame, messageOf } from './api.ts';
+import { useLoad } from './use-load.ts';
 
 export function GamePage({ slug }: { slug: string }) {
-  const [state, setState] = useState<State>(null);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    fetchGame(slug, controller.signal).then(
-      (game) => setState({ game }),
-      (error: unknown) => {
-        if (controller.signal.aborted) return;
-        const known = error instanceof ApiRequestError;
-        setState({ error: known ? error.message : 'The boss did not show up. Please try again.' });
-      },
-    );
-    return () => controller.abort();
-  }, [slug]);
+  const state = useLoad(slug, (signal) => fetchGame(slug, signal));
 
   if (!state) return <main className="page">Waking the boss…</main>;
   if ('error' in state) {
     return (
       <main className="page">
         <h1>No boss here</h1>
-        <p role="alert">{state.error}</p>
+        <p role="alert">{messageOf(state.error)}</p>
         <Link href="/">Go home</Link>
       </main>
     );
   }
 
-  const { config, official } = state.game;
+  const { config, official } = state.data;
   return (
     <main className="page">
       {!official && <p className="tag">Unofficial</p>}

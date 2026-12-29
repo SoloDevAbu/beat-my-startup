@@ -32,3 +32,15 @@ Newest last. Each entry says what was chosen and why.
     error, so a bad deployment can never quietly run on fakes.
 15. **Database tests use Miniflare directly.** Cloudflare's Vitest plugin does not support Vitest 5
     yet. Miniflare runs the same D1 engine.
+16. **Login links open a page with a button.** Mail scanners open links, and a link that signs in
+    directly would be used up before the person sees it. The token sits after `#`, so it stays out
+    of server logs.
+17. **A browser owns its drafts through a random cookie until its maker signs in.** The database
+    keeps only a hash of it. At login the drafts move to the account, and then only the account
+    opens them. A link opened in another browser signs in there, but leaves the drafts behind.
+18. **Every rate limit uses `useLimit`** in `apps/api/src/rate-limit.ts`, including those of Better
+    Auth. It counts in one database statement. The keys are hashed because they hold IPs and emails.
+19. **`packages/db` lists `kysely` although it does not use it.** Better Auth brings it in, and pnpm
+    would otherwise install a second copy of Drizzle whose types do not match the first.
+20. **Check `ON DELETE` in generated migrations.** drizzle-kit drops it when it adds a column with a
+    foreign key, so migration 0001 was corrected by hand before it was merged.

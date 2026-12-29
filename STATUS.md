@@ -12,6 +12,8 @@ Update this file after every merge. A new session must be able to continue from 
   the AI, payment and email interfaces.
 - Plans and limits in `packages/core`.
 - Tables for games and AI calls in `packages/db`, with migrations tested on a local D1.
+- Sign-in by email link, on `/login`. With fakes, the email is on `/api/dev/inbox` (local only).
+  Google sign-in is built but only its redirect was tested, because it needs real keys.
 - Fake AI (`packages/ai/src/fake.ts`), email and payments (`apps/api/src/fakes`). The API gets every
   service from `apps/api/src/services.ts`. No page uses them yet.
 
@@ -42,4 +44,6 @@ and commit the migration. Never edit a migration that is already on `main`.
 
 ## Only the owner can do
 
-Nothing yet.
+- **Google sign-in:** create an OAuth client in Google Cloud Console. Its redirect address is
+  `<APP_ORIGIN>/api/auth/callback/google`. Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
+- **Login itself:** set `APP_ORIGIN` and a random `BETTER_AUTH_SECRET` (`openssl rand -base64 32`).

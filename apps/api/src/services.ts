@@ -15,6 +15,12 @@ export interface Env {
   DB: D1Database;
   /** `fake` needs no keys. Anything else must be a real setup. */
   SERVICES: string;
+  /** Address of the site, for example https://example.com. Not used with fake services. */
+  APP_ORIGIN?: string;
+  BETTER_AUTH_SECRET?: string;
+  /** Google sign-in is offered only when both are set. */
+  GOOGLE_CLIENT_ID?: string;
+  GOOGLE_CLIENT_SECRET?: string;
 }
 
 export function createServices(env: Env): Services {

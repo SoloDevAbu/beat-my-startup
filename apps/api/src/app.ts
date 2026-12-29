@@ -1,28 +1,39 @@
 import { createDb, games } from '@bms/db';
-import { type ApiError, type ErrorCode, publicGameSchema, slugSchema } from '@bms/shared';
+import { type Me, publicGameSchema, slugSchema } from '@bms/shared';
 import { and, eq } from 'drizzle-orm';
-import { type Context, Hono } from 'hono';
+import { Hono } from 'hono';
 import { secureHeaders } from 'hono/secure-headers';
+import { createAuth, googleIsSetUp } from './auth.ts';
+import { type AppEnv, fail } from './context.ts';
+import { devInbox } from './dev-inbox.ts';
 import type { Env, Services } from './services.ts';
-
-type AppEnv = { Bindings: Env; Variables: { services: Services } };
-
-function fail(c: Context, status: 400 | 404 | 500, code: ErrorCode, message: string) {
-  return c.json({ error: { code, message } } satisfies ApiError, status);
-}
 
 /** `getServices` is a parameter so that tests can pass and inspect their own fakes. */
 export function createApp(getServices: (env: Env) => Services) {
   const app = new Hono<AppEnv>();
   app.use(secureHeaders());
   app.use(async (c, next) => {
-    c.set('services', getServices(c.env));
+    const services = getServices(c.env);
+    c.set('services', services);
+    c.set('auth', createAuth(c.env, services, c.req.url));
     await next();
   });
 
   app.get('/api/health', async (c) => {
     await c.env.DB.prepare('SELECT 1 FROM games LIMIT 1').run();
     return c.json({ ok: true });
+  });
+
+  app.on(['GET', 'POST'], '/api/auth/*', (c) => c.get('auth').handler(c.req.raw));
+  app.route('/api/dev/inbox', devInbox);
+
+  app.get('/api/me', async (c) => {
+    const session = await c.get('auth').api.getSession({ headers: c.req.raw.headers });
+    c.header('cache-control', 'no-store');
+    return c.json({
+      user: session && { email: session.user.email, name: session.user.name },
+      googleSignIn: googleIsSetUp(c.env),
+    } satisfies Me);
   });
 
   app.get('/api/games/:slug', async (c) => {
