@@ -81,7 +81,9 @@ test('a player shares the link and a clip of the fight', async ({ page, baseURL 
   const bytes = await readFile(await clip.path());
   const type = clip.suggestedFilename().endsWith('mp4') ? 'video/mp4' : 'video/webm';
   // Plays to the end, because a broken video can still start well.
-  const video = await page.evaluate(
+  // In an empty tab, because our own pages may not load a video from such an address.
+  const player = await page.context().newPage();
+  const video = await player.evaluate(
     async (source) => {
       const element = document.createElement('video');
       element.muted = true;

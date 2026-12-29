@@ -8,7 +8,8 @@ import type { AppEnv } from './context.ts';
 import { sha256 } from './hash.ts';
 
 const COOKIE = 'bms_maker';
-const COOKIE_DAYS = 30;
+/** A draft without an account lives as long as the cookie that opens it. */
+export const COOKIE_DAYS = 30;
 const KEY = /^[0-9a-f]{64}$/;
 
 /** Who is asking: an account, a browser that made games before signing in, or both. */

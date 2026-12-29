@@ -8,7 +8,6 @@
     ".": "./src/index.ts",
     "./demo": "./src/demo.ts",
     "./game": "./src/game.ts",
-    "./sprites": "./src/sprites.ts",
     "./testing": "./src/testing.ts"
   },
   "scripts": {

@@ -2,11 +2,9 @@ import { LIMITS, PLANS } from '@bms/core';
 import type { ReactNode } from 'react';
 import { Link, useLocation } from 'wouter';
 import { ApiRequestError, openCheckout } from './api.ts';
+import { CONTACT_EMAIL } from './contact.tsx';
 import { price } from './price.ts';
 import { useAction } from './use-action.ts';
-
-/** Optional, and set when the site is built. Real addresses do not belong in the repository. */
-const CONTACT_EMAIL: string | undefined = import.meta.env.VITE_CONTACT_EMAIL;
 
 export function PricingPage() {
   const { busy, error, run } = useAction();

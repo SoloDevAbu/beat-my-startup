@@ -185,6 +185,6 @@ prizes.post('/news', async (c) => {
   return winner ? c.json({ ok: true }) : oldLink(c);
 });
 
-/** Runs every night. Addresses that nobody proved are kept no longer than their link works. */
+/** Addresses that nobody proved are kept no longer than their link works. */
 export const forgetOldClaims = (db: Db) =>
   db.delete(prizeClaims).where(lte(prizeClaims.expiresAt, new Date()));

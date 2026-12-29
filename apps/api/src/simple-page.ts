@@ -14,23 +14,23 @@ export const simplePage = (title: string, body: unknown) => html`<!doctype html>
           margin: 0 auto;
           padding: 2rem 1.25rem;
           font: 1.125rem/1.5 system-ui, sans-serif;
-          color: #1b1a17;
-          background: #f4e9cd;
+          color: #f1efdc;
+          background: #0d1f26;
         }
         h1 {
           font-family: ui-monospace, monospace;
           line-height: 1.15;
         }
         a {
-          color: #b8321a;
+          color: #6ff0c0;
         }
         button {
           margin: 0 1rem 1rem 0;
           padding: 0.75rem 1.25rem;
           border: 0;
           font: inherit;
-          color: #f4e9cd;
-          background: #b8321a;
+          color: #0d1f26;
+          background: #ffd23f;
           cursor: pointer;
         }
       </style>

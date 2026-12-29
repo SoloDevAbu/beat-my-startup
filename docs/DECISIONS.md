@@ -191,3 +191,10 @@ Newest last. Each entry says what was chosen and why.
     there. The job switches by itself.
 80. **A failed query is logged without its values.** They can be emails or prize codes, and more people can
     read a log than the database.
+81. **The site shares its colors with the fight.** Mint is the player, yellow is where the action is and
+    coral is what hurts. Headings use Jersey 10, a pixel font, and all other text uses Atkinson
+    Hyperlegible Next, which is made to be easy to read. Both are free to use and come from our own server.
+82. **The demo on the home page is the real game page in a box.** It loads after a tap, so the home page
+    stays small, and there is only one fight to maintain.
+83. **Every night we delete expired sign-ins and drafts without an account that nobody changed for 30 days.**
+    That is also how long the cookie lives that opens such a draft, unless its maker makes another boss.

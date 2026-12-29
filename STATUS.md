@@ -40,6 +40,8 @@ progress, each in its own branch. Check the open pull requests before starting a
 - Free bosses link to us before and after the fight. Launch and Pro take both links away.
 - A maker proves that a site is theirs with a meta tag or a DNS TXT record, in the editor. Their games
   of that page then lose the "Unofficial" label. Tested with made-up sites, not with a real one.
+- The site has its own look, a home page with a playable demo, `/privacy`, `/terms`, `robots.txt` and a
+  sitemap. The legal texts are drafts with gaps for the owner to fill in. A lawyer has not read them.
 - Ten made-up demo bosses can be played, such as `/g/demo` and `/g/noise-hydra`.
 - The end screen saves the fight, shows the points and asks for a name for the leaderboard of that boss
   (`apps/api/src/scores.ts`). A shared `/g/:slug?play=<shareId>` link shows the score card of that fight.
@@ -115,7 +117,6 @@ and commit the migration. Never edit a migration that is already on `main`.
 
 - Clips were never tested on a real phone. Check there that recording does not slow the fight down, and
   that the share menu offers the video.
-- Pages have no full Content-Security-Policy yet, only frame rules. Phase 8 (security review) needs one.
 - Real AI, Dodo Payments and Resend turn on with `SERVICES=real` and every value in `.env.example`. They
   were tested only against answers and message formats that we wrote ourselves, never against the real
   services. Before launch, try the AI on the ten sample sites and read the jokes, and buy, cancel and
@@ -127,8 +128,9 @@ and commit the migration. Never edit a migration that is already on `main`.
 - The code scan (CodeQL) and GitHub's own secret scanning are free only while the repo is public.
   In a private one the code scan switches to Semgrep, and the gitleaks secret scan keeps working. See
   `docs/DEPLOY.md` before you switch.
-- Every request for a preview picture draws it again (about 6 ms in Node). Measure it in the Phase 8 load
-  test, and store pictures in Cloudflare's cache if it matters.
+- Every request for a preview picture draws it again. With 20 visitors at once, one computer drew 91 a
+  second (half of them within 0.22 s) and served 257 home pages a second, without errors. That was the
+  local app, not Cloudflare. If a boss goes viral, store its picture in Cloudflare's cache.
 
 ## Only the owner can do
 
