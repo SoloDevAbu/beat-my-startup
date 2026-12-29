@@ -86,7 +86,7 @@ Newest last. Each entry says what was chosen and why.
     the title, preview tags, a readable start and the game data, so the app needs no second request.
     `pnpm dev` serves that page without this step. Use `pnpm preview` to see it.
 37. **We draw preview pictures ourselves, in pixels, as PNG files.** The usual libraries add megabytes to
-    the Worker and need a font file. Ours are about 10 kB. The font has only Latin letters, so a name in
+    the Worker and need a font file. Ours are about 5 kB. The font has only Latin letters, so a name in
     another script is replaced on the picture, but not in the title and description next to it.
 38. **A person's daily limit counts games, a network's limit counts tries.** A mistyped address
     should not cost a game. Clearing cookies gives new games, so the network limit is the real
@@ -180,3 +180,5 @@ Newest last. Each entry says what was chosen and why.
 75. **All sound is made while playing, with the browser's own audio.** No sound files, no licenses and
     nothing to download. A boss always gets the same song, from its body, name and arena.
 76. **A clip has the sound that the player hears.** Someone who muted the fight gets a silent clip.
+77. **"No branding" also removes "Make a boss for your startup" after the fight.** That link is an
+    advertisement for us, and makers pay to have none.

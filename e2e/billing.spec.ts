@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { expect, type Page, test } from '@playwright/test';
@@ -11,7 +12,14 @@ test('a maker buys Launch for one boss', async ({ page }) => {
   await page.goto(`/login?next=/edit/${slug}`);
   await signInByEmail(page, `${slug}@example.com`);
   await expect(page.getByRole('heading', { name: 'Give this boss a launch' })).toBeVisible();
+  await button(page, 'Publish').click();
+  await expect(page.getByText('Your boss is live. Go and share it!')).toBeVisible();
   await checkPage(page, 'editor-with-launch-offer');
+  const ourLink = page.getByRole('link', { name: 'Made with Beat My Startup' });
+  await page.goto(`/g/${slug}`);
+  await expect(ourLink).toBeVisible();
+  await checkPage(page, 'free-boss');
+  await page.goto(`/edit/${slug}`);
 
   // Going back from the payment page buys nothing.
   await button(page, 'Get Launch for $19').click();
@@ -22,6 +30,18 @@ test('a maker buys Launch for one boss', async ({ page }) => {
   await checkPage(page, 'launch-is-on');
   await page.getByRole('link', { name: 'Back to your boss' }).click();
   await expect(page.getByText('Launch is on for this boss.')).toBeVisible();
+  await page.goto(`/g/${slug}`);
+  // Only the app draws this button. The server already sends the name of the boss.
+  await expect(button(page, 'Fight!')).toBeVisible({ timeout: 20_000 });
+  await expect(ourLink).toBeHidden();
+
+  // An admin sets the sponsored week by hand. Until there is a page for that, the database does.
+  const until = Date.now() + 60_000;
+  const sql = `UPDATE games SET sponsored_until = ${until} WHERE slug = '${slug}'`;
+  const command = '--filter @bms/api exec wrangler d1 execute DB --local --command'.split(' ');
+  execFileSync('pnpm', [...command, sql], { stdio: ['ignore', 'ignore', 'inherit'] });
+  await page.reload();
+  await expect(page.getByText('Sponsored', { exact: true })).toBeVisible();
 });
 
 test('a maker with Pro puts a boss on another site', async ({ page, baseURL }) => {

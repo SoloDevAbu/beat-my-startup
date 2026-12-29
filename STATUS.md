@@ -3,8 +3,8 @@
 Update this file after every merge. A new session must be able to continue from it alone.
 
 **Now:** Phase 1 (Foundation) is done, except that the owner must still protect
-`main` (see the end). Phase 2 (the fight) is done too. Phases 3, 5, 6 and 7 are in progress, each in its own branch. Check the open pull
-requests before starting anything.
+`main` (see the end). Phase 2 (the fight) and Phase 7 (payments and prizes) are done too. Phases 3, 5 and 6 are in
+progress, each in its own branch. Check the open pull requests before starting anything.
 
 ## What works
 
@@ -32,8 +32,11 @@ requests before starting anything.
   code only after the server accepted the win and the link in an email was opened (`/prize`). Winners who
   say yes to news are in a CSV for the maker. `/my-data/:id` stops the news or deletes the data. A job
   in `apps/api/src/worker.ts` deletes unproven addresses every night.
-  The claim form (`apps/web/src/claim-prize.tsx`) is on the end screen of a won fight.
-- A boss with `sponsored_until` in the future is marked as sponsored in the API. No page sets it yet.
+  The claim form (`apps/web/src/claim-prize.tsx`) is on the end screen of a won fight. A browser test wins
+  a whole fight with a simulated player (`packages/game/dev/autoplay.ts`) and opens the prize. Only the
+  controls differ from the real game.
+- A boss with `sponsored_until` in the future is marked as sponsored on its page and card. No page sets it yet.
+- Free bosses link to us before and after the fight. Launch and Pro take both links away.
 - A maker proves that a site is theirs with a meta tag or a DNS TXT record, in the editor. Their games
   of that page then lose the "Unofficial" label. Tested with made-up sites, not with a real one.
 - Ten made-up demo bosses can be played, such as `/g/demo` and `/g/noise-hydra`.
@@ -84,7 +87,8 @@ requests before starting anything.
 2. Phase 3 (in progress): website URL to boss.
 3. Phase 6 (in progress): accounts and dashboard.
 4. Phase 5 (in progress): score cards, leaderboards and the weekly featured page.
-5. Phase 7 (in progress): Dodo Payments, prize codes, player emails, CSV export and embed.
+5. Phase 7 is built and tested with fakes. Before launch, test Dodo in its test mode (buy, renew, cancel,
+   refund) and send one real email of each kind.
 6. The first deployment to staging, with `docs/DEPLOY.md`. The workflows for deploying, rolling back and
    weekly backups are written, but never ran against a real Cloudflare account. The check of a running
    site and the restore of a copy worked on a local one.
@@ -119,7 +123,6 @@ and commit the migration. Never edit a migration that is already on `main`.
   assumes that new players improve over about six tries. Only a test with real people can confirm it.
 - Nobody has listened to the music and effects yet. We only measured that they play, stay below the
   maximum volume, and go into clips. The frame rate was not measured on a real phone.
-- The browser tests lose a fight on purpose. No browser test wins one yet.
 - The code scan (CodeQL) and GitHub's own secret scanning are free only while the repo is public.
   Before making it private, buy GitHub Advanced Security or replace the `code` job. The gitleaks
   secret scan keeps working.
