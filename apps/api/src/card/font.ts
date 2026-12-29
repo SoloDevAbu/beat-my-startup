@@ -90,6 +90,12 @@ const SPELLED: Readonly<Record<string, string>> = {
   đ: 'D',
   ł: 'L',
   ı: 'I',
+  þ: 'TH',
+  ð: 'D',
+  '€': 'EUR ',
+  '[': '(',
+  ']': ')',
+  '~': '-',
   '’': "'",
   '‘': "'",
   '“': '"',
@@ -111,6 +117,8 @@ export function toPixelText(text: string): string | null {
     .normalize('NFKD')
     .replace(/[\p{M}\p{Extended_Pictographic}\p{Emoji_Modifier}\p{Regional_Indicator}]/gu, '')
     .toUpperCase()
+    // Other symbols can go, but a missing letter would change the word.
+    .replace(/\p{S}/gu, (symbol) => (GLYPHS.has(symbol) ? symbol : ''))
     .replace(/\s+/g, ' ')
     .trim();
   return plain && [...plain].every((letter) => GLYPHS.has(letter)) ? plain : null;

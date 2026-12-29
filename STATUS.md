@@ -65,6 +65,8 @@ and commit the migration. Never edit a migration that is already on `main`.
 - The code scan (CodeQL) and GitHub's own secret scanning are free only while the repo is public.
   Before making it private, buy GitHub Advanced Security or replace the `code` job. The gitleaks
   secret scan keeps working.
+- Every request for a preview picture draws it again (about 6 ms in Node). Measure it in the Phase 8 load
+  test, and store pictures in Cloudflare's cache if it matters.
 
 ## Only the owner can do
 

@@ -66,6 +66,8 @@ describe('the pixel font', () => {
     ['Straße', 'STRASSE'],
     ['Launch 🚀 “now”', 'LAUNCH "NOW"'],
     ['Taskly™', 'TASKLY'],
+    ['Þór [beta] ✓', 'THOR (BETA)'],
+    ['Only €5', 'ONLY EUR 5'],
     ['Hello 日本', null],
     ['🚀', null],
   ])('writes %s as %s', (text, expected) => {

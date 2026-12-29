@@ -44,23 +44,36 @@ export const publicGames = new Hono<AppEnv>()
  * The page behind a shared link, at /g/:slug. Social networks do not run scripts, so the server
  * fills in the title, the preview and a readable start. The web app then takes over.
  */
-export const gamePages = new Hono<AppEnv>().get('/:slug', async (c) => {
-  const [game, shell] = await Promise.all([
-    findPublicGame(c, c.req.param('slug')),
-    c.env.ASSETS.fetch(new URL('/', c.req.url)),
-  ]);
-  if (!shell.ok) throw new Error(`The web app is missing: status ${shell.status}`);
-  const page = await shell.text();
-  c.header('cache-control', 'no-cache');
-  if (!game?.official) c.header('x-robots-tag', 'noindex');
+export const gamePages = new Hono<AppEnv>()
+  .get('/:slug', async (c) => {
+    const game = await findPublicGame(c, c.req.param('slug'));
+    if (!game) return missingPage(c);
+    const url = new URL(`/g/${game.slug}`, siteOrigin(c.env, c.req.url)).href;
+    const page = fillPage(await webApp(c), await gameHead(game, url), await gameStart(game));
+    c.header('cache-control', 'no-cache');
+    if (!game.official) c.header('x-robots-tag', 'noindex');
+    return c.html(page);
+  })
+  .get('/:slug/', (c) => c.redirect(`/g/${encodeURIComponent(c.req.param('slug'))}`, 301))
+  .get('*', (c) => missingPage(c))
+  // The web app still loads, and shows its own message when it cannot get the game either.
+  .onError(async (error, c) => {
+    console.error(error);
+    c.header('x-robots-tag', 'noindex');
+    return c.html(await webApp(c), 500);
+  });
 
-  if (!game) {
-    const head = html`<title>No boss here | Beat My Startup</title>`;
-    return c.html(fillPage(page, `${await head}`, ''), 404);
-  }
-  const url = new URL(`/g/${game.slug}`, siteOrigin(c.env, c.req.url)).href;
-  return c.html(fillPage(page, `${await gameHead(game, url)}`, `${await gameStart(game)}`));
-});
+async function webApp(c: Context<AppEnv>): Promise<string> {
+  const response = await c.env.ASSETS.fetch(new URL('/', c.req.url));
+  if (!response.ok) throw new Error(`The web app is missing: status ${response.status}`);
+  return response.text();
+}
+
+async function missingPage(c: Context<AppEnv>) {
+  const head = await html`<title>No boss here | Beat My Startup</title>`;
+  c.header('x-robots-tag', 'noindex');
+  return c.html(fillPage(await webApp(c), head, ''), 404);
+}
 
 function gameHead({ config, revision, official, slug }: PublicGame, url: string) {
   const title = `Can you beat ${config.bossName}?`;
@@ -101,7 +114,7 @@ function gameStart(game: PublicGame) {
 }
 
 /** `apps/web/index.html` marks the two places. */
-function fillPage(page: string, head: string, body: string): string {
+function fillPage(page: string, head: unknown, body: unknown): string {
   const parts = /^(.*)<!--head-->.*<!--\/head-->(.*)<!--app-->(.*)$/s.exec(page);
   if (!parts) throw new Error('The web app has no marks for the server to fill');
   const [, start, middle, end] = parts;

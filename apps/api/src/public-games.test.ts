@@ -41,6 +41,7 @@ it('gives an official game a full preview and lets search engines list it', asyn
   const page = await response.text();
   expect(response.status).toBe(200);
   expect(response.headers.get('x-robots-tag')).toBeNull();
+  expect(response.headers.get('referrer-policy')).toBe('strict-origin-when-cross-origin');
   expect(page).not.toContain('noindex');
   expect(page.match(/<title>/g)).toHaveLength(1);
   expect(page).toContain('<title>Can you beat The Deadline? | Beat My Startup</title>');
@@ -76,7 +77,7 @@ it('never lets the text of a boss become part of the page', async () => {
   expect(JSON.parse(json ?? '').config.bossName).toBe(NASTY);
 });
 
-it.each(['missing', 'removed', 'unfinished'])('shows nothing about the game "%s"', async (slug) => {
+it.each(['missing', 'removed', 'unfinished', 'official/x', 'NOT%20A%20SLUG'])('shows nothing about the game "%s"', async (slug) => {
   const response = await get(`/g/${slug}`);
   const page = await response.text();
   expect(response.status).toBe(404);
@@ -84,6 +85,32 @@ it.each(['missing', 'removed', 'unfinished'])('shows nothing about the game "%s"
   expect(page).toContain('No boss here');
   expect(page).not.toContain('The Deadline');
   expect((await get(`/api/games/${slug}/card.png`)).status).toBe(404);
+});
+
+it('repairs a link that ends in a slash', async () => {
+  const response = await get('/g/official/');
+  expect([response.status, response.headers.get('location')]).toEqual([301, '/g/official']);
+});
+
+it('still loads the web app when the database fails', async () => {
+  const DB = { prepare: () => { throw new Error('Test: the database is down'); } };
+  const env = { ...api.env, DB: DB as unknown as D1Database };
+  const response = await api.app.request('http://localhost/g/official', {}, env);
+  expect(response.status).toBe(500);
+  expect(await response.text()).toContain('<script type="module"');
+});
+
+it('uses the address of the site in links, not the address of the request', async () => {
+  const env = {
+    ...api.env,
+    SERVICES: 'real',
+    APP_ORIGIN: 'https://bms.example',
+    BETTER_AUTH_SECRET: 'x'.repeat(32),
+  };
+  const response = await api.app.request('https://other.example/g/official', {}, env);
+  const page = await response.text();
+  expect(meta(page, 'og:url')).toBe('https://bms.example/g/official');
+  expect(meta(page, 'og:image')).toMatch(/^https:\/\/bms\.example\/api\//);
 });
 
 it('serves the preview picture to other sites', async () => {
