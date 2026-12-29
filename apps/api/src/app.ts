@@ -1,6 +1,4 @@
-import { createDb, games } from '@bms/db';
-import { type Me, publicGameSchema, slugSchema } from '@bms/shared';
-import { and, eq } from 'drizzle-orm';
+import type { Me } from '@bms/shared';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { secureHeaders } from 'hono/secure-headers';
@@ -8,11 +6,20 @@ import { createAuth, getSession, googleIsSetUp } from './auth.ts';
 import { type AppEnv, fail } from './context.ts';
 import { devInbox } from './dev-inbox.ts';
 import { myGames } from './my-games.ts';
+import { gamePages, publicGames } from './public-games.ts';
 import type { Env, Services } from './services.ts';
 
 /** `getServices` is a parameter so that tests can pass and inspect their own fakes. */
 export function createApp(getServices: (env: Env) => Services) {
   const app = new Hono<AppEnv>();
+  // Some chat apps show the preview picture straight from here, inside their own page. The first
+  // rule is applied last, so it wins over the general one below.
+  app.use(
+    '/api/games/:slug/card.png',
+    secureHeaders({ crossOriginResourcePolicy: 'cross-origin' }),
+  );
+  // The same rule as the other pages, so that a startup can see which visitors we sent.
+  app.use('/g/*', secureHeaders({ referrerPolicy: 'strict-origin-when-cross-origin' }));
   app.use(secureHeaders());
   app.use(async (c, next) => {
     const services = getServices(c.env);
@@ -40,21 +47,8 @@ export function createApp(getServices: (env: Env) => Services) {
     } satisfies Me);
   });
 
-  app.get('/api/games/:slug', async (c) => {
-    const slug = slugSchema.safeParse(c.req.param('slug'));
-    const notFound = () => fail(c, 404, 'not-found', 'This game does not exist.');
-    if (!slug.success) return notFound();
-
-    const [game] = await createDb(c.env.DB)
-      .select()
-      .from(games)
-      .where(and(eq(games.slug, slug.data), eq(games.status, 'published')));
-    if (!game) return notFound();
-
-    // Plans do not exist yet, so every game is shown as a free one.
-    const free = { sponsored: false, showBranding: true, hasPrize: false, collectsEmail: false };
-    return c.json(publicGameSchema.parse({ ...game, ...free }));
-  });
+  app.route('/api/games', publicGames);
+  app.route('/g', gamePages);
 
   app.notFound((c) => fail(c, 404, 'not-found', 'There is nothing here.'));
   app.onError((error, c) => {
