@@ -19,7 +19,7 @@ export function GamePage({ slug }: { slug: string }) {
 
   const { config, official } = state.data;
   return (
-    <Fight config={config}>
+    <Fight game={state.data}>
       {!official && <p className="tag">Unofficial</p>}
       <h1>{config.bossName}</h1>
       <p>{config.bossTitle}</p>

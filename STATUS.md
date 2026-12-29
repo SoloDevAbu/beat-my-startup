@@ -29,12 +29,15 @@ requests before starting anything.
 - A boss with `sponsored_until` in the future is marked as sponsored in the API. No page sets it yet.
 - A maker proves that a site is theirs with a meta tag or a DNS TXT record, in the editor. Their games
   of that page then lose the "Unofficial" label. Tested with made-up sites, not with a real one.
+- The end screen saves the fight, shows the points and asks for a name for the leaderboard of that boss
+  (`apps/api/src/scores.ts`). A shared `/g/:slug?play=<shareId>` link shows the score card of that fight.
+  Without a connection the fight still works, but has no points.
 - After a fight, players can share the link and a clip of that fight (`apps/web/src/clip.ts`). Chrome and
   Safari should make MP4, Firefox makes WebM. Where recording or a share menu is missing, the page saves
   the clip, copies the link or leaves the button out. Turning the phone during a fight drops the clip.
 - Fights can be saved: `POST /api/games/:slug/sessions` signs a session, `POST /api/plays` checks and
   scores the result, `POST /api/games/:slug/shares` counts a share. Makers see totals in the dashboard.
-  Cheating is made harder, not impossible. No page saves a fight yet.
+  Cheating is made harder, not impossible.
 - Fake AI (`packages/ai/src/fake.ts`), email and payments (`apps/api/src/fakes`). The API gets every
   service from `apps/api/src/services.ts`. No page uses them yet.
 - The boss fight in `packages/game`, drawn with plain shapes: 12 attacks, 3 stages, touch, mouse and

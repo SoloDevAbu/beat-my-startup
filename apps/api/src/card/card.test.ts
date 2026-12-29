@@ -3,7 +3,7 @@ import { BODY_IDS, type PublicGame } from '@bms/shared';
 import { sampleBoss } from '@bms/shared/testing';
 import { describe, expect, it } from 'vitest';
 import { fit, textWidth } from './canvas.ts';
-import { drawCard } from './card.ts';
+import { type CardPlay, drawCard } from './card.ts';
 import { GLYPHS, toPixelText } from './font.ts';
 import { SPRITES } from './sprites.ts';
 
@@ -43,6 +43,23 @@ describe('the preview picture', () => {
       ...BODY_IDS.filter((body) => body !== sampleBoss.body).map((body) => draw({}, { body })),
     ]);
     expect(new Set(pictures.map((png) => png.toString('base64'))).size).toBe(pictures.length);
+  });
+
+  it('shows the result of a fight, whatever the name of the player', async () => {
+    const win: CardPlay = { outcome: 'win', score: 12_480, durationMs: 32_140, playerName: null };
+    const pictures = await Promise.all(
+      [
+        undefined,
+        win,
+        { ...win, score: 12_481 },
+        { ...win, outcome: 'lose' as const },
+        { ...win, durationMs: 599_900 },
+        { ...win, playerName: 'W'.repeat(16) },
+      ].map(async (play) => Buffer.from(await drawCard(game, play)).toString('base64')),
+    );
+    expect(new Set(pictures).size).toBe(pictures.length);
+    const unreadable = await drawCard(game, { ...win, playerName: '日本' });
+    expect(Buffer.from(unreadable).toString('base64')).toBe(pictures[1]);
   });
 
   it('still works when the font has none of the letters', async () => {

@@ -44,11 +44,13 @@ test('a maker with Pro puts a boss on another site', async ({ page, baseURL }) =
       <iframe title="Direct" src="${baseURL}/g/${slug}"></iframe></html>`);
   });
   await new Promise<void>((resolve) => shop.listen(0, '127.0.0.1', resolve));
+  const session = page.waitForResponse(`**/api/games/${slug}/sessions`);
   await page.goto(`http://127.0.0.1:${(shop.address() as AddressInfo).port}/`);
   const boss = page.frameLocator('iframe[title="Boss fight"]');
   await expect(boss.getByRole('heading', { name: 'The Deadline' })).toBeVisible();
   await page.screenshot({ path: test.info().outputPath('embedded.png'), fullPage: true });
   await boss.getByRole('button', { name: 'Fight!' }).click();
+  expect((await session).status()).toBe(200);
   await expect(boss.getByRole('heading', { name: 'The Deadline' })).toBeHidden();
 
   // The frame can neither read the shop nor send its visitors somewhere else.
