@@ -11,19 +11,26 @@ Cloudflare manages, and about an hour.
 
 1. Add your domain to a Cloudflare account and turn on the Workers Paid plan. The free plan allows very
    little computing time per visit, and keeps only 7 days of database history instead of 30.
-2.  In a terminal, in this repository:
+2. In a terminal, in this repository, run the commands below. When Wrangler offers to add a database to
+   your settings, answer **no**: the settings file already has a place for it.
 
-        pnpm install
-       cd apps/api
-       pnpm exec wrangler login
-       pnpm exec wrangler d1 create beat-my-startup-staging
-       pnpm exec wrangler d1 create beat-my-startup
-       pnpm exec wrangler r2 bucket create beat-my-startup-backups
-       pnpm exec wrangler r2 bucket lifecycle add beat-my-startup-backups expire --expire-days 30
+   ```sh
+   pnpm install
+   cd apps/api
+   pnpm exec wrangler login
+   pnpm exec wrangler d1 create beat-my-startup-staging
+   pnpm exec wrangler d1 create beat-my-startup
+   pnpm exec wrangler r2 bucket create beat-my-startup-backups
+   pnpm exec wrangler r2 bucket lifecycle add beat-my-startup-backups expire --expire-days 30
+   ```
 
 3. In `apps/api/wrangler.jsonc`, replace every `FILL-IN`: the two database ids that the commands
    printed, and the two addresses, such as `staging.example.com` and `example.com`. These are not secret.
    Merge the change with a pull request.
+
+   Use addresses that nothing else uses. A deployment replaces an existing DNS record for the address
+   without asking, and `Roll back` does not bring that record back.
+
 4. Create a rate limiting rule for the domain under Security, WAF, as a second guard in front of the
    limits in the app. For example, 100 requests in 10 seconds from one address to `/api/`.
 
@@ -33,7 +40,9 @@ Run this in `apps/api` for each name, once with `--env staging` and once with `-
 the value, so the key never lands in a file or in the history of your terminal. The first one asks
 whether to create the Worker. Say yes.
 
-    pnpm exec wrangler secret put BETTER_AUTH_SECRET --env staging
+```sh
+pnpm exec wrangler secret put BETTER_AUTH_SECRET --env staging
+```
 
 | Name                                                    | Where it comes from                                                                |
 | ------------------------------------------------------- | ---------------------------------------------------------------------------------- |
@@ -72,26 +81,37 @@ The workflow refuses to deploy production until the first two are done.
 - [ ] On staging, sign in with a real email address and with Google, and win a prize.
 - [ ] Play on a real iPhone and a real Android phone. `docs/PLAN.md` lists what only they can show.
 - [ ] Paste a game link into X, LinkedIn, WhatsApp and Slack, and look at the preview.
-- [ ] Do a test restore, see `docs/BACKUP.md`.
+- [ ] Run the `Back up` workflow for staging and restore the copy, see `docs/BACKUP.md`.
 
 ## 5. Deploy
 
 On GitHub: Actions, Deploy, Run workflow, on `main`. For production, also type `production`.
 
 The workflow stops unless `CI passed` is green for that exact version. Then it builds the site, writes down
-the database bookmark, updates the database, adds the demo bosses, deploys and checks the running site. If
-that check fails, it puts the version before back by itself. The very first deployment has no version
-to go back to.
+the version that runs now and the database bookmark, updates the database, adds the demo bosses, deploys
+and checks the running site.
+
+- **The run is red, but the site works:** the check after the deployment failed, and the workflow put the
+  version before back by itself. The run shows this as "Go back to the version before". You need to do
+  nothing more on Cloudflare. Fix the problem on `main` and deploy again.
+- **The very first deployment** has no version to go back to. Its check waits longer, because Cloudflare
+  first has to make a certificate for the new address.
 
 ## 6. Roll back
 
-- **The new version is broken:** Actions, Roll back, Run workflow. Without a version id it goes back one
-  step. To go back further, take an id from the list that `pnpm exec wrangler deployments list --env
-  production` shows. This takes about a minute and does not touch the database.
+- **The new version is broken:** Actions, Roll back, Run workflow. It asks for a version id. The summary of
+  each `Deploy` run shows the id of the version that ran before it. This takes about a minute and does not
+  touch the database.
 - **Data was damaged:** see `docs/BACKUP.md`.
 - **One game is the problem:** hide it as an admin. That works at once and needs no deployment.
 
 Afterwards, fix the problem on `main` with a normal pull request. The next deployment replaces the rollback.
+
+To change a key while an older version runs, `wrangler secret put` refuses. Use this, then run `Deploy`:
+
+```sh
+pnpm exec wrangler versions secret put NAME --env production
+```
 
 ## Changes to the database
 

@@ -36,7 +36,7 @@ async function tryOnce(): Promise<string[]> {
 }
 
 // A new version, and even more a new domain, takes a moment to reach every place.
-const TRIES = 6;
+const TRIES = Number(process.argv[3] ?? 6);
 for (let i = 1; ; i += 1) {
   const problems = await tryOnce();
   if (problems.length === 0) break;

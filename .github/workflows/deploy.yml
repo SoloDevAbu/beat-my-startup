@@ -26,6 +26,11 @@ env:
   TURBO_TELEMETRY_DISABLED: 1
   WRANGLER_SEND_METRICS: false
 
+# Named, so that a failure inside a pipe counts.
+defaults:
+  run:
+    shell: bash
+
 jobs:
   deploy:
     name: Deploy
@@ -63,18 +68,39 @@ jobs:
         env:
           VITE_CONTACT_EMAIL: ${{ vars.VITE_CONTACT_EMAIL }}
         run: pnpm --filter @bms/web build
-      - name: Write down how to go back
+      - name: Check that all keys are set
         working-directory: apps/api
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          REQUIRED: >-
+            BETTER_AUTH_SECRET PLAY_SESSION_SECRET ANTHROPIC_API_KEY RESEND_API_KEY EMAIL_FROM
+            DODO_PAYMENTS_API_KEY DODO_PAYMENTS_WEBHOOK_SECRET DODO_LAUNCH_PRODUCT_ID DODO_PRO_PRODUCT_ID
         run: |
+          # This lists names only. Nobody can read the values back.
+          names=$(pnpm exec wrangler secret list --env "$TARGET" --format json | jq -r '.[].name')
+          for name in $REQUIRED; do
+            grep -qx "$name" <<< "$names" || { echo "::error::The key $name is not set."; missing=1; }
+          done
+          [ -z "${missing:-}" ]
+      - name: Write down how to go back
+        id: before
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          # Only a version that works is worth going back to. Before the first deployment there is none.
+          if node scripts/smoke.ts "$TARGET" 1; then
+            version=$(pnpm --silent --filter @bms/api exec wrangler deployments status --env "$TARGET" --json |
+              jq -er '.versions[0].version_id')
+            echo "version=$version" >> "$GITHUB_OUTPUT"
+          fi
+          bookmark=$(pnpm --silent --filter @bms/api exec wrangler d1 time-travel info DB --env "$TARGET" --json |
+            jq -er '.bookmark')
           {
-            echo "## Before this deployment ($TARGET, $GITHUB_SHA)"
-            echo 'Database bookmark, for docs/BACKUP.md:'
-            echo '```'
-            pnpm exec wrangler d1 time-travel info DB --env "$TARGET"
-            echo '```'
+            echo "### Before this deployment ($TARGET, $GITHUB_SHA)"
+            echo "- Version id, for Roll back: \`${version:-none, the site did not work}\`"
+            echo "- Database bookmark, for docs/BACKUP.md: \`$bookmark\`"
           } | tee -a "$GITHUB_STEP_SUMMARY"
       # First the database. Old code must keep working with it, see "Changes to the database".
       - name: Update the database
@@ -93,14 +119,18 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: pnpm exec wrangler deploy --env "$TARGET" --message "$GITHUB_SHA"
       - name: Check the site
-        id: smoke
-        run: node scripts/smoke.ts "$TARGET"
+        env:
+          # A new domain needs minutes for its certificate.
+          TRIES: ${{ steps.before.outputs.version && '6' || '40' }}
+        run: node scripts/smoke.ts "$TARGET" "$TRIES"
+      # Also after a failed deploy step, because that can happen after the new code is online.
       - name: Go back to the version before
-        if: ${{ failure() && steps.smoke.outcome == 'failure' }}
+        if: ${{ failure() && steps.before.outputs.version && steps.deploy.outcome != 'skipped' }}
         working-directory: apps/api
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          VERSION: ${{ steps.before.outputs.version }}
         run: |
-          echo '::error::The site did not work, so the version before is put back. The database keeps its changes.'
-          pnpm exec wrangler rollback --env "$TARGET" --yes --message "Failed check of $GITHUB_SHA"
+          pnpm exec wrangler rollback "$VERSION" --env "$TARGET" --yes --message "Failed check of $GITHUB_SHA"
+          echo '::error::The new version did not work, so the one before is back. Do not run Roll back.'
