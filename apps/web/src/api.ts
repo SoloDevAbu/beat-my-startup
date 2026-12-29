@@ -1,5 +1,7 @@
 import {
   apiErrorSchema,
+  type DomainProof,
+  domainProofSchema,
   type ErrorCode,
   type Me,
   type MyGame,
@@ -85,3 +87,9 @@ export const setPublished = async (slug: string, published: boolean): Promise<My
   myGameSchema.parse(await send(`${myGame(slug)}/${published ? 'publish' : 'unpublish'}`, {}));
 
 export const deleteMyGame = (slug: string) => send(myGame(slug), {}, 'DELETE');
+
+export const fetchDomainProof = async (slug: string, signal: AbortSignal): Promise<DomainProof> =>
+  domainProofSchema.parse(await request(`${myGame(slug)}/domain`, { signal }));
+
+export const checkDomain = async (slug: string): Promise<DomainProof> =>
+  domainProofSchema.parse(await send(`${myGame(slug)}/domain`, {}));

@@ -18,7 +18,7 @@ const LOCAL_SECRET = 'local-development-only-this-is-not-a-secret';
 export const googleIsSetUp = (env: Env) =>
   Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET);
 
-function authSettings(env: Env, requestUrl: string) {
+export function authSettings(env: Env, requestUrl: string) {
   if (env.SERVICES === 'fake') {
     // `pnpm dev` and `pnpm preview` use different ports, so follow the address in the browser.
     return { origin: new URL(requestUrl).origin, secret: LOCAL_SECRET };

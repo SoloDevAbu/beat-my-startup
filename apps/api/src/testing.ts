@@ -16,10 +16,17 @@ export async function createTestApi(extraEnv: Partial<Env> = {}) {
   const { d1, dispose } = await createTestD1();
   const db = createDb(d1);
   const email = new FakeEmailProvider();
+  /** Websites and DNS records that tests put here are all that exists. */
+  const pages = new Map<string, string>();
+  const txtRecords = new Map<string, string[]>();
   const services: Services = {
     ai: new FakeAiProvider('{}'),
     email,
     payments: new FakePaymentProvider(),
+    site: {
+      open: () => async (url) => ({ url, text: pages.get(url.href) ?? '' }),
+      lookupTxt: async (name) => txtRecords.get(name) ?? [],
+    },
   };
   const app = createApp(() => services);
   const env: Env = { DB: d1, SERVICES: 'fake', ...extraEnv };
@@ -92,7 +99,7 @@ export async function createTestApi(extraEnv: Partial<Env> = {}) {
     return token;
   }
 
-  return { app, env, db, email, browser, makeDraft, loginToken, dispose };
+  return { app, env, db, pages, txtRecords, email, browser, makeDraft, loginToken, dispose };
 }
 
 export const verifyPath = (token: string) =>

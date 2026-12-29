@@ -22,6 +22,7 @@ import {
   saveMyGame,
   setPublished,
 } from './api.ts';
+import { DomainSection } from './domain-section.tsx';
 import { StatusTag } from './status-tag.tsx';
 import { useLoad } from './use-load.ts';
 
@@ -292,6 +293,8 @@ function Editor({ initial }: { initial: MyGame }) {
           {message?.text}
         </p>
       </form>
+
+      {game.saved && <DomainSection slug={game.slug} />}
 
       <div className="actions">
         {game.status === 'published' && (

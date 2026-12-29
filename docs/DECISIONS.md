@@ -63,3 +63,8 @@ Newest last. Each entry says what was chosen and why.
     which drafts exist.
 27. **A maker cannot delete a game that an admin took down.** The record stops them from starting
     again with the same boss.
+28. **The proof that a site is yours is not stored.** It is an HMAC of the account and the host, so it
+    needs no table, and a tag that one maker added does not work for another account. The tag counts
+    only in the page's head, on the same host, and without the query of the address.
+29. **A proven site stays official.** We do not check again later. An admin can hide a game when a
+    site changes hands.
