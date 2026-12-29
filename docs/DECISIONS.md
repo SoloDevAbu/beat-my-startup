@@ -1,0 +1,28 @@
+# Decisions
+
+Newest last. Each entry says what was chosen and why.
+
+1. **Biome instead of ESLint and Prettier.** We use TypeScript 7, and typescript-eslint only
+   supports TypeScript below 6.1. Biome does not depend on TypeScript, and it is one fast tool.
+2. **pnpm 10 and Node 22.** Both are supported and match the build machine. pnpm waits 24 hours
+   before it accepts a new release (`minimumReleaseAge`), as a guard against malicious packages.
+3. **Packages export TypeScript source.** Vite, Vitest and Wrangler all read it, so internal
+   packages need no build step.
+4. **Turborepo** runs tasks and skips packages whose inputs did not change. CI will save its cache
+   between runs once the checks are slow enough to need it.
+5. **The game measures and the server scores.** The game reports facts (time, damage, hits). The
+   server calculates the score with `packages/core`, so a browser can never send a score.
+6. **The page owns the start and end screens.** The game package has only the fight, the HUD and
+   the sound. `start(seed)` both starts and restarts, so a restart needs no reload.
+7. **Same config, seed and inputs give the same fight.** The simulated players need this, and it
+   makes bugs repeatable.
+8. **Look and behaviour are separate.** `prop` is what the boss throws, and `attacks` is how. A
+   to-do app and an email app can share a pattern and still look different.
+9. **Free accounts can save 3 games and Pro accounts 25.** The brief says "more games" without a
+   number. Change it in `packages/core/src/plans.ts`.
+10. **Launch covers one game, Pro covers the account.** A game has the features of its account's
+    plan plus anything bought for that game.
+11. **The first AI budget is $20 a month**, in `packages/core/src/limits.ts`. After that, new games
+    use the pre-written content.
+12. **Game types have their own entry, `@bms/shared/game`.** They mention `HTMLElement`, which does
+    not exist in Cloudflare Workers, so the API must not load them.
