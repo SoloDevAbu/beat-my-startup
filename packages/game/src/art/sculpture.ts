@@ -171,20 +171,26 @@ export class Sculpture implements Picture {
     const right = Math.min(this.width - 1, Math.ceil(area.right + halfW) + 1);
     const top = Math.max(0, Math.floor(area.top + halfH) - 1);
     const bottom = Math.min(this.height - 1, Math.ceil(area.bottom + halfH) + 1);
-    for (let py = top; py <= bottom; py++) {
-      for (let px = left; px <= right; px++) {
-        const x = px + 0.5 - halfW;
-        const y = py + 0.5 - halfH;
-        const at = py * this.width + px;
-        if (inside(x, y)) this.pixels[at] = color(x, y);
-        else if (
-          outline &&
-          (inside(x - 1, y) || inside(x + 1, y) || inside(x, y - 1) || inside(x, y + 1))
-        ) {
-          this.pixels[at] = INK;
+    // Asked once for each pixel, with an empty edge, because the outline looks at all neighbors.
+    const across = right - left + 3;
+    const mask = new Uint8Array(across * (bottom - top + 3));
+    const each = (run: (at: number, x: number, y: number, m: number) => void) => {
+      for (let py = top; py <= bottom; py++) {
+        for (let px = left; px <= right; px++) {
+          const m = (py - top + 1) * across + px - left + 1;
+          run(py * this.width + px, px + 0.5 - halfW, py + 0.5 - halfH, m);
         }
       }
-    }
+    };
+    each((_at, x, y, m) => {
+      if (inside(x, y)) mask[m] = 1;
+    });
+    each((at, x, y, m) => {
+      if (mask[m]) this.pixels[at] = color(x, y);
+      else if (outline && (mask[m - 1] || mask[m + 1] || mask[m - across] || mask[m + across])) {
+        this.pixels[at] = INK;
+      }
+    });
   }
 }
 

@@ -140,3 +140,6 @@ Newest last. Each entry says what was chosen and why.
     the system font instead of showing gaps.
 60. **Marked shots follow the laser sweep.** Before, an average simulated player was almost never hit,
     because one side of the screen was always safe.
+61. **All sound is made while playing, with the browser's own audio.** No sound files, no licenses and
+    nothing to download. A boss always gets the same song, from its body, name and arena.
+62. **A clip has the sound that the player hears.** Someone who muted the fight gets a silent clip.
