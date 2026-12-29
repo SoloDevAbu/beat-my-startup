@@ -32,17 +32,24 @@ Newest last. Each entry says what was chosen and why.
     error, so a bad deployment can never quietly run on fakes.
 15. **Database tests use Miniflare directly.** Cloudflare's Vitest plugin does not support Vitest 5
     yet. Miniflare runs the same D1 engine.
-16. **Login links open a page with a button.** Mail scanners open links, and a link that signs in
+16. **The site reader lives in `packages/ai`, not `apps/api`.** It has no server code: `fetch` and the
+    DNS lookup are passed in, so it is tested without a network.
+17. **Every name is looked up before it is opened, and again by `fetch`.** Workers cannot pin a
+    connection to a checked address. A name that changes in between is stopped by Cloudflare, which
+    refuses private addresses for deployed Workers. Local development does not have that last guard.
+    IP addresses and unusual ports are refused outright. The API sets the
+    `global_fetch_strictly_public` flag and must refuse our own domain, because Workers otherwise skip
+    Cloudflare's protection when they call their own zone.
+18. **Login links open a page with a button.** Mail scanners open links, and a link that signs in
     directly would be used up before the person sees it. The token sits after `#`, so it stays out
     of server logs.
-17. **A browser owns its drafts through a random cookie until its maker signs in.** The database
+19. **A browser owns its drafts through a random cookie until its maker signs in.** The database
     keeps only a hash of it. At login the drafts move to the account, and then only the account
-    opens them. A login link moves drafts only in
-    the browser that asked for it. Otherwise a stranger could send their own link to a maker and take
-    the maker's drafts.
-18. **Every rate limit uses `useLimit`** in `apps/api/src/rate-limit.ts`, including those of Better
+    opens them. A login link moves drafts only in the browser that asked for it. Otherwise a
+    stranger could send their own link to a maker and take the maker's drafts.
+20. **Every rate limit uses `useLimit`** in `apps/api/src/rate-limit.ts`, including those of Better
     Auth. It counts in one database statement. The keys are hashed because they hold IPs and emails.
-19. **`packages/db` lists `kysely` although it does not use it.** Better Auth brings it in, and pnpm
+21. **`packages/db` lists `kysely` although it does not use it.** Better Auth brings it in, and pnpm
     would otherwise install a second copy of Drizzle whose types do not match the first.
-20. **Check `ON DELETE` in generated migrations.** drizzle-kit drops it when it adds a column with a
+22. **Check `ON DELETE` in generated migrations.** drizzle-kit drops it when it adds a column with a
     foreign key, so migration 0001 was corrected by hand before it was merged.
