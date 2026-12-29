@@ -120,22 +120,24 @@ it.each([
 });
 
 it.each([
-  ['an insult', { bossName: 'You idiot' }],
-  ['a link', { enrageLine: 'See www.evil.com' }],
-  ['hate behind a name', { productName: 'Muslims', introLine: 'Muslims are evil' }],
-  ['a link as the name of the product', { productName: 'evil.com/login' }],
+  ['an insult', 'You idiot', { bossName: 'You idiot' }],
+  ['a link', 'See www.evil.com', { enrageLine: 'See www.evil.com' }],
+  [
+    'hate behind a name',
+    'Muslims are evil',
+    { productName: 'Muslims', introLine: 'Muslims are evil' },
+  ],
+  ['a link as the name of the product', 'evil.com/login', { productName: 'evil.com/login' }],
   [
     'a rude attack',
-    {
-      attacks: sampleBoss.attacks.map((attack) => ({ ...attack, label: 'Kill yourself' })),
-    },
+    'Kill yourself',
+    { attacks: sampleBoss.attacks.map((attack) => ({ ...attack, label: 'Kill yourself' })) },
   ],
-])('refuses a boss with %s, and says which text it is', async (_name, change) => {
+])('refuses a boss with %s, and says which text it is', async (_name, unsafe, change) => {
   const json = { revision: 1, config: { ...sampleBoss, ...change } };
   const response = await ada.request('/api/my/games/adas-boss', { method: 'PUT', json });
   expect(response.status).toBe(400);
-  const unsafe = /idiot|www.evil.com|evil.com.login|Kill yourself|Muslims are evil/;
-  expect(apiErrorSchema.parse(await response.json()).error.message).toMatch(unsafe);
+  expect(apiErrorSchema.parse(await response.json()).error.message).toContain(`“${unsafe}”`);
   expect((await row('adas-boss'))?.revision).toBe(1);
 });
 

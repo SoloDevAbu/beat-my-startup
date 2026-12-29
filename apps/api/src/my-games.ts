@@ -1,5 +1,5 @@
 import { bareHost, findUnsafeText, ownershipProof, provesOwnership, SITE_LIMITS } from '@bms/ai';
-import { type Entitlements, LIMITS, maxPublished, plansOfGame } from '@bms/core';
+import { type Entitlements, gameFeatures, LIMITS, maxPublished, plansOfGame } from '@bms/core';
 import { createDb, gameDays, games } from '@bms/db';
 import {
   domainProofSchema,
@@ -141,8 +141,11 @@ myGames.get('/:slug/stats', async (c) => {
   const db = createDb(c.env.DB);
   const ofGame = eq(gameDays.gameId, c.get('game').id);
   const [sum] = await db.select(total).from(gameDays).where(ofGame);
-  // Numbers per day are part of Pro. No page shows them yet, so there are none.
-  return c.json(gameStatsSchema.parse({ total: sum, days: null }));
+  const hasDays = gameFeatures(plansOfGame(await paidBy(c), c.get('game').id)).has('full-stats');
+  const days = hasDays
+    ? await db.select().from(gameDays).where(ofGame).orderBy(desc(gameDays.day)).limit(30)
+    : null;
+  return c.json(gameStatsSchema.parse({ total: sum, days }));
 });
 
 myGames.use('/:slug/domain', async (c, next) => {

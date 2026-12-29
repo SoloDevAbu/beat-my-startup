@@ -13,6 +13,13 @@ catalog:
 
 # Avoid brand-new releases: most malicious packages are caught within days.
 minimumReleaseAge: 1440
+# A version with weaker proof of who published it than the ones before may be stolen.
+trustPolicy: no-downgrade
+# Part of the Node.js types for Node 22. An older line of it that is published in the older way.
+trustPolicyExclude:
+  - undici-types@6.21.0
+# Packages that we did not choose ourselves must come from the registry.
+blockExoticSubdeps: true
 
 # Install scripts are blocked unless listed here.
 onlyBuiltDependencies:
