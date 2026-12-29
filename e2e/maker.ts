@@ -11,6 +11,11 @@ export async function openDraft(page: Page) {
 
 /** Starts on the login page and ends on the page that was asked for before it. */
 export async function signInByEmail(page: Page, email: string) {
+  // Every test is its own visitor. As one visitor, they would reach the login limit together.
+  const ip = `10.${[0, 0, 0].map(() => Math.floor(Math.random() * 256)).join('.')}`;
+  await page.route('**/api/auth/**', (route) =>
+    route.continue({ headers: { ...route.request().headers(), 'cf-connecting-ip': ip } }),
+  );
   await page.getByLabel('Email').fill(email);
   await page.getByRole('button', { name: 'Email me a link' }).click();
   await expect(page.getByRole('heading', { name: 'Check your email' })).toBeVisible();

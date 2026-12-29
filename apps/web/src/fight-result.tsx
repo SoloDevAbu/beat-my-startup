@@ -1,6 +1,7 @@
 import { PLAYER_NAME_MAX, type PlayReceipt, type PlayStats, type PublicGame } from '@bms/shared';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { fetchLeaderboard, fetchScoreCard, messageOf, namePlay } from './api.ts';
+import { ClaimPrizeForm } from './claim-prize.tsx';
 import { ShareButtons } from './share-buttons.tsx';
 import { Title } from './title.tsx';
 import { useLoad } from './use-load.ts';
@@ -49,6 +50,13 @@ export function FightResult({ game, stats, receipt, clip, onAgain }: Props) {
         {receipt === null && 'We could not save this fight, so it has no points.'}
         {receipt?.accepted === false && 'We could not check this fight, so it has no points.'}
       </p>
+      {won && saved && game.hasPrize && game.prizeLabel && (
+        <ClaimPrizeForm
+          playId={saved.playId}
+          label={game.prizeLabel}
+          productName={config.productName}
+        />
+      )}
       <button
         className="button"
         type="button"
