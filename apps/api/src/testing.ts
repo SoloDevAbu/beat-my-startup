@@ -32,10 +32,11 @@ export async function createTestApi(extraEnv: Partial<Env> = {}) {
     if (page === undefined) return sites.fetch(input, init);
     return new Response(page, { headers: { 'content-type': 'text/html' } });
   };
+  const payments = new FakePaymentProvider();
   const services: Services = {
     ai: createSampleAi(),
     email,
-    payments: new FakePaymentProvider(),
+    payments,
     site: createSiteAccess({ ...sites, fetch: openPage }),
   };
   const app = createApp(() => services);
@@ -124,6 +125,7 @@ export async function createTestApi(extraEnv: Partial<Env> = {}) {
     pages,
     txtRecords,
     email,
+    payments,
     browser,
     makeDraft,
     loginToken,

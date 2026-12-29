@@ -13,6 +13,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "1.25.0",
     "@bms/core": "workspace:*",
     "@bms/shared": "workspace:*",
     "htmlparser2": "^12.0.0",
@@ -21,6 +22,7 @@
     "zod": "catalog:"
   },
   "devDependencies": {
+    "@bms/game": "workspace:*",
     "@types/node": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"

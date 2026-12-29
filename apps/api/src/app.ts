@@ -5,9 +5,11 @@ import { csrf } from 'hono/csrf';
 import { HTTPException } from 'hono/http-exception';
 import { secureHeaders } from 'hono/secure-headers';
 import { createAuth, getSession, googleIsSetUp } from './auth.ts';
+import { billing, paymentWebhook } from './billing.ts';
 import { type AppEnv, fail } from './context.ts';
 import { createGame } from './create-game.ts';
 import { devInbox } from './dev-inbox.ts';
+import { devPayments } from './dev-payments.ts';
 import { myGames } from './my-games.ts';
 import { gamePages, publicGames } from './public-games.ts';
 import type { Env, Services } from './services.ts';
@@ -39,7 +41,14 @@ export function createApp(getServices: (env: Env) => Services) {
   app.on(['GET', 'POST'], '/api/auth/*', (c) => c.get('auth').handler(c.req.raw));
   app.route('/api/dev/inbox', devInbox);
 
+  app.route(
+    '/api/dev/payments',
+    devPayments((request, env) => app.fetch(request, env)),
+  );
+
   app.route('/api/my/games', myGames);
+  app.route('/api/my/billing', billing);
+  app.route('/api/webhooks/payments', paymentWebhook);
 
   app.get('/api/me', async (c) => {
     const session = await getSession(c);

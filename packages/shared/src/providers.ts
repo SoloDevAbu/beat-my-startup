@@ -76,7 +76,7 @@ export type PaymentEvent = PaymentEventBase &
 export interface PaymentProvider {
   createCheckout(request: CheckoutRequest): Promise<{ url: string }>;
   /** A page where the customer can cancel or change their card. */
-  createPortal(customerId: string): Promise<{ url: string }>;
+  createPortal(customerId: string, returnUrl: string): Promise<{ url: string }>;
   /**
    * Checks the signature on the raw body, then reads the event. Returns null for event types we
    * don't use. Throws `InvalidWebhookError` when the signature is wrong or too old.

@@ -23,6 +23,7 @@ import {
   setPublished,
 } from './api.ts';
 import { DomainSection } from './domain-section.tsx';
+import { LaunchOffer } from './launch-offer.tsx';
 import { StatusTag } from './status-tag.tsx';
 import { useLoad } from './use-load.ts';
 
@@ -294,6 +295,7 @@ function Editor({ initial }: { initial: MyGame }) {
         </p>
       </form>
 
+      {game.saved && game.status !== 'hidden' && <LaunchOffer game={game} isChanged={isChanged} />}
       {game.saved && <DomainSection slug={game.slug} />}
 
       <div className="actions">
@@ -317,7 +319,9 @@ function Editor({ initial }: { initial: MyGame }) {
           className="link"
           aria-disabled={busy}
           onClick={() => {
-            if (!window.confirm('Delete this boss for good? This cannot be undone.')) return;
+            const lost = game.plans.includes('launch') ? ' Its Launch upgrade is lost too.' : '';
+            const question = `Delete this boss for good? This cannot be undone.${lost}`;
+            if (!window.confirm(question)) return;
             void run(async () => {
               await deleteMyGame(game.slug);
               navigate(game.saved ? '/dashboard' : '/');

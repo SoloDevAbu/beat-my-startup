@@ -1,11 +1,11 @@
 import { expect, type Page, test } from '@playwright/test';
 import { checkPage } from './check-page.ts';
-import { openDraft } from './drafts.ts';
+import { openDraft, signInByEmail } from './maker.ts';
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 
 test('a maker edits a draft, signs in, publishes it and deletes it', async ({ page }) => {
-  const slug = await openDraft(page, 0);
+  const slug = await openDraft(page);
   await page.getByLabel('Boss name').fill('The Browser Boss');
   await button(page, 'Add a joke').click();
   await page.getByLabel('Joke 4').fill('   ');
@@ -16,13 +16,7 @@ test('a maker edits a draft, signs in, publishes it and deletes it', async ({ pa
 
   await button(page, 'Sign in to publish').click();
   const email = `${slug}@example.com`;
-  await page.getByLabel('Email').fill(email);
-  await button(page, 'Email me a link').click();
-  await expect(page.getByRole('heading', { name: 'Check your email' })).toBeVisible();
-  await page.goto('/api/dev/inbox');
-  const message = page.getByRole('article').filter({ hasText: email });
-  await message.getByRole('link').first().click();
-  await page.getByRole('link', { name: 'Sign in' }).click();
+  await signInByEmail(page, email);
   await expect(page.getByLabel('Joke 4')).toHaveValue('One more joke.');
 
   // The check itself needs a website that shows the tag, so it is tested without a browser.
@@ -49,7 +43,7 @@ test('a maker edits a draft, signs in, publishes it and deletes it', async ({ pa
 });
 
 test('the editor never loses what a maker typed', async ({ page, context }) => {
-  const slug = await openDraft(page, 1);
+  const slug = await openDraft(page);
 
   // Typing while a save is still running.
   let release = () => {};
