@@ -8,6 +8,7 @@
     ".": "./src/index.ts"
   },
   "scripts": {
+    "dev": "vite dev",
     "typecheck": "tsc -p . && tsc -p scripts",
     "test": "vitest run",
     "balance": "node scripts/balance.ts"
@@ -17,7 +18,7 @@
     "phaser": "4.3.0"
   },
   "devDependencies": {
-    "@types/node": "^22.20.8",
+    "@types/node": "catalog:",
     "typescript": "catalog:",
     "vite": "^8.4.6",
     "vitest": "catalog:"

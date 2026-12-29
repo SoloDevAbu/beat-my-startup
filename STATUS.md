@@ -6,20 +6,20 @@ Update this file after every merge. A new session must be able to continue from 
 
 ## What works
 
-- pnpm workspace with every package in place.
-- Shared contracts in `packages/shared` with tests: boss config, game API, play sessions, plans,
-  AI, payment and email interfaces, and basic API shapes.
+- The app runs locally with no keys: a home page, and `/g/demo`, which reads a demo boss from a local
+  D1 database through the API and shows it as text. There is no fight yet.
+- Shared contracts in `packages/shared`: boss config, game API, play sessions, plans, API shapes, and
+  the AI, payment and email interfaces.
 - Plans and limits in `packages/core`.
-
-## What does not exist yet
-
-- There is no app to open yet. `apps/*`, `packages/game`, `packages/ai` and `packages/db` are empty.
+- Tables for games and AI calls in `packages/db`, with migrations tested on a local D1.
+- Fake AI (`packages/ai/src/fake.ts`), email and payments (`apps/api/src/fakes`). The API gets every
+  service from `apps/api/src/services.ts`. No page uses them yet.
 
 ## Next
 
-1. Fakes, database tables and a basic running app.
-2. Full CI: security scans, build and bundle size, Playwright.
-3. Test PRs that prove broken changes are blocked.
+1. Full CI: security scans, build and bundle size, Playwright.
+2. Test PRs that prove broken changes are blocked.
+3. Phase 2 (the fight) and Phase 3 (URL to boss) can run in parallel.
 
 ## How to run it
 
@@ -27,15 +27,18 @@ Needs Node 22.19 or newer. No keys are needed.
 
     corepack enable
     pnpm install
-    pnpm lint
-    pnpm typecheck
-    pnpm test
+    pnpm dev        # http://localhost:5173, reloads on change
+    pnpm preview    # http://localhost:8787, the built app as one Worker
 
-`pnpm format` fixes formatting.
+Checks: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`. `pnpm format` fixes formatting.
+
+After a change in `packages/db/src/schema.ts`, run `pnpm --filter @bms/db generate --name <what_changed>`
+and commit the migration. Never edit a migration that is already on `main`.
 
 ## Known problems
 
-None.
+- Pages have no Content-Security-Policy or frame rules yet. Phase 8 (security review) needs one.
+- Real AI, email and payment services are not built. `SERVICES` accepts only `fake`.
 
 ## Only the owner can do
 

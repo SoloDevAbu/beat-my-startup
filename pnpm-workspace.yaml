@@ -6,6 +6,15 @@ catalog:
   typescript: 7.1.2
   vitest: 5.1.2
   zod: 4.6.7
+  "@cloudflare/workers-types": 5.20261217.1
+  "@types/node": 22.20.8
+  drizzle-orm: 0.45.4
+  miniflare: 5.20261217.1
 
 # Avoid brand-new releases: most malicious packages are caught within days.
 minimumReleaseAge: 1440
+
+# Install scripts are blocked unless listed here.
+onlyBuiltDependencies:
+  - esbuild
+  - workerd
