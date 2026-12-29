@@ -103,20 +103,26 @@ export class MergeView {
       this.rings.push({ x, y, radius, age: 0 });
       this.burst(x, y, radius, level);
       const text = chain > 1 ? `+${points} x${chain}` : `+${points}`;
-      this.notes.push(note(text, x, y - radius * 0.4, css(SIGNAL.warning), 2, 0.8));
+      this.notes.push(note(text, x, y - radius * 0.4, css(SIGNAL.text), 2.5, 0.9));
       if (level > this.known) {
         this.known = level;
         // The hand of the player covers the lower part of a phone, so news is shown above the box.
         const name = this.config.names[level - 1] ?? '';
         this.notes = this.notes.filter(({ pixel }) => pixel !== 3);
-        this.notes.push(note(`${name}!`, WORLD.width / 2, 152, css(SIGNAL.player), 3, 1.5));
+        this.notes.push(note(`${name}!`, WORLD.width / 2, 127, css(SIGNAL.player), 3, 1.5));
       }
       if (level >= 4) this.shake = Math.max(this.shake, (level - 3) * 1.6);
     }
     if (event.type === 'end') {
+      this.notes = [];
       this.flash = event.outcome === 'win' ? 1 : 0.6;
       if (event.outcome === 'win') {
         for (let i = 0; i < 5; i++) this.burst(70 + i * 55, 330 + (i % 2) * 90, 60, i + 2);
+        const name = this.config.names[MERGE_LEVELS - 1] ?? '';
+        this.notes.push(note(`${name}!`, WORLD.width / 2, 127, css(SIGNAL.player), 3, 3));
+      } else {
+        const why = event.why === 'full' ? 'Too full!' : 'Time is up!';
+        this.notes.push(note(why, WORLD.width / 2, 300, css(SIGNAL.danger), 4, 3));
       }
     }
   }
@@ -174,7 +180,10 @@ export class MergeView {
     c.drawImage(this.place, 0, top, WORLD.width, this.place.height * 2);
 
     this.drawLine(sim);
-    if (playing) this.drawHand(sim);
+    if (playing) {
+      this.drawHand(sim);
+      if (sim.drops === 0) this.drawHelp();
+    }
     for (const thing of sim.things) {
       const angle = this.turns.get(thing.id)?.angle ?? 0;
       // A new thing jumps a little over its size.
@@ -183,6 +192,7 @@ export class MergeView {
         : Math.max(0, 1 - Math.abs(thing.age - 0.16) / 0.12) * 0.08;
       const grown = thing.level > 1 && thing.age < 0.3 && !thing.landed ? pop : 0;
       this.drawToken(thing.level, thing.x, thing.y, sizeOf(thing) * (1 + grown), angle);
+      if (thing.over > RULES.calm) this.drawAlarm(thing.x, thing.y, sizeOf(thing));
     }
     this.drawEffects();
     this.drawHud(sim);
@@ -227,7 +237,7 @@ export class MergeView {
   private drawLine(sim: MergeSim): void {
     const { context: c } = this;
     const { danger } = sim;
-    const blink = danger > 0 && (this.reducedMotion || this.seconds % 0.3 < 0.18);
+    const blink = danger > 0 && (this.reducedMotion || this.seconds % 0.5 < 0.3);
     if (blink) {
       c.globalAlpha = 0.12 + danger * 0.25;
       c.fillStyle = css(SIGNAL.danger);
@@ -260,6 +270,24 @@ export class MergeView {
     const grown = 1 - (sim.wait / RULES.dropWait) * 0.5;
     this.drawToken(hand, x, HAND_Y, radius * grown);
     c.globalAlpha = 1;
+  }
+
+  /** Marks what is too high, so that a loss explains itself. */
+  private drawAlarm(x: number, y: number, radius: number): void {
+    const { context: c } = this;
+    c.strokeStyle = css(SIGNAL.danger);
+    c.lineWidth = 4;
+    c.beginPath();
+    c.arc(x, y, radius + 1, 0, Math.PI * 2);
+    c.stroke();
+  }
+
+  private drawHelp(): void {
+    const touch = matchMedia('(pointer: coarse)').matches;
+    const lines = touch ? ['Slide to aim', 'Let go to drop'] : ['Move to aim', 'Click to drop'];
+    lines.forEach((text, i) => {
+      this.write(text, WORLD.width / 2, 400 + i * 30, 2.5, css(SIGNAL.text), 0.5);
+    });
   }
 
   private drawEffects(): void {

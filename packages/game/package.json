@@ -8,6 +8,7 @@
     ".": "./src/index.ts",
     "./art": "./src/art/index.ts",
     "./merge": "./src/merge/index.ts",
+    "./merge-rules": "./src/merge/sim.ts",
     "./testing": "./src/bots/simulate.ts"
   },
   "scripts": {

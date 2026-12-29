@@ -5,15 +5,13 @@ import { DT, WORLD } from '../sim/constants.ts';
 import { composeSong } from '../sound/song.ts';
 import { Sound } from '../sound/sound.ts';
 import { MergeControls } from './controls.ts';
-import { LINE, type MergeInput, MergeSim, type MergeSimEvent } from './sim.ts';
+import { LINE, MERGE_RULES_VERSION, type MergeInput, MergeSim, type MergeSimEvent } from './sim.ts';
 import { MergeView } from './view.ts';
-
-export { replayMerge } from './sim.ts';
 
 export type MergeEvent =
   | { type: 'started'; seed: number }
   /** `moves` lets the server play the game again and check the result. */
-  | { type: 'ended'; stats: MergeStats; moves: readonly MergeMove[] }
+  | { type: 'ended'; stats: MergeStats; moves: readonly MergeMove[]; rules: number }
   | { type: 'failed'; message: string };
 
 export interface MountMergeOptions {
@@ -99,7 +97,12 @@ export async function mountMerge(options: MountMergeOptions): Promise<GameHandle
     ending += DT;
     if (ending < END_SECONDS) return;
     playing = false;
-    options.onEvent({ type: 'ended', stats: sim.stats(), moves: sim.moves });
+    options.onEvent({
+      type: 'ended',
+      stats: sim.stats(),
+      moves: sim.moves,
+      rules: MERGE_RULES_VERSION,
+    });
   };
 
   const loop = (now: number) => {
@@ -176,6 +179,8 @@ export async function mountMerge(options: MountMergeOptions): Promise<GameHandle
       sound.start();
       nextSeed = seed;
       paused = false;
+      // The old game must not go on while the sound comes on.
+      playing = false;
       sound.whenOn(begin);
     },
     pause() {

@@ -1,4 +1,4 @@
-import { MERGE_LEVELS, MERGE_SET_IDS } from '@bms/shared';
+import { DIFFICULTIES, MERGE_LEVELS, MERGE_SET_IDS } from '@bms/shared';
 import { DEMO_MERGES } from '@bms/shared/demo-merges';
 import { loadMergeSet } from '@bms/shared/merge-sets';
 import { describe, expect, it } from 'vitest';
@@ -79,6 +79,21 @@ describe('the rules', () => {
     expect(sim.outcome).toBe('lose');
   });
 
+  it('never throws things out of the box', () => {
+    let highest: number = BOX.floor;
+    for (let seed = 1; seed <= 6; seed++) {
+      const { moves } = simulateMerge(seed, MERGE_SKILLS.average);
+      const sim = new MergeSim(seed, 'normal');
+      for (const [step, x] of moves) {
+        while (sim.time < step) {
+          sim.step({ aim: x, drop: sim.time === step - 1 });
+          for (const thing of sim.things) highest = Math.min(highest, thing.y);
+        }
+      }
+    }
+    expect(highest).toBeGreaterThan(140);
+  });
+
   it('keeps a pause between two drops, and ends a game that nobody plays', () => {
     const sim = new MergeSim(1, 'normal');
     sim.step({ aim: 180, drop: true });
@@ -108,8 +123,11 @@ describe('the rules', () => {
 describe('replays', () => {
   const { moves, ...stats } = simulateMerge(11, MERGE_SKILLS.average);
 
-  it('come to the same result', () => {
-    expect(replayMerge(11, 'normal', moves)).toEqual(stats);
+  it.each(DIFFICULTIES)('come to the same result when it is %s', (difficulty) => {
+    for (let seed = 1; seed <= 8; seed++) {
+      const { moves: played, ...result } = simulateMerge(seed, MERGE_SKILLS.average, difficulty);
+      expect(replayMerge(seed, difficulty, played)).toEqual(result);
+    }
   });
 
   it('do not believe moves that the game does not allow', () => {

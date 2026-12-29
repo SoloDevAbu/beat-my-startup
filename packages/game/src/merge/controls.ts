@@ -19,7 +19,8 @@ export class MergeControls {
   private readonly held = new Set<string>();
   private readonly cleanup = new AbortController();
   private aim: number | null = null;
-  private drop = false;
+  /** A drop that waits for the hand. Without `x`, the hand decides in the next step. */
+  private queued: { x: number | null } | null = null;
   private finger: number | null = null;
 
   constructor(canvas: HTMLCanvasElement, toWorldX: (clientX: number) => number) {
@@ -44,7 +45,7 @@ export class MergeControls {
     this.enabled = enabled;
     this.held.clear();
     this.aim = null;
-    this.drop = false;
+    this.queued = null;
     this.finger = null;
   }
 
@@ -55,12 +56,15 @@ export class MergeControls {
       const from = this.aim ?? handX;
       this.aim = Math.min(WORLD.width, Math.max(0, from + way * KEY_SPEED * DT));
     }
-    const { aim } = this;
-    const drop = this.drop && ready;
-    if (drop) this.drop = false;
+    const { aim, queued } = this;
     // With keys, the next step goes on from where the box stopped the hand.
     if (way !== 0) this.aim = null;
-    return { aim, drop };
+    if (!queued) return { aim, drop: false };
+    // It falls where the player let go, also when they already aim the next one.
+    queued.x ??= aim ?? handX;
+    if (!ready) return { aim, drop: false };
+    this.queued = null;
+    return { aim: queued.x, drop: true };
   }
 
   private isHeld(codes: readonly string[]): 0 | 1 {
@@ -84,7 +88,7 @@ export class MergeControls {
     this.finger = null;
     if (!this.enabled || e.type !== 'pointerup') return;
     this.aim = this.toWorldX(e.clientX);
-    this.drop = true;
+    this.queued = { x: this.aim };
   };
 
   private readonly onKeyDown = (e: KeyboardEvent) => {
@@ -93,6 +97,6 @@ export class MergeControls {
     if (e.target instanceof HTMLElement && e.target.closest(OWN_KEYS)) return;
     e.preventDefault();
     if (!DROP.includes(e.code)) this.held.add(e.code);
-    else if (!e.repeat) this.drop = true;
+    else if (!e.repeat) this.queued = { x: null };
   };
 }

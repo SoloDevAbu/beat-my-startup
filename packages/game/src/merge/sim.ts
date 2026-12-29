@@ -2,6 +2,12 @@ import { type Difficulty, MERGE_LEVELS, type MergeMove, type MergeStats } from '
 import { DT, STEPS_PER_SECOND, WORLD } from '../sim/constants.ts';
 import { Rng } from '../sim/rng.ts';
 
+/**
+ * Goes up with every change that makes the same drops end differently, so that a server does not check
+ * a game with other rules than the ones it was played with.
+ */
+export const MERGE_RULES_VERSION = 1;
+
 /** The box. Things pile up from `floor`. */
 export const BOX = { left: 26, right: 334, floor: 606 } as const;
 /** The game is lost when things stay above this. A lower line leaves less room. */
@@ -20,6 +26,8 @@ export const RULES = {
   dropWait: 0.45,
   /** Seconds that something may stay above the line. */
   patience: 2,
+  /** Seconds before the warning, because many things only bounce over the line. */
+  calm: 0.4,
   /** A new thing swells up instead of pushing the others away at once. */
   growTime: 0.14,
   /** Seconds. Long enough to think about every drop. A game that is still running then is lost. */
@@ -30,6 +38,8 @@ const GRAVITY = 1_700;
 const SUBSTEPS = 6;
 const H = DT / SUBSTEPS;
 const MAX_SPEED = 1_100;
+/** Merges push things up, but never out of the box. */
+const MAX_RISE = 380;
 /** How quickly things that touch stop sliding along each other, per second. */
 const GRIP = 60;
 
@@ -52,7 +62,7 @@ export type MergeSimEvent =
   | { type: 'drop' }
   | { type: 'land'; speed: number }
   | { type: 'merge'; level: number; x: number; y: number; points: number; chain: number }
-  | { type: 'end'; outcome: MergeStats['outcome'] };
+  | { type: 'end'; outcome: MergeStats['outcome']; why: 'made-it' | 'full' | 'time' };
 
 export interface MergeInput {
   /** Where the hand should be, or null to keep it. */
@@ -119,7 +129,8 @@ export class MergeSim {
 
   /** How close the game is to being lost, from 0 to 1. */
   get danger(): number {
-    return Math.min(1, Math.max(0, ...this.things.map(({ over }) => over)) / RULES.patience);
+    const over = Math.max(0, ...this.things.map((thing) => thing.over));
+    return Math.min(1, Math.max(0, over - RULES.calm) / (RULES.patience - RULES.calm));
   }
 
   stats(): MergeStats {
@@ -145,7 +156,7 @@ export class MergeSim {
     for (let i = 0; i < SUBSTEPS; i++) this.move();
     this.merge();
     this.watchLine();
-    if (this.seconds >= RULES.limit) this.end('lose');
+    if (this.seconds >= RULES.limit) this.end('lose', 'time');
   }
 
   private drop(): void {
@@ -226,7 +237,7 @@ export class MergeSim {
       }
       const from = before[i] ?? thing;
       thing.vx = limit((thing.x - from.x) / H);
-      thing.vy = limit((thing.y - from.y) / H);
+      thing.vy = Math.max(-MAX_RISE, limit((thing.y - from.y) / H));
       if (onFloor) thing.vx *= 1 - GRIP * H;
     });
     for (const [a, b] of touching) {
@@ -267,21 +278,21 @@ export class MergeSim {
     if (gone.size === 0) return;
     const kept = this.things.filter((thing) => !gone.has(thing));
     this.things.splice(0, this.things.length, ...kept, ...made);
-    if (this.bestLevel === MERGE_LEVELS) this.end('win');
+    if (this.bestLevel === MERGE_LEVELS) this.end('win', 'made-it');
   }
 
   private watchLine(): void {
     for (const thing of this.things) {
       const over = thing.landed && thing.y - sizeOf(thing) < this.line;
       thing.over = over ? thing.over + DT : 0;
-      if (thing.over >= RULES.patience) this.end('lose');
+      if (thing.over >= RULES.patience) this.end('lose', 'full');
     }
   }
 
-  private end(outcome: MergeStats['outcome']): void {
+  private end(outcome: MergeStats['outcome'], why: 'made-it' | 'full' | 'time'): void {
     if (this.outcome) return;
     this.outcome = outcome;
-    this.events.push({ type: 'end', outcome });
+    this.events.push({ type: 'end', outcome, why });
   }
 }
 
