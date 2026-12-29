@@ -16,7 +16,8 @@
     "lint": "biome ci .",
     "format": "biome check --write .",
     "check-migrations": "turbo run check-migrations",
-    "e2e": "playwright test"
+    "e2e": "playwright test --project=mobile --project=desktop",
+    "e2e:browsers": "playwright test --project=firefox --project=webkit"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",

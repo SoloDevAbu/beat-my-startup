@@ -87,6 +87,31 @@ jobs:
           path: test-results
           retention-days: 7
 
+  other-browsers:
+    name: Shared links in Firefox and Safari's engine
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    # Playwright's own image has both browsers and their system libraries. Its version must match
+    # @playwright/test in package.json.
+    container: mcr.microsoft.com/playwright:v1.63.0-noble@sha256:eff16c30e6f3f4af0a03fa4b706120d5e9b0891c344a27d64559aff5900a4a27
+    env:
+      # Firefox refuses to start when the home folder belongs to another user.
+      HOME: /root
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          job: other-browsers
+      - run: pnpm e2e:browsers
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: screenshots-other-browsers
+          path: test-results
+          retention-days: 7
+
   secrets:
     name: Secret scan
     runs-on: ubuntu-24.04
@@ -141,7 +166,7 @@ jobs:
   passed:
     name: CI passed
     if: always()
-    needs: [static, test, build, browser, secrets, dependencies, code]
+    needs: [static, test, build, browser, other-browsers, secrets, dependencies, code]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: {}
