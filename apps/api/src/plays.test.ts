@@ -1,4 +1,4 @@
-import { gameDays, games, plays } from '@bms/db';
+import { gameDays, games, paymentEvents, plays } from '@bms/db';
 import {
   apiErrorSchema,
   gameStatsSchema,
@@ -68,6 +68,59 @@ it('scores a fight and shows it in the stats of the maker', async () => {
   expect(await counters()).toEqual({ plays: 2, wins: 1, shares: 0 });
   const list = myGamesSchema.parse(await (await maker.request('/api/my/games')).json());
   expect(list.games[0]?.total).toEqual({ plays: 2, wins: 1, shares: 0 });
+});
+
+it('shows the numbers per day with Pro only', async () => {
+  const [game] = await api.db.select().from(games);
+  const row = { gameId: game?.id ?? '', wins: 0, shares: 0 };
+  const day = (n: number) => `2026-11-${String(n).padStart(2, '0')}`;
+  // Single inserts, because a statement can hold only 100 values.
+  for (let n = 1; n <= 30; n++)
+    await api.db.insert(gameDays).values({ ...row, day: day(n), plays: n });
+  await api.db.insert(gameDays).values({ ...row, day: '2026-12-01', plays: 5 });
+  const stats = async () =>
+    gameStatsSchema.parse(await (await maker.request('/api/my/games/boss/stats')).json());
+  expect(await stats()).toEqual({ total: { plays: 470, wins: 0, shares: 0 }, days: null });
+
+  // The numbers of another game must never be in there.
+  await api.makeDraft(api.browser(), 'other-boss');
+  const [other] = await api.db.select().from(games).where(eq(games.slug, 'other-boss'));
+  const otherId = other?.id ?? '';
+  await api.db.insert(gameDays).values({ ...row, gameId: otherId, day: '2026-12-09', plays: 9 });
+
+  const accountId = game?.ownerId ?? '';
+  const base = { accountId, occurredAt: Date.now() };
+  await api.db.insert(paymentEvents).values({
+    id: 'launch',
+    accountId,
+    event: { ...base, type: 'launch.paid', id: 'launch', reference: 'pay', gameId: row.gameId },
+    receivedAt: new Date(),
+  });
+  expect((await stats()).days).toBeNull();
+  await api.db.insert(paymentEvents).values({
+    id: 'pro',
+    accountId,
+    event: {
+      ...base,
+      type: 'pro.active',
+      id: 'pro',
+      reference: 'sub',
+      customerId: 'customer',
+      paidUntil: Date.now() + 86_400_000,
+    },
+    receivedAt: new Date(),
+  });
+  const { days, total } = await stats();
+  expect(total.plays).toBe(470);
+  expect(days).toHaveLength(30);
+  expect(days?.[0]).toEqual({ day: '2026-12-01', plays: 5, wins: 0, shares: 0 });
+  expect(days?.at(-1)?.day).toBe('2026-11-02');
+  await api.db.delete(paymentEvents);
+  await api.db.delete(games).where(eq(games.id, otherId));
+  // Nobody else gets them.
+  const stranger = api.browser();
+  await stranger.signIn('other@example.com');
+  expect((await stranger.request('/api/my/games/boss/stats')).status).toBe(404);
 });
 
 it('counts one session once, however often it is sent', async () => {

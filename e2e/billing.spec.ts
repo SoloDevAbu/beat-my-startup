@@ -37,6 +37,16 @@ test('a maker with Pro puts a boss on another site', async ({ page, baseURL }) =
   expect(code).toContain(`${baseURL}/embed/${slug}`);
   await checkPage(page, 'editor-with-embed-code');
 
+  await expect(page.getByText('Nobody has fought this boss yet.')).toBeVisible();
+  await page.request.post(`/api/games/${slug}/shares`);
+  await page.reload();
+  await expect(page.getByRole('table').getByRole('row')).toHaveText([
+    'DayPlaysWinsShares',
+    /^\d{4}-\d\d-\d\d001$/,
+    'Since the start001',
+  ]);
+  await checkPage(page, 'editor-with-numbers');
+
   // A real server at another address, because browsers do not let a made-up site open localhost.
   const shop = createServer((_request, response) => {
     response.setHeader('content-type', 'text/html');

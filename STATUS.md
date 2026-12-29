@@ -19,6 +19,7 @@ requests before starting anything.
 - Makers edit, publish and delete their games on `/edit/:slug`, and see them on `/dashboard`. Tests
   prove that nobody else can.
 - Makers can delete their account on the dashboard, with their bosses, stats and logins.
+- The edit page shows plays, wins and shares of a boss. Pro adds the last 30 days, one row per day.
 - Shared links: the server puts the title, preview tags and game data into `/g/:slug`
   (`apps/api/src/public-games.ts`). The preview picture is `/api/games/:slug/card.png`, drawn in
   `apps/api/src/card`. Unofficial games are labelled and noindex. No real social network has read it.
