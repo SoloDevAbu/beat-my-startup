@@ -13,11 +13,21 @@ async function win(page: Page, slug: string) {
   );
   await page.goto(`/g/${slug}`);
   await button(page, 'Fight!').click({ timeout: 20_000 });
-  await expect(page.getByRole('heading', { name: 'You won!' })).toBeVisible({ timeout: 100_000 });
+  // The fight runs in slow motion when the computer is busy.
+  const won = page.getByRole('heading', { name: 'You won!' });
+  const lost = page.getByRole('heading', { name: 'You lost' });
+  await expect(won.or(lost)).toBeVisible({ timeout: 200_000 });
+  // Even the simulated player loses about 1 fight in 100, and tries again like a person.
+  if (await lost.isVisible()) {
+    // The button ignores taps that were still meant for the fight.
+    await page.waitForTimeout(1_000);
+    await button(page, 'Play again').click();
+    await expect(won).toBeVisible({ timeout: 200_000 });
+  }
 }
 
 test('a maker with Launch gives a prize, and a winner gets it', async ({ page, browser }, info) => {
-  test.setTimeout(180_000);
+  test.setTimeout(480_000);
   const name = `prize-${info.project.name}-${Date.now()}`;
   const host = `${name}.example`;
   const code = `SECRET-${Date.now()}`;
