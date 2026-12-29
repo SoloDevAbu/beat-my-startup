@@ -29,13 +29,23 @@ test('a visitor picks another demo boss', async ({ page }) => {
   await expect(page.locator('#content')).toBeFocused();
 });
 
+test('a visitor finds the puzzle for their kind of startup', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByText('Sold-out show')).toBeVisible();
+  await page.getByLabel('What do you make?').selectOption('crypto');
+  await expect(page.getByText('Green candles')).toBeVisible();
+  await page.getByRole('link', { name: 'Play this puzzle' }).click();
+  await expect(page.getByRole('heading', { name: 'Crypto Merge' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Play!' })).toBeEnabled({ timeout: 20_000 });
+});
+
 test('a link starts at the top of the page, also when it leads to the same page', async ({
   page,
 }) => {
   await page.goto('/');
   const footer = page.getByRole('navigation', { name: 'More' });
   const atTop = () => expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
-  await footer.getByRole('link', { name: 'Make a boss' }).click();
+  await footer.getByRole('link', { name: 'Make a game' }).click();
   await atTop();
   await page.goBack();
   await footer.getByRole('link', { name: 'Privacy' }).click();
@@ -109,7 +119,7 @@ test('a maker can sign in with a link from an email, and out again', async ({ pa
   // A new address each time, because one address gets only a few links an hour.
   const email = `${crypto.randomUUID()}@example.com`;
   await page.goto('/dashboard');
-  await expect(page.getByRole('heading', { name: 'Save your boss' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Save your game' })).toBeVisible();
   await checkPage(page, 'login');
   await page.getByLabel('Email').fill(email);
   await page.getByRole('button', { name: 'Email me a link' }).click();
@@ -124,9 +134,7 @@ test('a maker can sign in with a link from an email, and out again', async ({ pa
   await checkPage(page, 'dashboard');
 
   await page.getByRole('button', { name: 'Sign out' }).click();
-  await expect(
-    page.getByRole('heading', { name: 'Turn your startup into a boss fight' }),
-  ).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Turn your startup into a game' })).toBeVisible();
   await page.goto('/dashboard');
-  await expect(page.getByRole('heading', { name: 'Save your boss' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Save your game' })).toBeVisible();
 });

@@ -3,7 +3,7 @@ import { Link } from 'wouter';
 import { fetchStats, messageOf } from './api.ts';
 import { useLoad } from './use-load.ts';
 
-/** How often a boss was fought. Numbers per day are part of Pro. */
+/** How often a game was played. Numbers per day are part of Pro. */
 export function StatsSection({ slug }: { slug: string }) {
   const stats = useLoad(`stats-${slug}`, (signal) => fetchStats(slug, signal));
   if (!stats) return null;
@@ -20,7 +20,7 @@ export function StatsSection({ slug }: { slug: string }) {
 }
 
 function Numbers({ total, days }: GameStats) {
-  if (total.plays === 0 && total.shares === 0) return <p>Nobody has fought this boss yet.</p>;
+  if (total.plays === 0 && total.shares === 0) return <p>Nobody has played this yet.</p>;
   return (
     <>
       <table className="numbers">

@@ -1,4 +1,5 @@
-import type { MergeConfig, MergeSetId } from './merge.ts';
+import { MERGE_SET_IDS, MERGE_SET_LABELS, type MergeConfig, type MergeSetId } from './merge.ts';
+import type { MergeSet } from './merge-art.ts';
 
 /** Made-up products for a few of the sets of pictures. Import from `@bms/shared/demo-merges`. */
 export interface DemoMerge {
@@ -159,3 +160,32 @@ export const DEMO_MERGES = {
     },
   },
 } satisfies Readonly<Partial<Record<MergeSetId, DemoMerge>>>;
+
+const PALETTES = Object.values(DEMO_MERGES).map(({ config }) => config.palette);
+
+export const demoMergeSlug = (id: MergeSetId) => `demo-merge-${id}`;
+
+/** The ids of demo puzzles start with this. A maker's game has a random one, so the two never meet. */
+export const DEMO_MERGE_ID = '00000000-0000-4000-8001-';
+
+/** Always the same for a set, also when others are added, so that a deployed game stays itself. */
+export function demoMergeId(id: MergeSetId): string {
+  let hash = 7;
+  // Stays below 2^48, which is the 12 digits at the end of an id.
+  for (const letter of id) hash = (hash * 257 + letter.charCodeAt(0)) % 0xffff_ffff_ffc5;
+  return DEMO_MERGE_ID + hash.toString(16).padStart(12, '0');
+}
+
+export const isDemoMerge = (gameId: string) => gameId.startsWith(DEMO_MERGE_ID);
+
+/** The game that anyone can play for a kind of startup, with the words of its set. */
+export function demoMerge(set: MergeSet): MergeConfig {
+  const { id, items, introLine, winLine, loseLine, arena, song } = set;
+  const palette = PALETTES[MERGE_SET_IDS.indexOf(id) % PALETTES.length];
+  return {
+    ...DEMO_MERGES.general.config,
+    ...(palette && { palette }),
+    ...{ set: id, names: items.map(({ name }) => name), introLine, winLine, loseLine, arena, song },
+    productName: id === 'general' ? 'Any Startup' : MERGE_SET_LABELS[id],
+  };
+}

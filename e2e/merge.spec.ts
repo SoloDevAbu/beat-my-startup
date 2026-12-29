@@ -80,6 +80,15 @@ test('a maker makes a merge game from a link, publishes it, and a player plays i
   await page.waitForTimeout(1_500);
   await checkPage(page, 'merge-lost');
 
+  if (await page.evaluate(() => MediaRecorder.isTypeSupported('video/webm;codecs=vp8,opus'))) {
+    await page.evaluate(() => Object.defineProperty(navigator, 'canShare', { value: undefined }));
+    const download = page.waitForEvent('download');
+    await button(page, 'Share the clip').click();
+    const clip = await download;
+    expect(clip.suggestedFilename()).toMatch(/^merge-game\.(mp4|webm)$/);
+    await clip.saveAs(info.outputPath(clip.suggestedFilename()));
+  }
+
   // The next game starts at once.
   await button(page, 'One more try').click();
   await expect(page.locator('.stage-screen')).toBeHidden();

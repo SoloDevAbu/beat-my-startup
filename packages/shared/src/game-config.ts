@@ -12,6 +12,8 @@ export type GameConfig = z.infer<typeof gameConfigSchema>;
 
 export const isMerge = (config: GameConfig): config is MergeConfig => 'kind' in config;
 
+export const kindOf = (config: GameConfig): GameKind => (isMerge(config) ? 'merge' : 'boss');
+
 /** What pages, previews and lists say about a game, so that they need no rules per kind. */
 export interface GameWords {
   /** The boss, or the name of the puzzle. */

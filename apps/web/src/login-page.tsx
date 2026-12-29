@@ -46,7 +46,7 @@ export function LoginPage() {
       <main className="page">
         <h1>Check your email</h1>
         <p>
-          We sent a link to <strong>{sentTo}</strong>. Open it in this browser, so that the bosses
+          We sent a link to <strong>{sentTo}</strong>. Open it in this browser, so that the games
           you made here come with you.
         </p>
         <button type="button" className="link" onClick={() => setSentTo(null)}>
@@ -58,7 +58,7 @@ export function LoginPage() {
 
   return (
     <main className="page">
-      <h1>Save your boss</h1>
+      <h1>Save your game</h1>
       <p>Sign in to save, publish and see who wins. There is no password to remember.</p>
       {error && <p role="alert">{error}</p>}
       <form onSubmit={submit}>

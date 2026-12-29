@@ -8,6 +8,7 @@ import {
   gameWords,
 } from '@bms/shared';
 import { DEMO_BOSSES } from '@bms/shared/demo';
+import { isDemoMerge } from '@bms/shared/demo-merges';
 import { and, asc, desc, eq, isNull, lte, or, sql } from 'drizzle-orm';
 import { type Context, Hono } from 'hono';
 import { csrf } from 'hono/csrf';
@@ -129,8 +130,8 @@ admin.post('/games/:slug/restore', async (c) => {
   const isHidden = and(eq(games.slug, c.req.param('slug')), eq(games.status, 'hidden'));
   const [game] = await db.select().from(games).where(isHidden);
   if (!game) return notFound(c);
-  // A demo boss has no maker who could publish it again.
-  const isDemo = DEMO_BOSSES.some(({ id }) => id === game.id);
+  // A demo has no maker who could publish it again.
+  const isDemo = isDemoMerge(game.id) || DEMO_BOSSES.some(({ id }) => id === game.id);
   if (!isDemo && !game.ownerId && !game.makerKeyHash) {
     // The maker deleted their account, so nobody can use this boss. Without it, the page is free again.
     await db.delete(games).where(isHidden);
@@ -156,7 +157,7 @@ admin.post('/games/:slug/sponsor', async (c) => {
   if (game) return c.json({ ok: true });
   if (!(await db.$count(games, ofSlug))) return notFound(c);
   const message =
-    'Only a live boss of a proven site can be sponsored, and only one week at a time.';
+    'Only a live game of a proven site can be sponsored, and only one week at a time.';
   return fail(c, 409, 'conflict', message);
 });
 

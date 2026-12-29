@@ -282,7 +282,7 @@ function Editor({ initial }: { initial: MyGame }) {
         >
           Delete this {noun}
         </button>
-        {game.saved && <Link href="/dashboard">All your bosses</Link>}
+        {game.saved && <Link href="/dashboard">All your games</Link>}
       </div>
     </main>
   );

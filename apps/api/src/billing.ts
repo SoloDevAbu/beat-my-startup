@@ -113,11 +113,11 @@ billing.post('/checkout', async (c) => {
       .where(and(eq(games.slug, body.slug), eq(games.ownerId, accountId)));
     if (!game) return fail(c, 404, 'not-found', 'This game does not exist.');
     if (game.status === 'hidden') {
-      return fail(c, 403, 'forbidden', 'We took this boss down, so it cannot be upgraded.');
+      return fail(c, 403, 'forbidden', 'We took this game down, so it cannot be upgraded.');
     }
     if (await isPageBlocked(db, game)) return fail(c, 403, 'forbidden', PAGE_IS_BLOCKED);
     if (plansOfGame(paid, game.id).includes('launch')) {
-      return fail(c, 409, 'conflict', 'This boss has Launch already.');
+      return fail(c, 409, 'conflict', 'This game has Launch already.');
     }
     purchase = { plan: 'launch', gameId: game.id };
   }

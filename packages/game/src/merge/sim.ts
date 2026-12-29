@@ -319,12 +319,14 @@ export const keepInside = (x: number, radius: number) =>
 
 /**
  * Plays saved moves again and returns the true result, or null when they do not fit the rules. The
- * server uses this, so a browser cannot just claim a win.
+ * server uses this, so a browser cannot just claim a win. It gives up when the game would last longer
+ * than `maxMs`, because nobody can have played that yet.
  */
 export function replayMerge(
   seed: number,
   difficulty: Difficulty,
   moves: readonly MergeMove[],
+  maxMs = Number.POSITIVE_INFINITY,
 ): MergeStats | null {
   const sim = new MergeSim(seed, difficulty);
   for (const [step, x] of moves) {
@@ -337,7 +339,10 @@ export function replayMerge(
     // Too early, or outside the box.
     if (sim.drops === before || sim.moves.at(-1)?.[1] !== x) return null;
   }
-  while (!sim.outcome) sim.step(IDLE);
+  while (!sim.outcome) {
+    if (sim.seconds * 1_000 > maxMs) return null;
+    sim.step(IDLE);
+  }
   return sim.stats();
 }
 

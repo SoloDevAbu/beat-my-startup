@@ -117,7 +117,7 @@ export async function webApp(c: Context<AppEnv>): Promise<string> {
 }
 
 async function missingPage(c: Context<AppEnv>) {
-  const head = await html`<title>No boss here | Beat My Startup</title>`;
+  const head = await html`<title>No game here | Beat My Startup</title>`;
   c.header('x-robots-tag', 'noindex');
   return c.html(fillPage(await webApp(c), head, ''), 404);
 }

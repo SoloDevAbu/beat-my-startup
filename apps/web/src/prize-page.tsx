@@ -70,7 +70,7 @@ export function PrizePage() {
       )}
       {error && <p role="alert">{error}</p>}
       <p>
-        <Link href="/">Make a boss for your startup</Link>
+        <Link href="/">Make a game for your startup</Link>
       </p>
     </main>
   );

@@ -1,4 +1,4 @@
-import type { PlayReceipt, PublicGame } from '@bms/shared';
+import { kindOf, type PlayReceipt, type PublicGame } from '@bms/shared';
 import type { GameHandle } from '@bms/shared/game';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { type ClipRecording, recordClip } from './clip.ts';
@@ -52,7 +52,7 @@ export function Fight({ game: shown, children, practice = false }: FightProps) {
   const startClip = () => {
     if (practice) return;
     recording.current?.cancel();
-    recording.current = recordClip(() => game.current?.captureStream() ?? null);
+    recording.current = recordClip(kindOf(config), () => game.current?.captureStream() ?? null);
     setClip(null);
   };
   const finishClip = async () => {

@@ -3,8 +3,8 @@ import { checkPage } from './check-page.ts';
 
 test('a visitor finds a boss to fight on the weekly pages', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('link', { name: 'Hardest bosses' }).click();
-  await expect(page.getByRole('heading', { name: 'Hardest bosses' })).toBeVisible();
+  await page.getByRole('link', { name: 'Hardest games' }).click();
+  await expect(page.getByRole('heading', { name: 'Hardest games' })).toBeVisible();
   await checkPage(page, 'leaderboard');
   await page.goto('/featured');
   const demo = page.getByRole('link', { name: 'The Deadline' });
@@ -33,8 +33,8 @@ test('the hardest bosses keep their order and the sponsored label', async ({ pag
   await page.goto('/leaderboard');
   const rows = page.getByRole('listitem');
   await expect(rows).toHaveText([
-    'The Wall Beaten in 0% of 8 fights.',
-    'The Invoice SponsoredBeaten in 25% of 8 fights. Best player: Ada, 9,000 points.',
+    'The Wall Beaten in 0% of 8 tries.',
+    'The Invoice SponsoredBeaten in 25% of 8 tries. Best player: Ada, 9,000 points.',
   ]);
   await checkPage(page, 'hardest');
 });

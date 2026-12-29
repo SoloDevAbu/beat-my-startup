@@ -39,13 +39,13 @@ test('a maker edits a draft, signs in, publishes it and deletes it', async ({ pa
   await expect(page.getByLabel('Boss name')).toBeVisible();
   page.once('dialog', (dialog) => dialog.accept());
   await button(page, 'Delete this boss').click();
-  await expect(page.getByText('Nobody to fight yet.')).toBeVisible();
+  await expect(page.getByText('Nothing to play yet.')).toBeVisible();
 
   page.once('dialog', (dialog) => dialog.accept());
   await button(page, 'Delete my account').click();
   await expect(page.getByLabel('Your website')).toBeVisible();
   await page.goto('/dashboard');
-  await expect(page.getByRole('heading', { name: 'Save your boss' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Save your game' })).toBeVisible();
 });
 
 test('a maker tries a boss before anyone else can see it', async ({ page }) => {

@@ -9,9 +9,12 @@ const RADIUS = 28;
 
 /** Null until the pictures are there. */
 export function useMergeSet(id: MergeSetId): MergeSet | null {
-  const state = useLoad(id, () => loadMergeSet(id));
+  const state = useLoadedSet(id);
   return state && 'data' in state ? state.data : null;
 }
+
+/** The same, for a page that has nothing else to show when they do not load. */
+export const useLoadedSet = (id: MergeSetId) => useLoad(id, () => loadMergeSet(id));
 
 /** One thing of a merge game, in the brand colors. */
 export function Token({ set, palette, level }: { set: MergeSet; palette: Palette; level: number }) {

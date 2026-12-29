@@ -238,3 +238,9 @@ Newest last. Each entry says what was chosen and why.
     one cent, also with the longest website. When it fails, the words of the set are used.
 100. **Saved merge games are in `site_bosses` too**, under `merge:<set>:<address>`, so this needed no new
      table. The set is in the key because one site can come with different categories.
+101. **Every kind of startup has a demo puzzle** at `/g/demo-merge-<set>`, made by the same script as the
+     demo bosses. The home page lets a visitor find theirs. Their ids start
+     in a way that the random id of a maker's game never does. The weekly pages leave them out, to have room
+     for makers.
+102. **Pages about both games say "game", and pages of one game use its own words.** The boss stays on top of
+     the home page, because it explains itself in one second.
