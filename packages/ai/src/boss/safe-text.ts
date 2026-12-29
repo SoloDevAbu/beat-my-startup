@@ -64,10 +64,11 @@ function hasWords(matcher: RegExpMatcher, text: string): boolean {
   const plain = text.normalize('NFKC').replace(/['’]/g, ' ');
   // The library reads "!" as an "i" and "(" as a "c", so "You idiot!" needs a second look without
   // the signs around words. The first look finds signs used as letters.
-  const bare = plain.replace(
-    /(?<![\p{L}\p{N}])[^\p{L}\p{N}\s]+|[^\p{L}\p{N}\s]+(?![\p{L}\p{N}])/gu,
-    ' ',
-  );
+  const bare = plain.replace(/[^\p{L}\p{N}\s]+/gu, (signs, at: number) => {
+    const isInsideWord =
+      /\S/.test(plain[at - 1] ?? '') && /\S/.test(plain[at + signs.length] ?? '');
+    return isInsideWord ? signs : ' ';
+  });
   return matcher.hasMatch(plain) || matcher.hasMatch(bare);
 }
 
