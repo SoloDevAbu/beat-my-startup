@@ -11,6 +11,7 @@ import { createGame } from './create-game.ts';
 import { devInbox } from './dev-inbox.ts';
 import { devPayments } from './dev-payments.ts';
 import { myGames } from './my-games.ts';
+import { playRoutes } from './plays.ts';
 import { gamePages, publicGames } from './public-games.ts';
 import type { Env, Services } from './services.ts';
 
@@ -49,6 +50,7 @@ export function createApp(getServices: (env: Env) => Services) {
   app.route('/api/my/games', myGames);
   app.route('/api/my/billing', billing);
   app.route('/api/webhooks/payments', paymentWebhook);
+  app.route('/api', playRoutes);
 
   app.get('/api/me', async (c) => {
     const session = await getSession(c);

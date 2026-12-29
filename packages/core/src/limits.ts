@@ -11,10 +11,15 @@ export const LIMITS = {
   aiDailyBudgetMicros: 4_000_000,
   /** Target for one new game ($0.01). */
   aiCostPerGameMicros: 10_000,
-  playSessionMinutes: 15,
+  /** Long, because a player may pause, and the page fetches the next session early. */
+  playSessionMinutes: 60,
   loginLinkMinutes: 15,
   /** "Is this my site?" checks by one account. Each one opens a website. */
   domainChecksPerAccount: { max: 20, windowSeconds: 3_600 },
+  /** Fights that one visitor can start. People behind one office address share this. */
+  playsPerVisitor: { max: 60, windowSeconds: 60 },
+  /** Shares of one game by one visitor that count in the stats. */
+  sharesPerVisitor: { max: 5, windowSeconds: 86_400 },
   /** Login requests from one visitor, for any address. */
   loginTriesPerVisitor: { max: 10, windowSeconds: 60 },
   /** Links to one address, asked for by one visitor. */

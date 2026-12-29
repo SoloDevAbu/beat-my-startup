@@ -117,3 +117,9 @@ Newest last. Each entry says what was chosen and why.
     only in the page's head, on the same host, and without the query of the address.
 50. **A proven site stays official.** We do not check again later. An admin can hide a game when a
     site changes hands.
+51. **Stats are counters per game and UTC day.** Reading them never touches the plays, so a popular
+    game stays cheap. Only plausible results count.
+52. **Sending a result twice returns the first receipt.** A page can safely try again when an answer
+    gets lost, and a second, better result for the same session changes nothing.
+53. **A play has two ids.** `playId` proves a win and goes only to the player. `shareId` is for score
+    cards and links that anyone may see.
