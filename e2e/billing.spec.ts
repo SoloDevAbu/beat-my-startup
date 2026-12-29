@@ -40,7 +40,7 @@ test('a maker with Pro puts a boss on another site', async ({ page, baseURL }) =
   // A real server at another address, because browsers do not let a made-up site open localhost.
   const shop = createServer((_request, response) => {
     response.setHeader('content-type', 'text/html');
-    response.end(`<!doctype html><html lang="en"><title>Shop</title><h1>My shop</h1>${code}
+    response.end(`<!doctype html><html lang="en"><meta name="viewport" content="width=device-width"><title>Shop</title><h1>My shop</h1>${code}
       <iframe title="Direct" src="${baseURL}/g/${slug}"></iframe></html>`);
   });
   await new Promise<void>((resolve) => shop.listen(0, '127.0.0.1', resolve));
