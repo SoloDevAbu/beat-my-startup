@@ -19,7 +19,8 @@
     "@bms/shared": "workspace:*",
     "better-auth": "1.7.32",
     "drizzle-orm": "catalog:",
-    "hono": "5.0.6"
+    "hono": "5.0.6",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "catalog:",

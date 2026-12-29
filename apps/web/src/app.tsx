@@ -1,5 +1,6 @@
 import { Link, Route, Switch } from 'wouter';
 import { DashboardPage } from './dashboard-page.tsx';
+import { EditPage } from './edit-page.tsx';
 import { GamePage } from './game-page.tsx';
 import { ConfirmLoginPage, LoginPage } from './login-page.tsx';
 
@@ -32,6 +33,7 @@ export function App() {
     <Switch>
       <Route path="/" component={Home} />
       <Route path="/g/:slug">{({ slug }) => <GamePage key={slug} slug={slug} />}</Route>
+      <Route path="/edit/:slug">{({ slug }) => <EditPage key={slug} slug={slug} />}</Route>
       <Route path="/login" component={LoginPage} />
       <Route path="/login/confirm" component={ConfirmLoginPage} />
       <Route path="/dashboard" component={DashboardPage} />
