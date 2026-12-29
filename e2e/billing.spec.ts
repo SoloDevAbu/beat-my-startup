@@ -1,3 +1,5 @@
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { expect, type Page, test } from '@playwright/test';
 import { checkPage } from './check-page.ts';
 import { openDraft, signInByEmail } from './maker.ts';
@@ -20,6 +22,66 @@ test('a maker buys Launch for one boss', async ({ page }) => {
   await checkPage(page, 'launch-is-on');
   await page.getByRole('link', { name: 'Back to your boss' }).click();
   await expect(page.getByText('Launch is on for this boss.')).toBeVisible();
+});
+
+test('a maker with Pro puts a boss on another site', async ({ page, baseURL }) => {
+  const slug = await openDraft(page);
+  await page.goto('/login?next=/pricing');
+  await signInByEmail(page, `${slug}@example.com`);
+  await button(page, 'Get Pro').click();
+  await button(page, 'Pay').click();
+  await expect(page.getByRole('heading', { name: 'Pro is on' })).toBeVisible();
+  await page.goto(`/edit/${slug}`);
+  await button(page, 'Publish').click();
+  const code = (await page.locator('.snippet').textContent()) ?? '';
+  expect(code).toContain(`${baseURL}/embed/${slug}`);
+  await checkPage(page, 'editor-with-embed-code');
+
+  // A real server at another address, because browsers do not let a made-up site open localhost.
+  const shop = createServer((_request, response) => {
+    response.setHeader('content-type', 'text/html');
+    response.end(`<!doctype html><html lang="en"><title>Shop</title><h1>My shop</h1>${code}
+      <iframe title="Direct" src="${baseURL}/g/${slug}"></iframe></html>`);
+  });
+  await new Promise<void>((resolve) => shop.listen(0, '127.0.0.1', resolve));
+  await page.goto(`http://127.0.0.1:${(shop.address() as AddressInfo).port}/`);
+  const boss = page.frameLocator('iframe[title="Boss fight"]');
+  await expect(boss.getByRole('heading', { name: 'The Deadline' })).toBeVisible();
+  await page.screenshot({ path: test.info().outputPath('embedded.png'), fullPage: true });
+  await boss.getByRole('button', { name: 'Fight!' }).click();
+  await expect(boss.getByRole('heading', { name: 'The Deadline' })).toBeHidden();
+
+  // The frame can neither read the shop nor send its visitors somewhere else.
+  const frame = page.frame({ url: `${baseURL}/embed/${slug}` });
+  const attack = await frame?.evaluate(() => {
+    const names: string[] = [];
+    for (const act of [
+      () => window.parent.document.title,
+      () => window.top?.location.assign('about:blank'),
+    ]) {
+      try {
+        act();
+        names.push('worked');
+      } catch (error) {
+        names.push((error as Error).name);
+      }
+    }
+    return names;
+  });
+  expect(attack).toEqual(['SecurityError', 'SecurityError']);
+  await expect(page.getByRole('heading', { name: 'My shop' })).toBeVisible();
+  // The normal page refuses to be framed.
+  const direct = page.frameLocator('iframe[title="Direct"]');
+  await expect(direct.getByRole('heading', { name: 'The Deadline' })).toHaveCount(0);
+  shop.close();
+});
+
+test('no other page can be framed, whatever the spelling of its address', async ({ page }) => {
+  for (const path of ['/', '/pricing', '/edit/demo', '/g/demo', '/G/demo', '/EMBED/demo']) {
+    // A real visit, because the server answers other requests for a page differently.
+    const response = await page.goto(path);
+    expect(response?.headers()['x-frame-options'], path).toBe('SAMEORIGIN');
+  }
 });
 
 test('a maker subscribes to Pro, cancels it and gets a refund', async ({ page }, info) => {

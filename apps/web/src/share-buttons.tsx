@@ -12,7 +12,8 @@ const MESSAGES: Readonly<Record<ShareResult, string>> = {
 /** Shares the page, and the clip when there is one. */
 export function ShareButtons({ text, clip }: { text: string; clip: Blob | null }) {
   const [message, setMessage] = useState('');
-  const url = location.origin + location.pathname;
+  // An embedded boss has its own address, which only works inside a frame.
+  const url = location.origin + location.pathname.replace(/^\/embed\//, '/g/');
 
   // A second tap while the share menu opens would fail, and then save a file behind the menu.
   const busy = useRef(false);

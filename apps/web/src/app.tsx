@@ -37,6 +37,8 @@ export function App() {
     <Switch>
       <Route path="/" component={Home} />
       <Route path="/g/:slug">{({ slug }) => <GamePage key={slug} slug={slug} />}</Route>
+      {/* The same page, inside a frame on the maker's own site. The server checks the plan. */}
+      <Route path="/embed/:slug">{({ slug }) => <GamePage key={slug} slug={slug} />}</Route>
       <Route path="/edit/:slug">{({ slug }) => <EditPage key={slug} slug={slug} />}</Route>
       <Route path="/login" component={LoginPage} />
       <Route path="/login/confirm" component={ConfirmLoginPage} />

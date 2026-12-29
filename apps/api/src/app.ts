@@ -10,6 +10,7 @@ import { type AppEnv, fail } from './context.ts';
 import { createGame } from './create-game.ts';
 import { devInbox } from './dev-inbox.ts';
 import { devPayments } from './dev-payments.ts';
+import { embedHeaders, embedPages } from './embed.ts';
 import { myGames } from './my-games.ts';
 import { gamePages, publicGames } from './public-games.ts';
 import type { Env, Services } from './services.ts';
@@ -25,6 +26,7 @@ export function createApp(getServices: (env: Env) => Services) {
   );
   // The same rule as the other pages, so that a startup can see which visitors we sent.
   app.use('/g/*', secureHeaders({ referrerPolicy: 'strict-origin-when-cross-origin' }));
+  app.use('/embed/*', embedHeaders);
   app.use(secureHeaders());
   app.use(async (c, next) => {
     const services = getServices(c.env);
@@ -62,6 +64,7 @@ export function createApp(getServices: (env: Env) => Services) {
   app.post('/api/games', csrf(), bodyLimit({ maxSize: 8_000 }), createGame);
   app.route('/api/games', publicGames);
   app.route('/g', gamePages);
+  app.route('/embed', embedPages);
 
   app.notFound((c) => fail(c, 404, 'not-found', 'There is nothing here.'));
   app.onError((error, c) => {

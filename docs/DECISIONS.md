@@ -117,3 +117,6 @@ Newest last. Each entry says what was chosen and why.
     only in the page's head, on the same host, and without the query of the address.
 50. **A proven site stays official.** We do not check again later. An admin can hide a game when a
     site changes hands.
+51. **An embedded boss has its own address, `/embed/:slug`.** Only that page may be framed by other
+    sites. The server sends the sandbox rules too, so a maker cannot drop them from the copied code. When
+    Pro ends, the frame shows a link to the normal page instead of the game.
