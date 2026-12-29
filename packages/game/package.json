@@ -5,7 +5,8 @@
   "license": "UNLICENSED",
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./testing": "./src/bots/simulate.ts"
   },
   "scripts": {
     "playground": "vite dev dev --port 5180 --strictPort",

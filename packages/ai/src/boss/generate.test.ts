@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FakeAiProvider } from '../fake.ts';
 import { MemoryLedger, sampleFacts } from '../testing.ts';
 import { fallbackDraft } from './fallback.ts';
-import { AI_MODEL, generateDraft } from './generate.ts';
+import { AI_MODEL, generateDraft, NotChargedError } from './generate.ts';
 import { SYSTEM_PROMPT } from './prompt.ts';
 
 const { version: _v, palette: _p, difficulty: _d, ...draft } = sampleBoss;
@@ -65,7 +65,7 @@ describe('generateDraft', () => {
 
   it('uses pre-written content when the service is down', async () => {
     const ledger = plenty();
-    const ai = new FakeAiProvider(new Error('503'));
+    const ai = new FakeAiProvider(new NotChargedError('503'));
     expect(await generateDraft(sampleFacts, { ai, ledger })).toEqual(fallback);
     expect(results(ledger)).toEqual(['error', 'error']);
     expect(ledger.spent).toBe(0);
