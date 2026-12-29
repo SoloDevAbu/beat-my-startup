@@ -143,7 +143,7 @@ test('a fight still works when it cannot be saved', async ({ page }) => {
   test.setTimeout(120_000);
   await page.route('**/api/games/demo/sessions', (route) => route.abort());
   await loseFight(page);
-  await expect(page.getByText('We could not save this fight')).toBeVisible();
+  await expect(page.getByText('We could not save this game')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Dare a friend' })).toBeVisible();
   await expect(page.getByLabel('Your name for the leaderboard')).toBeHidden();
 });
