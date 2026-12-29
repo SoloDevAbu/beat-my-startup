@@ -53,7 +53,7 @@ requests before starting anything.
   maker's colors. There are no picture files.
   Music and effects are made while playing (`packages/game/src/sound`). Every body has its own song,
   which gets faster and fuller with each stage. The fight has a mute button and a switch for less motion.
-  `/g/demo` plays it, with simple start and end screens. Results are not sent to the server yet. In that folder, `pnpm playground` opens it alone at
+  `/g/demo` plays it, with simple start and end screens. In that folder, `pnpm playground` opens it alone at
   http://localhost:5180 (`dev/main.ts` lists the options) and `pnpm balance` shows how simulated
   players do.
 - The site reader in `packages/ai/src/site`: opens a public website safely and finds the product's
