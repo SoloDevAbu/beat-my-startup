@@ -3,6 +3,7 @@ import type { GameHandle } from '@bms/shared/game';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { type ClipRecording, recordClip } from './clip.ts';
 import { FightResult } from './fight-result.tsx';
+import { CalmSwitch, SoundButton, useFightSettings } from './fight-settings.tsx';
 import { PlaySaver } from './play-saver.ts';
 import { Title } from './title.tsx';
 
@@ -30,6 +31,11 @@ export function Fight({ game: shown, children }: { game: PublicGame; children: R
   const game = useRef<GameHandle | null>(null);
   const recording = useRef<ClipRecording | null>(null);
   const [phase, setPhase] = useState<Phase>({ at: 'loading' });
+  const settings = useFightSettings();
+  const { muted, calm } = settings;
+  /** The game loads for a while, and a setting may change until it is there. */
+  const latest = useRef(settings);
+  latest.current = settings;
   /** The clip of the last fight, once it is ready and only if the browser could make one. */
   const [clip, setClip] = useState<Blob | null>(null);
 
@@ -48,6 +54,8 @@ export function Fight({ game: shown, children }: { game: PublicGame; children: R
   };
 
   const fights = useRef(0);
+  /** True from the tap until the fight begins, which takes a moment while sound comes on. */
+  const starting = useRef(false);
   const saveResult = async (stats: PlayStats) => {
     const fight = fights.current;
     setReceipt(undefined);
@@ -58,6 +66,7 @@ export function Fight({ game: shown, children }: { game: PublicGame; children: R
 
   useEffect(() => {
     let left = false;
+    starting.current = false;
     saver.current = new PlaySaver(shown);
     const session = Promise.race([
       saver.current.prepare(),
@@ -70,10 +79,10 @@ export function Fight({ game: shown, children }: { game: PublicGame; children: R
       const handle = await mountGame({
         parent: parent.current,
         config,
-        reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
         onEvent: (event) => {
           if (left) return;
           if (event.type === 'started') {
+            starting.current = false;
             setPhase({ at: 'fighting' });
             startClip();
           }
@@ -90,6 +99,8 @@ export function Fight({ game: shown, children }: { game: PublicGame; children: R
       });
       if (left) return handle.destroy();
       game.current = handle;
+      handle.setMuted(latest.current.muted);
+      handle.setReducedMotion(latest.current.calm);
       await session;
       if (!left) setPhase({ at: 'ready' });
     };
@@ -108,7 +119,10 @@ export function Fight({ game: shown, children }: { game: PublicGame; children: R
 
   useEffect(() => {
     const onHide = () => {
-      if (!document.hidden) return saver.current?.refresh();
+      if (!document.hidden) {
+        if (starting.current) game.current?.resume();
+        return saver.current?.refresh();
+      }
       game.current?.pause();
       recording.current?.pause();
       setPhase((now) => (now.at === 'fighting' ? { at: 'paused' } : now));
@@ -123,9 +137,13 @@ export function Fight({ game: shown, children }: { game: PublicGame; children: R
     };
   }, []);
 
+  useEffect(() => game.current?.setMuted(muted), [muted]);
+  useEffect(() => game.current?.setReducedMotion(calm), [calm]);
+
   const start = () => {
-    if (!saver.current || !game.current) return;
+    if (!saver.current || !game.current || starting.current) return;
     if (saver.current.outdated) return location.reload();
+    starting.current = true;
     fights.current += 1;
     game.current.start(saver.current.begin());
   };
@@ -179,8 +197,10 @@ export function Fight({ game: shown, children }: { game: PublicGame; children: R
               </button>
             </>
           )}
+          {phase.at !== 'failed' && <CalmSwitch calm={calm} onChange={settings.setCalm} />}
         </div>
       )}
+      <SoundButton muted={muted} fighting={phase.at === 'fighting'} onChange={settings.setMuted} />
     </main>
   );
 }

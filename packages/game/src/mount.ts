@@ -1,6 +1,8 @@
 import type { GameHandle, MountGameOptions } from '@bms/shared/game';
 import * as Phaser from 'phaser';
 import { WORLD } from './sim/constants.ts';
+import { composeSong } from './sound/song.ts';
+import { Sound } from './sound/sound.ts';
 import { Controls } from './view/controls.ts';
 import { FightScene, type SceneOptions } from './view/scene.ts';
 
@@ -21,8 +23,14 @@ export async function mountFight(
 ): Promise<InternalHandle> {
   const { parent, config } = options;
   let destroyed = false;
+  /** Set while a fight waits for the sound to come on. */
+  let nextSeed: number | null = null;
+  /** True when the page paused the game during that wait. */
+  let held = false;
+  const sound = new Sound(composeSong(config), options.muted ?? false);
   const scene = new FightScene({
     config,
+    sound,
     onEvent: (event) => {
       if (!destroyed) options.onEvent(event);
     },
@@ -40,7 +48,10 @@ export async function mountFight(
     parent,
     ...size(),
     scale: { mode: Phaser.Scale.NONE },
+    // Pixel art has hard edges. Smoothing them made drawing without a graphics card 1.6 times slower.
+    render: { antialiasGL: false },
     banner: false,
+    // Phaser's own sound needs files. Ours is in `sound`.
     audio: { noAudio: true },
     input: { mouse: false, touch: false, keyboard: false, gamepad: false },
     autoFocus: false,
@@ -53,6 +64,7 @@ export async function mountFight(
     destroyed = true;
     observer?.disconnect();
     controls?.destroy();
+    sound.destroy();
     // Browsers allow only a few WebGL contexts, and free unused ones late.
     if (game.renderer instanceof Phaser.Renderer.WebGL.WebGLRenderer) {
       const { gl } = game.renderer;
@@ -90,18 +102,44 @@ export async function mountFight(
     });
     observer.observe(parent);
 
+    const begin = () => {
+      // A second call while waiting for the sound wins, and there is still only one fight.
+      if (destroyed || held || nextSeed === null) return;
+      const seed = nextSeed;
+      nextSeed = null;
+      scene.begin(seed);
+    };
     return {
       start(seed) {
-        if (!destroyed) scene.begin(seed);
+        if (destroyed) return;
+        // First, so that a recording which begins with the fight has a sound track to take.
+        sound.start();
+        nextSeed = seed;
+        held = false;
+        if (internals.manualClock) begin();
+        else sound.whenOn(begin);
       },
-      pause: () => scene.setPaused(true),
-      resume: () => scene.setPaused(false),
-      // Sound arrives in Phase 4.
-      setMuted: () => {},
+      pause() {
+        held = nextSeed !== null;
+        scene.setPaused(true);
+        sound.pause();
+      },
+      resume() {
+        held = false;
+        scene.setPaused(false);
+        sound.resume();
+        if (nextSeed !== null) sound.whenOn(begin);
+      },
+      setMuted: (muted) => sound.setMuted(muted),
       setReducedMotion(reduced) {
         scene.reducedMotion = reduced;
       },
-      captureStream: () => (destroyed ? null : (canvas.captureStream?.(30) ?? null)),
+      captureStream() {
+        const stream = destroyed ? null : (canvas.captureStream?.(30) ?? null);
+        const track = stream && sound.track();
+        if (track) stream.addTrack(track);
+        return stream;
+      },
       destroy,
       advance: (steps) => scene.advance(steps),
     };
