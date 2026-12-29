@@ -171,3 +171,12 @@ legend {
     bold 1.75rem ui-monospace,
     monospace;
 }
+
+.snippet {
+  display: block;
+  padding: 1rem;
+  border: 2px solid var(--ink);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
