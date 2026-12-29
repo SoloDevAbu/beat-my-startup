@@ -23,6 +23,11 @@ export interface AiLedger {
   settle(id: string, record: AiCallRecord): Promise<void>;
 }
 
+/** Providers throw this when the service turned a call down, so that it cost nothing. */
+export class NotChargedError extends Error {
+  override name = 'NotChargedError';
+}
+
 export interface ReservedCall {
   siteKey: string;
   attempt: AiCallRecord['attempt'];
@@ -111,8 +116,8 @@ async function callAi(
     response = await Promise.race([ai.generate(request), stopped(request)]);
   } catch (error) {
     console.error('AI call failed', error);
-    // We may still pay for a call that we stopped waiting for, but can't know how much.
-    return unanswered(request.signal?.aborted ? maxCostMicros : 0);
+    // We may still pay for a call that we lost, but can't know how much.
+    return unanswered(error instanceof NotChargedError ? 0 : maxCostMicros);
   }
 
   const { text, stopReason, usage } = response;

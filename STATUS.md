@@ -37,7 +37,8 @@ requests before starting anything.
   Three games per person per day, 30 tries per network. AI bosses are reused for 30 days.
 - Ten saved sample sites in `packages/ai/fixtures/sites` become ten clearly different, valid bosses, with
   pre-written content and with hand-written answers in place of the AI. One of them tries to give
-  the AI orders.
+  the AI orders. Simulated players can beat all of them, and lose when they stand
+  still.
 - CI (`.github/workflows/ci.yml`) runs 7 jobs in parallel: types and lint, unit and database tests,
   build and size, browser tests at phone and desktop size with an accessibility check, secret scan,
   dependency scan and code scan. `CI passed` is green only when all of them are.
@@ -72,7 +73,10 @@ and commit the migration. Never edit a migration that is already on `main`.
 ## Known problems
 
 - Pages have no Content-Security-Policy or frame rules yet. Phase 8 (security review) needs one.
-- Real AI, email and payment services are not built. `SERVICES` accepts only `fake`.
+- Real email and payment services are not built, so `SERVICES` accepts only `fake`. The real AI is
+  built (`packages/ai/src/anthropic.ts`) but not switched on. It was tested only against answers we
+  wrote ourselves, never against the real service. Before launch, try it on the ten sample sites and
+  read the jokes.
 - The fight's balance is a first guess: the average simulated player wins too often. There is no sound.
 - The browser tests do not play a fight yet. Phase 2 must add that.
 - The code scan (CodeQL) and GitHub's own secret scanning are free only while the repo is public.
