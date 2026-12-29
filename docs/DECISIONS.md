@@ -126,3 +126,6 @@ Newest last. Each entry says what was chosen and why.
     gets lost, and a second, better result for the same session changes nothing.
 54. **A play has two ids.** `playId` proves a win and goes only to the player. `shareId` is for score
     cards and links that anyone may see.
+55. **Deleting an account removes everything except payment records and bosses that we took down.** Such
+    a boss stays hidden, without its maker. Someone whose Pro subscription can still renew must cancel
+    first, because they could not sign in to cancel later.

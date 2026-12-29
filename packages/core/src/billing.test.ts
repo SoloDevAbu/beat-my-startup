@@ -42,6 +42,19 @@ describe('Pro', () => {
     expect(maxPublished(nothing)).toBe(3);
   });
 
+  it('may charge again until every subscription is canceled', () => {
+    const renews = (...events: PaymentEvent[]) => readEntitlements(events, 100 * DAY).renews;
+    expect(renews()).toBe(false);
+    expect(renews(launch('launch.paid', 'pay'))).toBe(false);
+    // Long unpaid, and refunded: Pro is off, but the subscription still exists.
+    expect(renews(active(0, 30 * DAY))).toBe(true);
+    expect(renews(active(0, 30 * DAY), failed(30 * DAY))).toBe(true);
+    expect(renews(active(0, 120 * DAY), refunded(1))).toBe(true);
+    expect(renews(active(0, 120 * DAY), canceled(1, 120 * DAY))).toBe(false);
+    const second = active(2, 110 * DAY, 'other');
+    expect(renews(active(0, 120 * DAY), canceled(1, 120 * DAY), second)).toBe(true);
+  });
+
   it('runs until the paid date plus the extra days, and a renewal extends it', () => {
     const first = active(0, 30 * DAY);
     expect(pro([first], 32 * DAY)).toEqual({ state: 'active', until: 30 * DAY });
