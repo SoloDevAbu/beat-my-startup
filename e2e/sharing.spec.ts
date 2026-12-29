@@ -23,8 +23,8 @@ test('the web app takes over a shared page without loading the game again', asyn
   const calls: string[] = [];
   page.on('request', (request) => calls.push(new URL(request.url()).pathname));
   await page.goto('/g/demo');
-  // Only the web app shows the list of attacks.
-  await expect(page.getByText('Overdue tasks', { exact: true })).toBeVisible();
+  // Only the web app can start the fight.
+  await expect(page.getByRole('button', { name: 'Fight!' })).toBeEnabled();
   expect(calls).not.toContain('/api/games/demo');
   await checkPage(page, 'shared-game');
 });
