@@ -165,6 +165,16 @@ export const gameDays = sqliteTable(
   (table) => [primaryKey({ columns: [table.gameId, table.day] })],
 );
 
+/** From the "remove my site" page. */
+export const removalRequests = sqliteTable('removal_requests', {
+  id: text().primaryKey(),
+  /** As the person typed it: a game link or a website. */
+  url: text().notNull(),
+  email: text().notNull(),
+  reason: text().notNull(),
+  createdAt: timestamp(),
+});
+
 export const aiCalls = sqliteTable(
   'ai_calls',
   {

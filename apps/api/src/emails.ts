@@ -13,6 +13,22 @@ export function magicLinkEmail(to: string, link: string, idempotencyKey: string)
   };
 }
 
+/** Goes to the admins. It has none of the stranger's text, which could imitate our own words. */
+export function removalRequestEmail(
+  to: string,
+  adminPage: string,
+  requestId: string,
+): EmailMessage {
+  return {
+    kind: 'removal-request',
+    to,
+    subject: 'Someone asks to remove a game',
+    text: `Someone asks to remove a game.\n\nSee the request: ${adminPage}\n`,
+    html: `<p>Someone asks to remove a game. <a href="${adminPage}">See the request</a></p>`,
+    idempotencyKey: `${requestId}:${to}`,
+  };
+}
+
 const escapeHtml = (text: string) => text.replace(/[&<>"]/g, (char) => `&#${char.charCodeAt(0)};`);
 
 /** Nobody has proven this address yet, so the email holds no text that a maker wrote. */

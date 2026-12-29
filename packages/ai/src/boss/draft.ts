@@ -1,5 +1,5 @@
-import { type BossConfig, type BossDraft, bossDraftSchema } from '@bms/shared';
-import { findOwnNames, isHostile, isSafeText, type OwnNames } from './safe-text.ts';
+import { type BossDraft, bossDraftSchema } from '@bms/shared';
+import { isSafeText, type OwnNames } from './safe-text.ts';
 
 export type ParsedDraft =
   | { ok: true; draft: BossDraft }
@@ -35,19 +35,6 @@ export function parseDraft(answer: string, names: OwnNames): ParsedDraft {
     return { ok: false, problems: unsafe.map(([path]) => `${path}: breaks the content rules`) };
   }
   return { ok: true, draft };
-}
-
-/** The first text by a maker that breaks the content rules, or null. `more` is text beside the boss. */
-export function findUnsafeText(
-  config: BossConfig,
-  siteKey: string,
-  more: string[] = [],
-): string | null {
-  const { version: _version, palette: _palette, difficulty: _difficulty, ...draft } = config;
-  const names = findOwnNames({ productName: draft.productName, key: siteKey });
-  if (names.productName !== draft.productName) return draft.productName;
-  const texts = [...Object.values(draftTexts(draft)), ...more];
-  return texts.find((text) => isHostile(text) || !isSafeText(text, names.allowed)) ?? null;
 }
 
 /** Every text a player can see, by its place in the draft. */

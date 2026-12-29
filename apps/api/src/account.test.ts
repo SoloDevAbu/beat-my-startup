@@ -1,4 +1,14 @@
-import { gameDays, games, paymentEvents, sessions, users, verifications } from '@bms/db';
+import {
+  gameDays,
+  games,
+  paymentEvents,
+  prizeClaims,
+  prizes,
+  sessions,
+  users,
+  verifications,
+  winners,
+} from '@bms/db';
 import { apiErrorSchema, type PaymentEvent } from '@bms/shared';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, expect, it } from 'vitest';
@@ -28,6 +38,20 @@ it('deletes the account and everything in it, and nothing of anyone else', async
       .values({ gameId: game?.id ?? '', day: '2026-12-29', plays: 1, wins: 0, shares: 0 });
   }
   await api.db.update(games).set({ status: 'hidden' }).where(eq(games.slug, 'ada-hidden'));
+  for (const slug of ['ada-hidden', 'bob-one']) {
+    const [game] = await api.db.select().from(games).where(eq(games.slug, slug));
+    const gameId = game?.id ?? '';
+    const email = `player@${slug}.example`;
+    const prize = { prizeLabel: '30% off', prizeCode: 'CODE' };
+    const now = new Date();
+    await api.db.insert(prizes).values({ gameId, label: '30% off', code: 'CODE' });
+    await api.db
+      .insert(prizeClaims)
+      .values({ tokenHash: slug, gameId, playId: slug, email, expiresAt: now });
+    await api.db
+      .insert(winners)
+      .values({ id: slug, gameId, playId: slug, email, ...prize, verifiedAt: now });
+  }
   await ada.request('/api/auth/sign-in/magic-link', {
     json: { email: 'ADA@Example.com', callbackURL: '/' },
   });
@@ -43,6 +67,12 @@ it('deletes the account and everything in it, and nothing of anyone else', async
   expect(await slugs()).toEqual(['ada-hidden', 'bob-one']);
   const [hidden] = await api.db.select().from(games).where(eq(games.slug, 'ada-hidden'));
   expect(hidden).toMatchObject({ status: 'hidden', ownerId: null, makerKeyHash: null });
+  // The emails of players go too, also those of the boss that stays.
+  for (const table of [winners, prizeClaims]) {
+    const emails = (await api.db.select().from(table)).map((row) => row.email);
+    expect(emails).toEqual(['player@bob-one.example']);
+  }
+  expect(await api.db.select().from(prizes)).toHaveLength(1);
   expect(await api.db.select().from(gameDays)).toHaveLength(1);
   expect((await api.db.select().from(users)).map((user) => user.email)).toEqual([
     'bob@example.com',

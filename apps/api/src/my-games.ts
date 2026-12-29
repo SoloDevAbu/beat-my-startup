@@ -1,4 +1,4 @@
-import { bareHost, findUnsafeText, ownershipProof, provesOwnership, SITE_LIMITS } from '@bms/ai';
+import { bareHost, ownershipProof, provesOwnership, SITE_LIMITS } from '@bms/ai';
 import { type Entitlements, gameFeatures, LIMITS, maxPublished, plansOfGame } from '@bms/core';
 import { createDb, gameDays, games } from '@bms/db';
 import {
@@ -17,11 +17,13 @@ import { bodyLimit } from 'hono/body-limit';
 import { csrf } from 'hono/csrf';
 import { authSettings } from './auth.ts';
 import { loadEntitlements } from './billing.ts';
-import { type AppEnv, fail, readJson, refuseText } from './context.ts';
+import { type AppEnv, fail, readJson } from './context.ts';
 import { sign } from './hash.ts';
 import { getMaker, ownsGame } from './maker.ts';
 import { myPrize } from './my-prize.ts';
 import { useLimit } from './rate-limit.ts';
+import { isPageBlocked, PAGE_IS_BLOCKED } from './taken-down.ts';
+import { findUnsafeText, refuseText, textsOf } from './text-rules.ts';
 
 type Game = typeof games.$inferSelect;
 
@@ -86,8 +88,8 @@ myGames.get('/:slug', async (c) => c.json(toMyGame(c.get('game'), await paidBy(c
 myGames.put('/:slug', async (c) => {
   const body = await readJson(c, updateGameSchema);
   if (!body) return fail(c, 400, 'invalid-request', 'Some of the boss is missing or too long.');
-  const unsafe = findUnsafeText(body.config, c.get('game').siteKey);
-  if (unsafe !== null) return refuseText(c, unsafe);
+  const unsafe = findUnsafeText(c.get('game'), textsOf(body.config));
+  if (unsafe !== undefined) return refuseText(c, unsafe);
   const [saved] = await createDb(c.env.DB)
     .update(games)
     .set({ config: body.config, revision: body.revision + 1, updatedAt: new Date() })
@@ -111,7 +113,9 @@ myGames.delete('/:slug', async (c) => {
 myGames.post('/:slug/publish', async (c) => {
   const game = c.get('game');
   if (!game.ownerId) return fail(c, 401, 'not-signed-in', 'Sign in to publish your boss.');
+  if (game.status === 'hidden') return hidden(c);
   const db = createDb(c.env.DB);
+  if (await isPageBlocked(db, game)) return fail(c, 403, 'forbidden', PAGE_IS_BLOCKED);
   const paid = await paidBy(c);
   const max = maxPublished(paid);
   // Counting inside the update stops two requests at the same moment from passing the limit.
@@ -123,7 +127,6 @@ myGames.post('/:slug/publish', async (c) => {
     .where(and(eq(games.id, game.id), ne(games.status, 'hidden'), sql`${others} < ${max}`))
     .returning();
   if (saved) return c.json(toMyGame(saved, paid));
-  if (game.status === 'hidden') return hidden(c);
   const message = `Your plan allows ${max} published bosses. Unpublish one first.`;
   return fail(c, 403, 'plan-required', message);
 });

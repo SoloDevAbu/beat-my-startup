@@ -31,6 +31,8 @@ export interface Env {
   BETTER_AUTH_SECRET?: string;
   /** Signs play sessions, so that a browser cannot make up its own. */
   PLAY_SESSION_SECRET?: string;
+  /** Email addresses that may use /admin, separated by commas. */
+  ADMIN_EMAILS?: string;
   /** Google sign-in is offered only when both are set. */
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_CLIENT_SECRET?: string;

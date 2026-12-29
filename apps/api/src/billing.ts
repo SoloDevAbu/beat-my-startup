@@ -14,6 +14,7 @@ import { csrf } from 'hono/csrf';
 import { getSession, siteOrigin } from './auth.ts';
 import { type AppEnv, fail, readJson } from './context.ts';
 import { useLimit } from './rate-limit.ts';
+import { isPageBlocked, PAGE_IS_BLOCKED } from './taken-down.ts';
 
 /** What the account has paid for. Without an account, that is nothing. */
 export async function loadEntitlements(
@@ -114,6 +115,7 @@ billing.post('/checkout', async (c) => {
     if (game.status === 'hidden') {
       return fail(c, 403, 'forbidden', 'We took this boss down, so it cannot be upgraded.');
     }
+    if (await isPageBlocked(db, game)) return fail(c, 403, 'forbidden', PAGE_IS_BLOCKED);
     if (plansOfGame(paid, game.id).includes('launch')) {
       return fail(c, 409, 'conflict', 'This boss has Launch already.');
     }

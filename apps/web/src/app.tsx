@@ -1,4 +1,5 @@
 import { Link, Route, Switch } from 'wouter';
+import { AdminPage } from './admin-page.tsx';
 import { CreateForm } from './create-form.tsx';
 import { DashboardPage } from './dashboard-page.tsx';
 import { EditPage } from './edit-page.tsx';
@@ -6,6 +7,7 @@ import { GamePage } from './game-page.tsx';
 import { ConfirmLoginPage, LoginPage } from './login-page.tsx';
 import { PricingPage } from './pricing-page.tsx';
 import { PrizePage } from './prize-page.tsx';
+import { RemovePage } from './remove-page.tsx';
 import { ThanksPage } from './thanks-page.tsx';
 
 function Home() {
@@ -18,7 +20,8 @@ function Home() {
         <Link href="/g/demo">Meet the demo boss</Link>
       </p>
       <p>
-        <Link href="/dashboard">Your bosses</Link> · <Link href="/pricing">Pricing</Link>
+        <Link href="/dashboard">Your bosses</Link> · <Link href="/pricing">Pricing</Link> ·{' '}
+        <Link href="/remove">Remove my site</Link>
       </p>
     </main>
   );
@@ -43,6 +46,8 @@ export function App() {
       <Route path="/edit/:slug">{({ slug }) => <EditPage key={slug} slug={slug} />}</Route>
       <Route path="/login" component={LoginPage} />
       <Route path="/login/confirm" component={ConfirmLoginPage} />
+      <Route path="/remove" component={RemovePage} />
+      <Route path="/admin" component={AdminPage} />
       <Route path="/dashboard" component={DashboardPage} />
       <Route path="/pricing" component={PricingPage} />
       <Route path="/prize" component={PrizePage} />

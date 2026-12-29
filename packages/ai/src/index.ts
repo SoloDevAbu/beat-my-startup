@@ -1,9 +1,8 @@
 export * from './anthropic.ts';
 export * from './boss/config.ts';
-export { findUnsafeText } from './boss/draft.ts';
 export * from './boss/generate.ts';
 export { PROMPT_VERSION } from './boss/prompt.ts';
-export { isSafeText } from './boss/safe-text.ts';
+export { findOwnNames, isHostile, isSafeText } from './boss/safe-text.ts';
 export * from './fake.ts';
 export { createSampleAi } from './samples.ts';
 export * from './site/facts.ts';

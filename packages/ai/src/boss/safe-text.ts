@@ -98,8 +98,8 @@ export function isSafeText(text: string, allowed: string[] = []): boolean {
 }
 
 /**
- * A maker picks the name of the product, and names are allowed in the texts. So a name like "Muslims"
- * must not make "Muslims are evil" pass.
+ * The name of the product may stand in the texts, and a site called "Muslims" must not make
+ * "Muslims are evil" pass.
  */
 export const isHostile = (text: string) => HOSTILE.test(text) && hasWords(topics, text);
 
