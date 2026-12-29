@@ -120,8 +120,14 @@ Newest last. Each entry says what was chosen and why.
 51. **An embedded boss has its own address, `/embed/:slug`.** Only that page may be framed by other
     sites. The server sends the sandbox rules too, so a maker cannot drop them from the copied code. When
     Pro ends, the frame shows a link to the normal page instead of the game.
-52. **Difficulty is tuned for a player who improves.** "Wins within 3 to 6 tries" is measured with a
+52. **Stats are counters per game and UTC day.** Reading them never touches the plays, so a popular
+    game stays cheap. Only plausible results count.
+53. **Sending a result twice returns the first receipt.** A page can safely try again when an answer
+    gets lost, and a second, better result for the same session changes nothing.
+54. **A play has two ids.** `playId` proves a win and goes only to the player. `shareId` is for score
+    cards and links that anyone may see.
+55. **Difficulty is tuned for a player who improves.** "Wins within 3 to 6 tries" is measured with a
     simulated player that starts as a beginner and is average on the sixth try. A bot that is average
     from the start wins a normal boss in about 2 tries.
-53. **Green shows only the next safe place in full.** With several walls or rings on the way, a full mark
+56. **Green shows only the next safe place in full.** With several walls or rings on the way, a full mark
     for a later one led players into the first one.

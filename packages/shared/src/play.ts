@@ -70,7 +70,10 @@ export type SubmitPlay = z.infer<typeof submitPlaySchema>;
 
 /** POST /api/plays response. */
 export const playReceiptSchema = z.object({
+  /** Proves the win when a player asks for the prize. Never put it in a link or a public answer. */
   playId: z.uuid(),
+  /** For public links, such as a score card. */
+  shareId: z.uuid(),
   outcome: outcomeSchema,
   score: z.int().min(0),
   /** False when the result failed a plausibility check: no leaderboard and no prize. */
