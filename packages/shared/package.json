@@ -7,6 +7,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./demo": "./src/demo.ts",
+    "./demo-merges": "./src/demo-merges.ts",
     "./game": "./src/game.ts",
     "./testing": "./src/testing.ts"
   },
