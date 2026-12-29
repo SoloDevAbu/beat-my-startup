@@ -33,6 +33,7 @@ export function FightResult({ game, stats, receipt, clip, onAgain }: Props) {
     ? `${config.bossName} is beaten in ${seconds} seconds.`
     : `${config.bossName} had ${left}% health left.`;
   const prize = won && game.hasPrize ? game.prizeLabel : null;
+  const missed = won ? null : game.prizeLabel;
   const nothing = prize ? 'no points and no prize' : 'no points';
   const score = saved?.score.toLocaleString('en-US');
   const text = score
@@ -52,6 +53,7 @@ export function FightResult({ game, stats, receipt, clip, onAgain }: Props) {
         {receipt === null && `We could not save this fight, so it has ${nothing}.`}
         {receipt?.accepted === false && `We could not check this fight, so it has ${nothing}.`}
       </p>
+      {missed && <p>Win to get: {missed}</p>}
       {/* Shown before the win is checked, so that "Play again" does not move under a finger. */}
       {prize && (saved || receipt === undefined) && (
         <ClaimPrizeForm playId={saved?.playId} label={prize} productName={config.productName} />
@@ -68,6 +70,11 @@ export function FightResult({ game, stats, receipt, clip, onAgain }: Props) {
       <ShareButtons slug={slug} text={text} receipt={receipt ?? null} card={card} clip={clip} />
       {saved && <NameForm playId={saved.playId} onSaved={setName} />}
       {saved && <Board slug={slug} name={name} />}
+      {game.official && (
+        <a href={game.siteUrl} target="_blank" rel="noopener">
+          Visit {config.productName}
+        </a>
+      )}
       {game.showBranding && (
         // A new tab, because this can be a frame on a maker's site.
         <a href="/" target="_blank" rel="noopener">

@@ -42,6 +42,10 @@ progress, each in its own branch. Check the open pull requests before starting a
   of that page then lose the "Unofficial" label. Tested with made-up sites, not with a real one.
 - The site has its own look, a home page with a playable demo, `/privacy`, `/terms`, `robots.txt` and a
   sitemap. The legal texts are drafts with gaps for the owner to fill in. A lawyer has not read them.
+- The editor shows the boss as it is now, and a maker can fight it before anyone else sees it
+  (`apps/web/src/try-boss.tsx`). Test fights are never saved.
+- A fresh agent went through all maker and player steps without help. Only winning needed the simulated
+  player of the browser tests. A game was ready to play after 2.9 seconds on a simulated 4G phone.
 - Ten made-up demo bosses can be played, such as `/g/demo` and `/g/noise-hydra`.
 - The end screen saves the fight, shows the points and asks for a name for the leaderboard of that boss
   (`apps/api/src/scores.ts`). A shared `/g/:slug?play=<shareId>` link shows the score card of that fight.
@@ -128,6 +132,7 @@ and commit the migration. Never edit a migration that is already on `main`.
 - The code scan (CodeQL) and GitHub's own secret scanning are free only while the repo is public.
   In a private one the code scan switches to Semgrep, and the gitleaks secret scan keeps working. See
   `docs/DEPLOY.md` before you switch.
+- A winner who reloads the page before typing an email must win again to get the prize.
 - Every request for a preview picture draws it again. With 20 visitors at once, one computer drew 91 a
   second (half of them within 0.22 s) and served 257 home pages a second, without errors. That was the
   local app, not Cloudflare. If a boss goes viral, store its picture in Cloudflare's cache.

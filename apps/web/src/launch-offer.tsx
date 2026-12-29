@@ -19,8 +19,8 @@ export function LaunchOffer({ game, isChanged }: { game: MyGame; isChanged: bool
       {hasPro && <p>Your Pro is ending. Launch keeps this boss going.</p>}
       <p>
         {price('launch')} once, for this boss: no Beat My Startup branding, a prize code for
-        winners, and their emails as a list you can download.{' '}
-        <Link href="/pricing">Compare plans</Link>
+        winners, and their emails as a list you can download. Pro has all of that for every boss,
+        and puts them on your own site. <Link href="/pricing">Compare plans</Link>
       </p>
       {!game.official && (
         <p>Prizes and emails also need proof that {new URL(game.siteUrl).hostname} is yours.</p>

@@ -16,7 +16,12 @@ export const removals = new Hono<AppEnv>()
   .post('/', bodyLimit({ maxSize: 16_000 }), async (c) => {
     const body = await readJson(c, createRemovalSchema);
     if (!body) {
-      return fail(c, 400, 'invalid-request', 'Please fill in the address and a correct email.');
+      return fail(
+        c,
+        400,
+        'invalid-request',
+        'Please enter a web address, such as example.com, and a correct email.',
+      );
     }
     const db = createDb(c.env.DB);
     const { allowed } = await useLimit(

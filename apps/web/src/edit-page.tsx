@@ -23,12 +23,15 @@ import {
   saveMyGame,
   setPublished,
 } from './api.ts';
+import { CopyButton } from './copy-button.tsx';
 import { DomainSection } from './domain-section.tsx';
 import { EmbedSection } from './embed-section.tsx';
 import { LaunchOffer } from './launch-offer.tsx';
+import { setLeaveGuard } from './leave-guard.ts';
 import { PrizeSection } from './prize-section.tsx';
 import { StatsSection } from './stats-section.tsx';
 import { StatusTag } from './status-tag.tsx';
+import { TryBoss, type TryBossHandle } from './try-boss.tsx';
 import { useLoad } from './use-load.ts';
 
 export function EditPage({ slug }: { slug: string }) {
@@ -94,6 +97,7 @@ function Editor({ initial }: { initial: MyGame }) {
   /** The version that was saved somewhere else while this page was open. */
   const [other, setOther] = useState<MyGame | null>(null);
   const messageBox = useRef<HTMLParagraphElement>(null);
+  const tryBoss = useRef<TryBossHandle>(null);
   const [, navigate] = useLocation();
 
   const isChanged = config !== game.config;
@@ -101,8 +105,18 @@ function Editor({ initial }: { initial: MyGame }) {
     if (!isChanged) return;
     const warn = (event: BeforeUnloadEvent) => event.preventDefault();
     window.addEventListener('beforeunload', warn);
-    return () => window.removeEventListener('beforeunload', warn);
+    setLeaveGuard(() => window.confirm('Leave without saving your changes?'));
+    return () => {
+      window.removeEventListener('beforeunload', warn);
+      setLeaveGuard(null);
+    };
   }, [isChanged]);
+
+  /** For our own steps, after the changes were saved or are not wanted. */
+  const goTo = (path: string) => {
+    setLeaveGuard(null);
+    navigate(path);
+  };
 
   const change = (part: Partial<BossConfig>) => {
     setConfig((now) => ({ ...now, ...part }));
@@ -157,16 +171,24 @@ function Editor({ initial }: { initial: MyGame }) {
     messageBox.current?.focus();
   };
 
+  const isReady = () => {
+    const problem = findProblem(config);
+    if (problem) {
+      setMessage({ text: problem, isError: true });
+      messageBox.current?.focus();
+    }
+    return !problem;
+  };
+
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const publish = (event.nativeEvent as SubmitEvent).submitter?.getAttribute('value');
-    const problem = findProblem(config);
-    if (problem) return setMessage({ text: problem, isError: true });
+    if (!isReady()) return;
     void run(async () => {
       if (isChanged && !(await save(game.revision))) return null;
       if (publish !== 'publish') return 'Saved.';
       if (!game.saved) {
-        navigate(`/login?next=/edit/${game.slug}`);
+        goTo(`/login?next=/edit/${game.slug}`);
         return null;
       }
       await setLive(true);
@@ -174,6 +196,7 @@ function Editor({ initial }: { initial: MyGame }) {
     });
   };
 
+  const link = `${window.location.origin}/g/${game.slug}`;
   return (
     <main className="page">
       <h1>Train your boss</h1>
@@ -182,10 +205,10 @@ function Editor({ initial }: { initial: MyGame }) {
       </p>
       {game.status === 'published' && (
         <p>
-          Your link:{' '}
-          <Link href={`/g/${game.slug}`}>{`${window.location.origin}/g/${game.slug}`}</Link>
+          Your link: <Link href={`/g/${game.slug}`}>{link}</Link>
         </p>
       )}
+      <TryBoss ref={tryBoss} game={game} config={config} isReady={isReady} />
       <form onSubmit={submit}>
         <TextField
           label="Boss name"
@@ -293,10 +316,14 @@ function Editor({ initial }: { initial: MyGame }) {
               {game.saved ? 'Publish' : 'Sign in to publish'}
             </button>
           )}
+          <button type="button" className="link" onClick={() => tryBoss.current?.start()}>
+            Try it first
+          </button>
         </div>
         <p ref={messageBox} tabIndex={-1} role={message?.isError ? 'alert' : 'status'}>
           {message?.text}
         </p>
+        {game.status === 'published' && <CopyButton text={link}>Copy your link</CopyButton>}
       </form>
 
       {game.saved && <StatsSection slug={game.slug} />}
@@ -331,24 +358,14 @@ function Editor({ initial }: { initial: MyGame }) {
             if (!window.confirm(question)) return;
             void run(async () => {
               await deleteMyGame(game.slug);
-              navigate(game.saved ? '/dashboard' : '/');
+              goTo(game.saved ? '/dashboard' : '/');
               return null;
             });
           }}
         >
           Delete this boss
         </button>
-        {game.saved && (
-          <Link
-            href="/dashboard"
-            onClick={(event) => {
-              const leave = !isChanged || window.confirm('Leave without saving your changes?');
-              if (!leave) event.preventDefault();
-            }}
-          >
-            All your bosses
-          </Link>
-        )}
+        {game.saved && <Link href="/dashboard">All your bosses</Link>}
       </div>
     </main>
   );

@@ -14,14 +14,16 @@ export class PlaySaver {
   outdated = false;
   private next: { session: PlaySession; at: number } | null = null;
   private current: PlaySession | null = null;
-  private readonly game: Pick<PublicGame, 'slug' | 'revision'>;
+  private readonly game: Pick<PublicGame, 'slug' | 'revision'> | null;
 
-  constructor(game: Pick<PublicGame, 'slug' | 'revision'>) {
+  /** Null for a fight that must not be saved. */
+  constructor(game: Pick<PublicGame, 'slug' | 'revision'> | null) {
     this.game = game;
   }
 
   /** Never fails. */
   async prepare(): Promise<void> {
+    if (!this.game) return;
     try {
       const session = await createSession(this.game.slug, this.game.revision);
       this.next = { session, at: Date.now() };

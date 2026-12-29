@@ -1,9 +1,10 @@
-import { Link, Route, Switch } from 'wouter';
+import { Link, Route, Router, Switch } from 'wouter';
 import { AdminPage } from './admin-page.tsx';
 import { DashboardPage } from './dashboard-page.tsx';
 import { EditPage } from './edit-page.tsx';
 import { GamePage } from './game-page.tsx';
 import { HomePage } from './home-page.tsx';
+import { guardedNav } from './leave-guard.ts';
 import { PrivacyPage, TermsPage } from './legal-pages.tsx';
 import { ConfirmLoginPage, LoginPage } from './login-page.tsx';
 import { PricingPage } from './pricing-page.tsx';
@@ -22,7 +23,14 @@ function NotFound() {
   );
 }
 
-export function App() {
+/** Asks before a link throws away what a maker typed. */
+export const App = () => (
+  <Router aroundNav={guardedNav}>
+    <Pages />
+  </Router>
+);
+
+function Pages() {
   const reloads = usePageChange();
   return (
     <Switch>

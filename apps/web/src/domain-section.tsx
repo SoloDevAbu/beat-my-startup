@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { checkDomain, fetchDomainProof, messageOf } from './api.ts';
+import { CopyButton } from './copy-button.tsx';
 import { useLoad } from './use-load.ts';
 
 /** Shows how to prove that the website belongs to the maker, and runs the check. */
@@ -44,6 +45,7 @@ export function DomainSection({ slug }: { slug: string }) {
       </p>
       <h3>In the head of your page</h3>
       <code className="copy">{proof.data.metaTag}</code>
+      <CopyButton text={proof.data.metaTag}>Copy the tag</CopyButton>
       <h3>Or as a DNS TXT record</h3>
       <p>Name</p>
       <code className="copy">{proof.data.dnsName}</code>

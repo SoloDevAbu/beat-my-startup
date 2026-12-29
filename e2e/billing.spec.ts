@@ -124,5 +124,5 @@ test('a maker subscribes to Pro, cancels it and gets a refund', async ({ page },
   await expect(page.getByText('Pro ends on')).toBeVisible();
   await button(page, 'Change card or cancel Pro').click();
   await button(page, 'Refund').click();
-  await expect(page.getByText('You are on the Free plan.')).toBeVisible();
+  await expect(page.getByText("You don't have Pro.")).toBeVisible();
 });

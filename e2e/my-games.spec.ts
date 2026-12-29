@@ -48,6 +48,37 @@ test('a maker edits a draft, signs in, publishes it and deletes it', async ({ pa
   await expect(page.getByRole('heading', { name: 'Save your boss' })).toBeVisible();
 });
 
+test('a maker tries a boss before anyone else can see it', async ({ page }) => {
+  test.setTimeout(75_000);
+  await openDraft(page);
+  await page.getByLabel('Boss name').fill('Not Saved Yet');
+  const saved: string[] = [];
+  page.on('request', (request) => {
+    if (request.url().includes('/api/plays')) saved.push(request.url());
+  });
+  await button(page, 'Try the fight').click();
+  await expect(button(page, 'Back to training')).toBeFocused();
+  await expect(button(page, 'Fight!')).toBeEnabled({ timeout: 20_000 });
+  await expect(page.locator('.stage').getByText('Not Saved Yet')).toBeVisible();
+  await checkPage(page, 'editor-test-fight');
+  await button(page, 'Fight!').click();
+  // Nobody steers, so the boss wins.
+  await expect(page.getByRole('heading', { name: 'You lost' })).toBeVisible({ timeout: 45_000 });
+  await expect(button(page, 'Dare a friend')).toBeHidden();
+  expect(saved).toEqual([]);
+  await button(page, 'Back to training').click();
+  await expect(button(page, 'Try the fight')).toBeFocused();
+
+  // A link must not throw away what the maker typed.
+  const pricing = page.getByRole('navigation', { name: 'Main' }).getByRole('link').first();
+  page.once('dialog', (dialog) => dialog.dismiss());
+  await pricing.click();
+  await expect(page.getByLabel('Boss name')).toHaveValue('Not Saved Yet');
+  page.once('dialog', (dialog) => dialog.accept());
+  await pricing.click();
+  await expect(page).toHaveURL('/pricing');
+});
+
 test('the editor never loses what a maker typed', async ({ page, context }) => {
   const slug = await openDraft(page);
 
