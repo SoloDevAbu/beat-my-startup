@@ -67,12 +67,12 @@ it('starts real services only with every setting, and names the ones that are mi
     ...api.env,
     SERVICES: 'real',
     APP_ORIGIN: 'https://bms.example',
-    BETTER_AUTH_SECRET: 'x',
+    BETTER_AUTH_SECRET: 'x'.repeat(32),
     ANTHROPIC_API_KEY: 'x',
     RESEND_API_KEY: 'x',
     EMAIL_FROM: 'boss@bms.example',
     DODO_PAYMENTS_API_KEY: 'x',
-    DODO_PAYMENTS_WEBHOOK_SECRET: 'x',
+    DODO_PAYMENTS_WEBHOOK_SECRET: `whsec_${btoa('not-a-real-secret-only-for-tests')}`,
     DODO_PAYMENTS_MODE: 'test',
     DODO_LAUNCH_PRODUCT_ID: 'x',
     DODO_PRO_PRODUCT_ID: 'x',
@@ -83,5 +83,14 @@ it('starts real services only with every setting, and names the ones that are mi
   expect(() => createServices({ ...settings, RESEND_API_KEY: '', EMAIL_FROM: '' })).toThrow(
     'Missing settings: RESEND_API_KEY, EMAIL_FROM',
   );
-  expect(() => createServices({ ...settings, DODO_PAYMENTS_MODE: 'Live' })).toThrow('must be');
+  for (const wrong of [
+    { DODO_PAYMENTS_MODE: 'Live' },
+    { DODO_PAYMENTS_WEBHOOK_SECRET: 'whsec_!' },
+    { APP_ORIGIN: 'https://bms.example/' },
+    { APP_ORIGIN: 'http://bms.example' },
+    { BETTER_AUTH_SECRET: 'short' },
+  ]) {
+    const [name = ''] = Object.keys(wrong);
+    expect(() => createServices({ ...settings, ...wrong })).toThrow(name);
+  }
 });

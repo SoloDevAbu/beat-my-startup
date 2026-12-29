@@ -67,6 +67,16 @@ export function createServices(env: Env): Services {
   if (mode !== 'test' && mode !== 'live') {
     throw new Error('DODO_PAYMENTS_MODE must be "test" or "live"');
   }
+  // These mistakes would otherwise show up only after someone paid.
+  if (!/^whsec_[A-Za-z0-9+/]{32,}=*$/.test(setting('DODO_PAYMENTS_WEBHOOK_SECRET'))) {
+    throw new Error('DODO_PAYMENTS_WEBHOOK_SECRET must start with whsec_ and be complete');
+  }
+  if (!/^https:\/\/[^/?#]+$/.test(setting('APP_ORIGIN'))) {
+    throw new Error('APP_ORIGIN must look like https://example.com, with no slash at the end');
+  }
+  if (setting('BETTER_AUTH_SECRET').length < 32) {
+    throw new Error('BETTER_AUTH_SECRET needs at least 32 random characters');
+  }
   return {
     ai: createAnthropicProvider({ apiKey: setting('ANTHROPIC_API_KEY') }),
     email: new ResendEmailProvider({
