@@ -47,22 +47,151 @@ it('keeps effects short, and the one that repeats most the softest', () => {
   }
 });
 
-describe('Sound without a working browser', () => {
-  beforeEach(() => vi.useFakeTimers());
-  afterEach(() => vi.useRealTimers());
+/** Counts what the fight asks a browser to play. */
+class FakeContext extends EventTarget {
+  static last: FakeContext;
+  state = 'running';
+  currentTime = 0;
+  sampleRate = 8;
+  destination = {};
+  tones = 0;
+  constructor() {
+    super();
+    FakeContext.last = this;
+  }
+  private node() {
+    const param = { value: 0 };
+    const calls = ['setTargetAtTime', 'setValueAtTime', 'linearRampToValueAtTime'];
+    for (const name of [...calls, 'exponentialRampToValueAtTime']) {
+      Object.assign(param, { [name]: () => {} });
+    }
+    const node = {
+      gain: param,
+      frequency: param,
+      threshold: param,
+      ratio: param,
+      attack: param,
+      release: param,
+      connect: (next: unknown) => next,
+      disconnect: () => {},
+      setPeriodicWave: () => {},
+      start: () => {
+        this.tones++;
+      },
+      stop: () => {},
+    };
+    return node;
+  }
+  createGain = () => this.node();
+  createDynamicsCompressor = () => this.node();
+  createBiquadFilter = () => this.node();
+  createOscillator = () => this.node();
+  createBufferSource = () => this.node();
+  createPeriodicWave = () => ({});
+  createBuffer = () => ({ getChannelData: () => new Float32Array(8) });
+  createMediaStreamDestination = () => ({
+    stream: { getAudioTracks: () => [{ clone: () => ({ copy: true }) }] },
+  });
+  suspend = async () => {
+    this.state = 'suspended';
+  };
+  resume = async () => {
+    this.state = 'running';
+  };
+  close = async () => {
+    this.state = 'closed';
+  };
+}
 
-  it('stays silent instead of breaking the fight', () => {
-    // Node has no AudioContext, like a browser that blocks sound.
+describe('Sound', () => {
+  beforeEach(() => vi.stubGlobal('AudioContext', FakeContext));
+  afterEach(() => vi.unstubAllGlobals());
+
+  const started = () => {
     const sound = new Sound(composeSong(sampleBoss), false);
     sound.start();
-    sound.setStage(3);
-    sound.play('blast');
-    sound.pause();
-    sound.resume();
-    sound.setMuted(true);
-    expect(sound.track()).toBeNull();
+    return { sound, context: FakeContext.last };
+  };
+  /** Tones that are planned during one second of fight. */
+  const second = (sound: Sound, context: FakeContext) => {
+    const before = context.tones;
+    for (let i = 0; i < 60; i++) {
+      context.currentTime += 1 / 60;
+      sound.update();
+    }
+    return context.tones - before;
+  };
+
+  it('plays one song at a time, also after a quick restart', () => {
+    const { sound, context } = started();
+    const once = second(sound, context);
+    expect(once).toBeGreaterThan(8);
+    sound.start();
+    sound.start();
+    expect(second(sound, context)).toBe(once);
     sound.stopMusic();
-    sound.destroy();
-    expect(vi.getTimerCount()).toBe(0);
+    expect(second(sound, context)).toBe(0);
   });
+
+  it('gets fuller in later stages', () => {
+    const { sound, context } = started();
+    const calm = second(sound, context);
+    sound.start();
+    sound.setStage(3);
+    expect(second(sound, context)).toBeGreaterThan(calm);
+  });
+
+  it('does not rush through notes that were missed', () => {
+    const { sound, context } = started();
+    const normal = second(sound, context);
+    context.currentTime += 60;
+    expect(second(sound, context)).toBeLessThan(normal * 1.5);
+  });
+
+  it('skips effects while sound is off, and repeats of one moment', () => {
+    const { sound, context } = started();
+    sound.play('dash');
+    const one = context.tones;
+    sound.play('dash');
+    expect(context.tones).toBe(one);
+    sound.pause();
+    context.currentTime += 1;
+    sound.play('dash');
+    expect(context.tones).toBe(one);
+    sound.resume();
+    sound.play('dash');
+    expect(context.tones).toBe(one * 2);
+  });
+
+  it('goes on after a phone call, but not after a pause by the page', () => {
+    const { sound, context } = started();
+    context.state = 'interrupted';
+    context.dispatchEvent(new Event('statechange'));
+    expect(context.state).toBe('running');
+    sound.pause();
+    context.dispatchEvent(new Event('statechange'));
+    expect(context.state).toBe('suspended');
+  });
+
+  it('gives each clip its own track, and closes with the game', () => {
+    const { sound, context } = started();
+    expect(sound.track()).not.toBe(sound.track());
+    sound.destroy();
+    expect(context.state).toBe('closed');
+    expect(second(sound, context)).toBe(0);
+    expect(sound.track()).toBeNull();
+  });
+});
+
+it('keeps the fight going in a browser without sound', () => {
+  // Node has no AudioContext.
+  const sound = new Sound(composeSong(sampleBoss), false);
+  sound.start();
+  sound.update();
+  sound.play('blast');
+  sound.pause();
+  sound.resume();
+  sound.setMuted(true);
+  expect(sound.track()).toBeNull();
+  sound.destroy();
 });

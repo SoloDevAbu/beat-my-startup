@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
-/** Remembers a choice in this browser. An embedded game has no storage, so it starts fresh. */
+/** Remembers a choice in this browser. Some browsers block this inside an embed. */
 function useSaved(key: string, initial: () => boolean) {
   const [value, setValue] = useState(() => {
     try {
@@ -32,18 +32,13 @@ export function useFightSettings() {
 
 const SPEAKER = 'M1 5h3l4-3v12l-4-3H1z';
 
-/** Stays on the screen during the fight. The M key does the same. */
-export function SoundButton(props: { muted: boolean; onChange: (muted: boolean) => void }) {
-  const { muted, onChange } = props;
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.code !== 'KeyM' || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
-      if (e.target instanceof HTMLElement && e.target.closest('input, textarea, select')) return;
-      onChange(!muted);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [muted, onChange]);
+/** Stays on the screen during the fight. */
+export function SoundButton(props: {
+  muted: boolean;
+  fighting: boolean;
+  onChange: (muted: boolean) => void;
+}) {
+  const { muted, fighting, onChange } = props;
   return (
     <button
       className="stage-sound"
@@ -53,7 +48,7 @@ export function SoundButton(props: { muted: boolean; onChange: (muted: boolean) 
       onClick={(e) => {
         onChange(!muted);
         // A button that keeps the focus would take the space key from the fight.
-        e.currentTarget.blur();
+        if (fighting) e.currentTarget.blur();
       }}
     >
       <svg viewBox="0 0 16 16" aria-hidden="true" shapeRendering="crispEdges">

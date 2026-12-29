@@ -24,9 +24,6 @@ test('a visitor plays a whole fight and can start the next one at once', async (
   const mute = page.getByRole('button', { name: 'Mute' });
   await mute.click();
   await expect(mute).toHaveAttribute('aria-pressed', 'true');
-  await page.keyboard.press('m');
-  await expect(mute).toHaveAttribute('aria-pressed', 'false');
-  await page.keyboard.press('m');
   expect(await page.evaluate(() => localStorage.getItem('muted'))).toBe('yes');
 
   // Nobody dodges here, so the boss wins.

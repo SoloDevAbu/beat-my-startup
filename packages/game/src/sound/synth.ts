@@ -12,9 +12,10 @@ export class Synth {
   private readonly noise: AudioBuffer;
   private music: GainNode;
 
-  constructor(context: BaseAudioContext) {
+  constructor(context: BaseAudioContext, volume: number) {
     this.context = context;
     this.out = context.createGain();
+    this.out.gain.value = volume;
     this.out.connect(context.destination);
     // Keeps loud moments from crackling.
     this.limiter = context.createDynamicsCompressor();

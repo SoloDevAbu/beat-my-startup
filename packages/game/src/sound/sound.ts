@@ -4,7 +4,6 @@ import { Synth } from './synth.ts';
 
 /** Notes are planned this many seconds ahead, so that a slow frame never makes the music stumble. */
 const AHEAD = 0.18;
-const PLAN_EVERY_MS = 50;
 /** The same effect twice within this time is one effect. */
 const TOO_SOON = 0.04;
 const VOLUME = 1.2;
@@ -18,7 +17,9 @@ export class Sound {
   private recorder: MediaStreamAudioDestinationNode | null = null;
   /** True when the browser cannot play sound, and after `destroy`. */
   private off = false;
-  private timer: ReturnType<typeof setInterval> | undefined;
+  private musicOn = false;
+  /** True while the page has paused the game. */
+  private paused = false;
   private stage: 1 | 2 | 3 = 1;
   private step = 0;
   private nextStepAt = 0;
@@ -38,8 +39,7 @@ export class Sound {
     this.stage = 1;
     this.step = 0;
     this.nextStepAt = context.currentTime + 0.05;
-    this.timer = setInterval(() => this.plan(), PLAN_EVERY_MS);
-    this.plan();
+    this.musicOn = true;
   }
 
   setStage(stage: 1 | 2 | 3): void {
@@ -47,9 +47,8 @@ export class Sound {
   }
 
   stopMusic(): void {
-    if (this.timer === undefined) return;
-    clearInterval(this.timer);
-    this.timer = undefined;
+    if (!this.musicOn) return;
+    this.musicOn = false;
     this.synth?.dropMusic();
   }
 
@@ -66,13 +65,17 @@ export class Sound {
   setMuted(muted: boolean): void {
     this.muted = muted;
     this.synth?.setVolume(muted ? 0 : VOLUME);
+    // A tap on the button may wake up sound that the phone has stopped, for example for a call.
+    if (!muted && !this.paused) this.resume();
   }
 
   pause(): void {
+    this.paused = true;
     this.context?.suspend().catch(() => {});
   }
 
   resume(): void {
+    this.paused = false;
     this.context?.resume().catch(() => {});
   }
 
@@ -99,9 +102,14 @@ export class Sound {
   private open(): AudioContext | null {
     if (this.context || this.off) return this.context;
     try {
-      this.context = new AudioContext();
-      this.synth = new Synth(this.context);
-      this.setMuted(this.muted);
+      const context = new AudioContext();
+      this.synth = new Synth(context, this.muted ? 0 : VOLUME);
+      // Phones stop sound for calls and alarms. Go on when that is over.
+      context.addEventListener('statechange', () => {
+        const stopped = context.state !== 'running' && context.state !== 'closed';
+        if (stopped && this.musicOn && !this.paused) this.resume();
+      });
+      this.context = context;
     } catch {
       this.off = true;
       this.context = null;
@@ -109,9 +117,13 @@ export class Sound {
     return this.context;
   }
 
-  private plan(): void {
+  /**
+   * Plans the next notes. The fight calls this for every frame, so the music stops with the fight
+   * when a browser stops drawing it, for example in a frame that is scrolled out of view.
+   */
+  update(): void {
     const { context, synth } = this;
-    if (!context || !synth) return;
+    if (!context || !synth || !this.musicOn) return;
     // After a long gap, go on from here instead of rushing through what was missed.
     if (this.nextStepAt < context.currentTime - 0.1) this.nextStepAt = context.currentTime + 0.02;
     while (this.nextStepAt < context.currentTime + AHEAD) {

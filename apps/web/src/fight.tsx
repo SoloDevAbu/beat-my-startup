@@ -92,7 +92,6 @@ export function Fight({ config, children }: { config: BossConfig; children: Reac
               >
                 {phase.at === 'loading' ? 'Waking the boss…' : 'Fight!'}
               </button>
-              <CalmSwitch calm={calm} onChange={settings.setCalm} />
             </>
           )}
           {phase.at === 'paused' && (
@@ -101,7 +100,6 @@ export function Fight({ config, children }: { config: BossConfig; children: Reac
               <button className="button" type="button" onClick={resume}>
                 Back to the fight
               </button>
-              <CalmSwitch calm={calm} onChange={settings.setCalm} />
             </>
           )}
           {phase.at === 'ended' && <Result config={config} stats={phase.stats} onAgain={start} />}
@@ -114,9 +112,10 @@ export function Fight({ config, children }: { config: BossConfig; children: Reac
               </button>
             </>
           )}
+          {phase.at !== 'failed' && <CalmSwitch calm={calm} onChange={settings.setCalm} />}
         </div>
       )}
-      <SoundButton muted={muted} onChange={settings.setMuted} />
+      <SoundButton muted={muted} fighting={phase.at === 'fighting'} onChange={settings.setMuted} />
     </main>
   );
 }

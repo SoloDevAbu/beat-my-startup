@@ -19,7 +19,7 @@ type Pen = Phaser.GameObjects.Graphics;
 
 export interface SceneOptions {
   config: BossConfig;
-  sound: Pick<Sound, 'play' | 'setStage' | 'stopMusic'>;
+  sound: Pick<Sound, 'play' | 'setStage' | 'stopMusic' | 'update'>;
   onEvent: (event: GameEvent) => void;
   reducedMotion: boolean;
   /** Replaces the person's input. Used by recordings and tests. */
@@ -221,6 +221,7 @@ export class FightScene extends Phaser.Scene {
     } catch (error) {
       this.running = false;
       this.controls?.setEnabled(false);
+      this.options.sound.stopMusic();
       this.options.onEvent({
         type: 'failed',
         message: error instanceof Error ? error.message : 'Unknown error',
@@ -229,6 +230,7 @@ export class FightScene extends Phaser.Scene {
   }
 
   private play(delta: number): void {
+    if (this.running && !this.paused) this.options.sound.update();
     if (this.running && !this.paused && !this.options.manualClock) {
       // After a long gap, continue from here instead of rushing to catch up.
       this.clock += Math.min(delta / 1_000, 0.1);
