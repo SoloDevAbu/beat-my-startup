@@ -141,6 +141,7 @@ describe('replays', () => {
     expect(replayMerge(11, 'normal', [...moves, [100_000, 180]])).toBeNull();
     expect(replayMerge(11, 'normal', [[Number.NaN, 180]])).toBeNull();
     expect(replayMerge(11, 'normal', [[2.5, 180]])).toBeNull();
+    expect(replayMerge(11, 'normal', [first], 60_000)).toBeNull();
   });
 
   it('come to another result with another start', () => {

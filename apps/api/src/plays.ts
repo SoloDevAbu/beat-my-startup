@@ -1,4 +1,4 @@
-import { isInTime, isPlausible, LIMITS, scoreOf } from '@bms/core';
+import { isInTime, isPlausible, LIMITS, longestPossible, scoreOf } from '@bms/core';
 import { createDb, type Db, gameDays, games, plays } from '@bms/db';
 import { MERGE_RULES_VERSION, replayMerge } from '@bms/game/merge-rules';
 import {
@@ -112,9 +112,10 @@ playRoutes.post('/plays', playBody, async (c) => {
     return fail(c, 409, 'conflict', 'This game was just updated. Reload the page to play on.');
   }
   // Playing a game again takes time, and only one answer per session can count.
-  const session = `replay:${claims.sessionId}`;
-  if ('rules' in body && !(await useLimit(db, session, LIMITS.replaysPerSession)).allowed) {
-    return tooMany(c);
+  if ('rules' in body) {
+    const session = useLimit(db, `replay:${claims.sessionId}`, LIMITS.replaysPerSession);
+    const network = useLimit(db, `replays:${visitorNetwork(c)}`, LIMITS.replaysPerVisitor);
+    if (!(await session).allowed || !(await network).allowed) return tooMany(c);
   }
   const result = checkResult(body, claims, now - claims.issuedAt);
   if (!result) return fail(c, 400, 'invalid-request', 'This result could not be read.');
@@ -157,7 +158,9 @@ function checkResult(body: SubmitPlay, claims: PlaySessionClaims, passedMs: numb
   // Not worth the time to play it again.
   const lastStep = body.moves.at(-1)?.[0] ?? 0;
   const isEarly = !isInTime((lastStep / 60) * 1_000, passedMs);
-  const stats = isEarly ? null : replayMerge(claims.seed, claims.merge, body.moves);
+  const stats = isEarly
+    ? null
+    : replayMerge(claims.seed, claims.merge, body.moves, longestPossible(passedMs));
   // Saved all the same, so that the session is used up.
   if (!stats) return { outcome: 'lose', durationMs: 0, score: 0, accepted: false };
   const { outcome, durationMs, score } = stats;

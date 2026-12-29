@@ -1,6 +1,6 @@
 import type { GameConfig } from '@bms/shared';
 import { DEMO_BOSSES } from '@bms/shared/demo';
-import { demoMerge, demoMergeSlug } from '@bms/shared/demo-merges';
+import { demoMerge, demoMergeId, demoMergeSlug } from '@bms/shared/demo-merges';
 import { loadAllMergeSets } from '@bms/shared/merge-sets';
 
 export interface DemoGame {
@@ -11,10 +11,11 @@ export interface DemoGame {
 
 /** The bosses of made-up products, and a merge game for every kind of startup. */
 export async function allDemoGames(): Promise<DemoGame[]> {
-  const merges = (await loadAllMergeSets()).map((set) => {
-    const slug = demoMergeSlug(set.id);
-    return { id: slug, slug, config: demoMerge(set) };
-  });
+  const merges = (await loadAllMergeSets()).map((set) => ({
+    id: demoMergeId(set.id),
+    slug: demoMergeSlug(set.id),
+    config: demoMerge(set),
+  }));
   return [...DEMO_BOSSES, ...merges];
 }
 

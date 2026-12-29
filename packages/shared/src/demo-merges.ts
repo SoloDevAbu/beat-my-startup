@@ -163,11 +163,20 @@ export const DEMO_MERGES = {
 
 const PALETTES = Object.values(DEMO_MERGES).map(({ config }) => config.palette);
 
-/** Also its id in the database. Games of makers have a random one, so the two never meet. */
 export const demoMergeSlug = (id: MergeSetId) => `demo-merge-${id}`;
 
-export const isDemoMerge = (gameId: string) =>
-  MERGE_SET_IDS.some((id) => demoMergeSlug(id) === gameId);
+/** The ids of demo puzzles start with this. A maker's game has a random one, so the two never meet. */
+export const DEMO_MERGE_ID = '00000000-0000-4000-8001-';
+
+/** Always the same for a set, also when others are added, so that a deployed game stays itself. */
+export function demoMergeId(id: MergeSetId): string {
+  let hash = 7;
+  // Stays below 2^48, which is the 12 digits at the end of an id.
+  for (const letter of id) hash = (hash * 257 + letter.charCodeAt(0)) % 0xffff_ffff_ffc5;
+  return DEMO_MERGE_ID + hash.toString(16).padStart(12, '0');
+}
+
+export const isDemoMerge = (gameId: string) => gameId.startsWith(DEMO_MERGE_ID);
 
 /** The game that anyone can play for a kind of startup, with the words of its set. */
 export function demoMerge(set: MergeSet): MergeConfig {

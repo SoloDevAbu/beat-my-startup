@@ -24,9 +24,10 @@ export function PrivacyPage() {
 
       <h2>When you play</h2>
       <p>
-        You need no account. We save the result of a game: win or loss, score, time and when it
-        happened. We keep it for as long as the game exists. If you enter a name for the
-        leaderboard, everyone can see it, so do not use one that you want to keep private.
+        You need no account. Each time you play, we save the result: win or loss, score, time and
+        when it happened. We keep it until the game you played is deleted from our site. If you
+        enter a name for the leaderboard, everyone can see it, so do not use one that you want to
+        keep private.
       </p>
       <p>
         To stop abuse we count requests per network address, and some per email address. We save

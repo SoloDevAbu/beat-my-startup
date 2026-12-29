@@ -1,7 +1,8 @@
 import { LIMITS } from '@bms/core';
 import { createDb, type Db, gameDays, games, plays } from '@bms/db';
 import { gameWords, type Weekly, weeklySchema } from '@bms/shared';
-import { and, asc, desc, eq, gte, isNotNull, sql } from 'drizzle-orm';
+import { DEMO_MERGE_ID } from '@bms/shared/demo-merges';
+import { and, asc, desc, eq, gte, isNotNull, notLike, sql } from 'drizzle-orm';
 import { type Context, Hono } from 'hono';
 import { html } from 'hono/html';
 import type { AppEnv } from './context.ts';
@@ -32,7 +33,14 @@ async function findWeekly(db: Db, list: List): Promise<Weekly['bosses']> {
     })
     .from(games)
     .leftJoin(gameDays, and(eq(gameDays.gameId, games.id), gte(gameDays.day, firstDay)))
-    .where(and(eq(games.status, 'published'), eq(games.official, true)))
+    // There is a demo puzzle for every category, and they would leave no room for makers.
+    .where(
+      and(
+        eq(games.status, 'published'),
+        eq(games.official, true),
+        notLike(games.id, `${DEMO_MERGE_ID}%`),
+      ),
+    )
     .groupBy(games.id)
     .having(list === 'hardest' ? gte(fights, LIMITS.rankedBossPlays) : undefined)
     .orderBy(

@@ -25,9 +25,13 @@ const POSSIBLE = {
   minMsBetweenDashes: 900,
 } as const;
 
+/** The longest that a game can have lasted when it started this long ago. */
+export const longestPossible = (msSinceSessionStart: number): number =>
+  msSinceSessionStart + POSSIBLE.slackMs;
+
 /** False when the game would have ended after now, so that it was not really played. */
 export const isInTime = (durationMs: number, msSinceSessionStart: number): boolean =>
-  durationMs <= msSinceSessionStart + POSSIBLE.slackMs;
+  durationMs <= longestPossible(msSinceSessionStart);
 
 /**
  * False for a result that the game cannot produce. This makes cheating harder, not impossible: a

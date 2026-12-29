@@ -19,7 +19,9 @@ export const LIMITS = {
   /** Fights that one visitor can start. People behind one office address share this. */
   playsPerVisitor: { max: 60, windowSeconds: 60 },
   /** A result is sent again when the first answer got lost. */
-  replaysPerSession: { max: 5, windowSeconds: 3_600 },
+  replaysPerSession: { max: 3, windowSeconds: 3_600 },
+  /** Puzzles that the server plays again for one network. A hostile one can take a quarter second. */
+  replaysPerVisitor: { max: 30, windowSeconds: 60 },
   /** Names entered for the leaderboard. */
   namesPerVisitor: { max: 30, windowSeconds: 3_600 },
   leaderboardSize: 10,

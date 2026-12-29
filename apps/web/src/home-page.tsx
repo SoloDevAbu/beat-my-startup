@@ -9,7 +9,7 @@ import { SelectField } from './fields.tsx';
 import { GamePage } from './game-page.tsx';
 import { Portrait } from './portrait.tsx';
 import { price } from './price.ts';
-import { Token, useMergeSet } from './tokens.tsx';
+import { Token, useLoadedSet } from './tokens.tsx';
 
 const star = DEMO_BOSSES[0] as DemoBoss;
 
@@ -195,7 +195,9 @@ function Roster() {
 /** Every kind of startup has its own seven things, and a puzzle to try them. */
 function Puzzles() {
   const [id, setId] = useState<MergeSetId>('music');
-  const set = useMergeSet(id);
+  const [isChosen, setIsChosen] = useState(false);
+  const state = useLoadedSet(id);
+  const set = state && 'data' in state ? state.data : null;
   const config = set && demoMerge(set);
   return (
     <section className="band puzzles">
@@ -209,9 +211,18 @@ function Puzzles() {
         value={id}
         options={MERGE_SET_IDS}
         labels={MERGE_SET_LABELS}
-        onChange={setId}
+        onChange={(next) => {
+          setId(next);
+          setIsChosen(true);
+        }}
       />
-      <ol aria-live="polite">
+      <p className="hidden" role="status">
+        {isChosen && set && `Showing the puzzle for ${MERGE_SET_LABELS[set.id]}.`}
+      </p>
+      {/* Safari forgets that it is a list when it has no numbers. */}
+      {/* biome-ignore lint/a11y/noRedundantRoles: see above */}
+      <ol role="list">
+        {state && 'error' in state && <li>The pictures did not load. You can still play.</li>}
         {set &&
           config?.names.map((name, i) => (
             <li key={name}>
