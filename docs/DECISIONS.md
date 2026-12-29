@@ -131,3 +131,12 @@ Newest last. Each entry says what was chosen and why.
     from the start wins a normal boss in about 2 tries.
 56. **Green shows only the next safe place in full.** With several walls or rings on the way, a full mark
     for a later one led players into the first one.
+57. **All art is drawn by our own code** (`packages/game/src/art`), not loaded from picture files. Any
+    brand colors work, the download stays small and nothing has a third-party license. Bosses are 72 by
+    72 pixels, and one art pixel is 2 by 2 world units everywhere.
+58. **Warnings are drawn into a layer of 180 by 320 pixels** that is scaled up with hard edges. They get the
+    pixel look, and it costs less than drawing them at full size.
+59. **The pixel font writes only letters that it has.** A boss with a Japanese name, for example, uses
+    the system font instead of showing gaps.
+60. **Marked shots follow the laser sweep.** Before, an average simulated player was almost never hit,
+    because one side of the screen was always safe.
