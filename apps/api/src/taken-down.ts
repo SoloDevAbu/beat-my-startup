@@ -11,6 +11,9 @@ export const PAGE_IS_BLOCKED =
 export async function isPageBlocked(db: Db, game: { siteKey: string; official: boolean }) {
   if (game.official) return false;
   const key = game.siteKey.toLowerCase();
-  const samePage = sql`instr(${`${key}?`}, lower(${games.siteKey}) || '?') = 1`;
+  // A home page stays the same page with any query. Deeper pages, such as /watch?v=1, may not.
+  const hidden = sql`CASE WHEN instr(${games.siteKey}, '/') = 0 AND instr(${games.siteKey}, '?') > 0
+    THEN substr(${games.siteKey}, 1, instr(${games.siteKey}, '?') - 1) ELSE ${games.siteKey} END`;
+  const samePage = sql`instr(${`${key}?`}, lower(${hidden}) || '?') = 1`;
   return (await db.$count(games, and(eq(games.status, 'hidden'), samePage))) > 0;
 }

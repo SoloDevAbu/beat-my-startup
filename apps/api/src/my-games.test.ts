@@ -119,7 +119,6 @@ it.each([
   expect((await row('adas-boss'))?.revision).toBe(1);
 });
 
-<<<<<<< HEAD
 it.each([
   ['an insult', 'You idiot', { bossName: 'You idiot' }],
   ['a link', 'See www.evil.com', { enrageLine: 'See www.evil.com' }],
@@ -138,8 +137,6 @@ it.each([
   expect((await row('adas-boss'))?.revision).toBe(1);
 });
 
-=======
->>>>>>> origin/main
 it('refuses new insults and links, but not text that was already there', async () => {
   const maker = api.browser();
   await api.makeDraft(maker, 'polite', 'https://app.example.com/');
@@ -151,13 +148,10 @@ it('refuses new insults and links, but not text that was already there', async (
   expect(await refused.json()).toMatchObject({
     error: { message: expect.stringContaining('Go to spam-site.com for more') },
   });
-<<<<<<< HEAD
   const named = { ...sampleBoss, productName: 'Muslims' };
   await api.db.update(games).set({ config: named }).where(eq(games.slug, 'polite'));
   expect((await save({ ...named, introLine: 'Muslims are evil' })).status).toBe(400);
   await api.db.update(games).set({ config: old }).where(eq(games.slug, 'polite'));
-=======
->>>>>>> origin/main
   // The new name of the product does not become an allowed text by itself.
   expect((await save({ ...old, productName: 'spam-site.com' })).status).toBe(400);
   expect((await save({ ...old, defeatLine: 'You beat example.com!' })).status).toBe(200);

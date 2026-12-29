@@ -1,7 +1,8 @@
-import { games, plays } from '@bms/db';
+import { createDb, games, plays } from '@bms/db';
 import { leaderboardSchema } from '@bms/shared';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, expect, it } from 'vitest';
+import { findLeaderboard } from './scores.ts';
 import { createTestApi } from './testing.ts';
 
 let api: Awaited<ReturnType<typeof createTestApi>>;
@@ -74,6 +75,27 @@ it.each([
   }
   await addPlay({ playerName: 'Grace', score: 10 });
   expect((await board()).map(({ name }) => name)).toEqual([name, 'Grace']);
+});
+
+it('reads only named fights, so that a flood of other fights cannot slow it down', async () => {
+  const queries: { text: string; values: unknown[] }[] = [];
+  const DB = {
+    prepare(text: string) {
+      const statement = api.env.DB.prepare(text);
+      const bind = (...values: unknown[]) => {
+        queries.push({ text, values });
+        return statement.bind(...values);
+      };
+      return { bind };
+    },
+  } as unknown as D1Database;
+  await findLeaderboard(createDb(DB), 'boss');
+  const [query] = queries;
+  const plan = await api.env.DB.prepare(`EXPLAIN QUERY PLAN ${query?.text}`)
+    .bind(...(query?.values ?? []))
+    .all();
+  expect(JSON.stringify(plan.results)).toContain('USING INDEX plays_leaderboard');
+  expect(JSON.stringify(plan.results)).not.toContain('TEMP B-TREE');
 });
 
 it('refuses names that insult, advertise or are too long', async () => {

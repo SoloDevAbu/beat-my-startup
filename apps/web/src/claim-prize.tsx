@@ -4,8 +4,8 @@ import { focusNew } from './focus.ts';
 import { useAction } from './use-action.ts';
 
 interface ClaimPrizeProps {
-  /** From the receipt of an accepted win. */
-  playId: string;
+  /** From the receipt of an accepted win. Undefined until the server has checked the fight. */
+  playId: string | undefined;
   /** What they win, such as "30% off". */
   label: string;
   productName: string;
@@ -32,6 +32,7 @@ export function ClaimPrizeForm({ playId, label, productName }: ClaimPrizeProps) 
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (!playId) return;
     const email = String(new FormData(event.currentTarget).get('email')).trim();
     void run(async () => {
       await claimPrize({ playId, email });
@@ -41,7 +42,7 @@ export function ClaimPrizeForm({ playId, label, productName }: ClaimPrizeProps) 
 
   return (
     <section>
-      <h2>You won: {label}</h2>
+      <h2>Your prize: {label}</h2>
       <form onSubmit={submit}>
         <div className="field">
           <label htmlFor={`${id}-email`}>Where should we send it?</label>
@@ -54,8 +55,8 @@ export function ClaimPrizeForm({ playId, label, productName }: ClaimPrizeProps) 
             required
           />
         </div>
-        <button type="submit" className="button" aria-disabled={busy}>
-          Send my prize
+        <button type="submit" className="button" aria-disabled={busy || !playId}>
+          {playId ? 'Send my prize' : 'Checking your win…'}
         </button>
         {error && <p role="alert">{error}</p>}
       </form>

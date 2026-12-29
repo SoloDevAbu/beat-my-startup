@@ -1,15 +1,7 @@
-import {
-  bareHost,
-  findOwnNames,
-  isSafeText,
-  ownershipProof,
-  provesOwnership,
-  SITE_LIMITS,
-} from '@bms/ai';
+import { bareHost, ownershipProof, provesOwnership, SITE_LIMITS } from '@bms/ai';
 import { type Entitlements, gameFeatures, LIMITS, maxPublished, plansOfGame } from '@bms/core';
 import { createDb, gameDays, games } from '@bms/db';
 import {
-  type BossConfig,
   domainProofSchema,
   gameStatsSchema,
   type MyGame,
@@ -31,10 +23,7 @@ import { getMaker, ownsGame } from './maker.ts';
 import { myPrize } from './my-prize.ts';
 import { useLimit } from './rate-limit.ts';
 import { isPageBlocked, PAGE_IS_BLOCKED } from './taken-down.ts';
-<<<<<<< HEAD
 import { findUnsafeText, refuseText, textsOf } from './text-rules.ts';
-=======
->>>>>>> origin/main
 
 type Game = typeof games.$inferSelect;
 
@@ -44,26 +33,6 @@ const total = {
   wins: sql<number>`coalesce(sum(${gameDays.wins}), 0)`,
   shares: sql<number>`coalesce(sum(${gameDays.shares}), 0)`,
 };
-
-/** The first new text that fails the filter. Text that was already there is not checked again. */
-function findUnsafeText(game: Game, next: BossConfig): string | undefined {
-  const before = new Set(textsOf(game.config));
-  const { productName } = game.config;
-  const { allowed } = findOwnNames({ productName, key: game.siteKey });
-  return textsOf(next).find((text) => !before.has(text) && !isSafeText(text, allowed));
-}
-
-const textsOf = (config: BossConfig) => [
-  config.productName,
-  config.bossName,
-  config.bossTitle,
-  config.introLine,
-  config.enrageLine,
-  config.defeatLine,
-  config.victoryLine,
-  ...config.taunts,
-  ...config.attacks.map((attack) => attack.label),
-];
 
 const notFound = (c: Context) => fail(c, 404, 'not-found', 'This game does not exist.');
 const toMyGame = (game: Game, paid: Entitlements): MyGame =>
@@ -119,16 +88,8 @@ myGames.get('/:slug', async (c) => c.json(toMyGame(c.get('game'), await paidBy(c
 myGames.put('/:slug', async (c) => {
   const body = await readJson(c, updateGameSchema);
   if (!body) return fail(c, 400, 'invalid-request', 'Some of the boss is missing or too long.');
-<<<<<<< HEAD
   const unsafe = findUnsafeText(c.get('game'), textsOf(body.config));
   if (unsafe !== undefined) return refuseText(c, unsafe);
-=======
-  const bad = findUnsafeText(c.get('game'), body.config);
-  if (bad) {
-    const message = `Please change “${bad}”. Bosses can't use insults, adult or political words, or links.`;
-    return fail(c, 400, 'invalid-request', message);
-  }
->>>>>>> origin/main
   const [saved] = await createDb(c.env.DB)
     .update(games)
     .set({ config: body.config, revision: body.revision + 1, updatedAt: new Date() })

@@ -5,30 +5,22 @@ import { signInByEmail } from './maker.ts';
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 
-/** Sends a believable win to the server. The fight itself has its own tests. */
-async function win(page: Page, slug: string): Promise<string> {
-  const { revision } = await (await page.request.get(`/api/games/${slug}`)).json();
-  const session = await page.request.post(`/api/games/${slug}/sessions`, { data: { revision } });
-  const { token } = await session.json();
-  // The server compares the length of the fight with its own clock.
-  await page.waitForTimeout(10_000);
-  const stats = {
-    outcome: 'win',
-    durationMs: 11_000,
-    bossDamagePermille: 1_000,
-    stageReached: 3,
-    hitsTaken: 1,
-    dashes: 2,
-  };
-  const receipt = await (await page.request.post('/api/plays', { data: { token, stats } })).json();
-  expect(receipt.accepted).toBe(true);
-  return receipt.playId;
+/** Fights with a simulated player, through the real page and the real game code. */
+async function win(page: Page, slug: string) {
+  // The page loads the game from this file. Only the controls are different in ours.
+  await page.route('**/assets/src-*.js', (route) =>
+    route.fulfill({ path: 'packages/game/dist/autoplay.js', contentType: 'text/javascript' }),
+  );
+  await page.goto(`/g/${slug}`);
+  await button(page, 'Fight!').click({ timeout: 20_000 });
+  await expect(page.getByRole('heading', { name: 'You won!' })).toBeVisible({ timeout: 100_000 });
 }
 
 test('a maker with Launch gives a prize, and a winner gets it', async ({ page, browser }, info) => {
-  test.setTimeout(60_000);
+  test.setTimeout(180_000);
   const name = `prize-${info.project.name}-${Date.now()}`;
   const host = `${name}.example`;
+  const code = `SECRET-${Date.now()}`;
   const made = await page.request.post('/api/games', { data: { url: host } });
   const { slug } = await made.json();
   await page.goto(`/login?next=/edit/${slug}`);
@@ -39,7 +31,7 @@ test('a maker with Launch gives a prize, and a winner gets it', async ({ page, b
 
   // The site must be proven before a prize can be saved.
   await page.getByLabel('What they win').fill('30% off your first year');
-  await page.getByLabel('Code', { exact: true }).fill('BOSS30');
+  await page.getByLabel('Code', { exact: true }).fill(code);
   await button(page, 'Save prize').click();
   await expect(page.getByRole('alert')).toContainText('prove that this is your site');
   const tag = await page.locator('code.copy').first().textContent();
@@ -64,16 +56,37 @@ test('a maker with Launch gives a prize, and a winner gets it', async ({ page, b
   });
   const player = await context.newPage();
   const email = `winner-${name}@example.com`;
-  const playId = await win(player, slug);
-  const claim = await player.request.post('/api/prizes/claims', { data: { playId, email } });
-  expect(await claim.json()).toEqual({ ok: true });
+  // Everything that reaches the player's browser before the prize is open.
+  const seen: Promise<string>[] = [];
+  player.on('response', (response) => seen.push(response.text().catch(() => '')));
+  let checkWin = () => {};
+  const mayCheck = new Promise<void>((resolve) => {
+    checkWin = resolve;
+  });
+  await player.route('**/api/plays', async (route) => {
+    await mayCheck;
+    await route.continue();
+  });
+  await win(player, slug);
+  await expect(player.getByRole('heading', { name: 'Your prize: 30% off' })).toBeVisible();
+  await expect(button(player, 'Checking your win…')).toBeDisabled();
+  checkWin();
+  await expect(button(player, 'Send my prize')).toBeEnabled();
+  await expect(player.getByRole('link', { name: 'Make a boss for your startup' })).toBeHidden();
+  await checkPage(player, 'prize-form');
+  await player.getByLabel('Where should we send it?').fill(email);
+  await button(player, 'Send my prize').click();
+  await expect(player.getByText(`We sent a link to ${email}.`)).toBeVisible();
   await player.goto('/api/dev/inbox');
   const message = player.getByRole('article').filter({ hasText: email }).first();
-  await expect(message).not.toContainText('BOSS30');
+  await expect(message).not.toContainText(code);
   await message.getByRole('link').first().click();
   await checkPage(player, 'prize-closed');
+  const everything = (await Promise.all(seen)).join();
+  expect(everything.includes('30% off your first year')).toBe(true);
+  expect(everything.includes(code), 'the code reached the browser too early').toBe(false);
   await button(player, 'Open my prize').click();
-  await expect(player.getByText('BOSS30')).toBeVisible();
+  await expect(player.getByText(code)).toBeVisible();
   await expect(player.getByRole('heading', { name: '30% off your first year' })).toBeFocused();
   await checkPage(player, 'prize-open');
   await player.getByRole('button', { name: /may send me news/ }).click();

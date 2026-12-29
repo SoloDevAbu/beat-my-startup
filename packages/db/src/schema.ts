@@ -1,4 +1,5 @@
 import type { AiCallRecord, BossConfig, PaymentEvent } from '@bms/shared';
+import { sql } from 'drizzle-orm';
 import {
   index,
   integer,
@@ -146,7 +147,12 @@ export const plays = sqliteTable(
     playerName: text(),
     createdAt: timestamp(),
   },
-  (table) => [index('plays_game_score').on(table.gameId, table.accepted, table.score)],
+  (table) => [
+    // Only what a leaderboard shows, so that a flood of fights without a name cannot slow it down.
+    index('plays_leaderboard')
+      .on(table.gameId, sql`${table.score} DESC`, table.createdAt)
+      .where(sql`${table.playerName} IS NOT NULL`),
+  ],
 );
 
 /** Counters per game and UTC day, so that stats never have to read every play. */

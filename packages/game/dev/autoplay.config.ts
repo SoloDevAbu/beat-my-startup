@@ -1,0 +1,10 @@
+import { defineConfig } from 'vite';
+
+/** Builds `autoplay.ts` as one file, `dist/autoplay.js`, for the browser tests. */
+export default defineConfig({
+  define: { 'process.env.NODE_ENV': '"production"' },
+  build: {
+    outDir: 'dist',
+    lib: { entry: 'dev/autoplay.ts', formats: ['es'], fileName: 'autoplay' },
+  },
+});

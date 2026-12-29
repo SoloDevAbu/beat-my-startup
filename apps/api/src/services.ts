@@ -47,8 +47,6 @@ export interface Env extends Partial<Record<(typeof REAL_SETTINGS)[number], stri
   ASSETS: { fetch(url: URL): Promise<Response> };
   /** `fake` needs no keys. `real` needs every one of `REAL_SETTINGS`. */
   SERVICES: string;
-  /** Email addresses that may use /admin, separated by commas. */
-  ADMIN_EMAILS?: string;
   /** Google sign-in is offered only when both are set. */
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_CLIENT_SECRET?: string;

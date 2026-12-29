@@ -50,6 +50,13 @@
       "when": 1798546474704,
       "tag": "0006_removals",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1798550320133,
+      "tag": "0007_leaderboard_index",
+      "breakpoints": true
     }
   ]
 }
