@@ -240,13 +240,12 @@ export const SAMPLE_ANSWERS: Record<string, BossDraft> = {
   },
 };
 
-/** Gives each sample site its own answer, and `other` for every other site. */
-export function createSampleAi(other: BossDraft): AiProvider {
+/** Gives each sample site its own answer. Other sites get no answer, so they get a pre-written boss. */
+export function createSampleAi(): AiProvider {
   return {
     generate(request) {
       const host = Object.keys(SAMPLE_ANSWERS).find((key) => request.user.includes(`"${key}"`));
-      const answer = (host && SAMPLE_ANSWERS[host]) || other;
-      return new FakeAiProvider(JSON.stringify(answer)).generate(request);
+      return new FakeAiProvider(JSON.stringify(host ? SAMPLE_ANSWERS[host] : {})).generate(request);
     },
   };
 }

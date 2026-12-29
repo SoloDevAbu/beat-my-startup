@@ -28,12 +28,17 @@ requests before starting anything.
   http://localhost:5180 (`dev/main.ts` lists the options) and `pnpm balance` shows how simulated
   players do.
 - The site reader in `packages/ai/src/site`: opens a public website safely and finds the product's
-  name, words and brand colors. Tested with a fake network only, and nothing uses it yet.
+  name, words and brand colors. Tested with a fake network only.
 - The boss maker in `packages/ai/src/boss`: turns those facts into a checked boss with AI, or with one of
   32 pre-written bosses when the AI fails or the month's money is used up. Tested with fake AI only.
+- The form on the home page and `POST /api/games` (`apps/api/src/create-game.ts`) turn a website into a
+  private draft and open it in the editor. With fakes, `taskly.example` and the other nine sample
+  names have their own boss. Other addresses are really opened and get a pre-written boss.
+  Three games per person per day, 30 tries per network. AI bosses are reused for 30 days.
 - Ten saved sample sites in `packages/ai/fixtures/sites` become ten clearly different, valid bosses, with
   pre-written content and with hand-written answers in place of the AI. One of them tries to give
-  the AI orders.
+  the AI orders. Simulated players can beat all of them, and lose when they stand
+  still.
 - CI (`.github/workflows/ci.yml`) runs 8 jobs in parallel: types and lint, unit and database tests,
   build and size, browser tests at phone and desktop size with an accessibility check,
   shared links in Firefox and WebKit, secret scan,
@@ -70,7 +75,10 @@ and commit the migration. Never edit a migration that is already on `main`.
 ## Known problems
 
 - Pages have no Content-Security-Policy or frame rules yet. Phase 8 (security review) needs one.
-- Real AI, email and payment services are not built. `SERVICES` accepts only `fake`.
+- Real email and payment services are not built, so `SERVICES` accepts only `fake`. The real AI is
+  built (`packages/ai/src/anthropic.ts`) but not switched on. It was tested only against answers we
+  wrote ourselves, never against the real service. Before launch, try it on the ten sample sites and
+  read the jokes.
 - The fight's balance is a first guess: the average simulated player wins too often. There is no sound.
 - The browser tests do not play a fight yet. Phase 2 must add that.
 - The code scan (CodeQL) and GitHub's own secret scanning are free only while the repo is public.

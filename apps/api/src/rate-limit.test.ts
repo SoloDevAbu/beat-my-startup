@@ -1,7 +1,8 @@
 import { createDb, rateLimits } from '@bms/db';
 import { createTestD1 } from '@bms/db/testing';
+import { Hono } from 'hono';
 import { afterEach, expect, it, vi } from 'vitest';
-import { useLimit } from './rate-limit.ts';
+import { useLimit, visitorNetwork } from './rate-limit.ts';
 
 afterEach(() => vi.useRealTimers());
 
@@ -25,4 +26,16 @@ it('allows exactly the maximum, also at the same moment, and starts again later'
   } finally {
     await dispose();
   }
+});
+
+it.each([
+  ['192.0.2.7', '192.0.2.7'],
+  ['2001:db8:1:2:3:4:5:6', '2001:db8:1:2'],
+  ['2001:db8::1', '2001:db8:0:0'],
+  ['2001:db8:1::', '2001:db8:1:0'],
+  ['::1', '0:0:0:0'],
+])('puts %s in the network %s', async (ip, network) => {
+  const app = new Hono().get('/', (c) => c.text(visitorNetwork(c)));
+  const response = await app.request('/', { headers: { 'cf-connecting-ip': ip } });
+  expect(await response.text()).toBe(network);
 });
