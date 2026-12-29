@@ -89,11 +89,14 @@ export const gamePages = new Hono<AppEnv>()
   .get('/:slug/', (c) => c.redirect(`/g/${encodeURIComponent(c.req.param('slug'))}`, 301))
   .get('*', (c) => missingPage(c))
   // The web app still loads, and shows its own message when it cannot get the game either.
-  .onError(async (error, c) => {
-    logError(error);
-    c.header('x-robots-tag', 'noindex');
-    return c.html(await webApp(c), 500);
-  });
+  .onError(showAppAfterError);
+
+/** A visitor of a page should see the web app with its own error message, not JSON. */
+export async function showAppAfterError(error: Error, c: Context<AppEnv>) {
+  logError(error);
+  c.header('x-robots-tag', 'noindex');
+  return c.html(await webApp(c), 500);
+}
 
 export async function webApp(c: Context<AppEnv>): Promise<string> {
   const response = await c.env.ASSETS.fetch(new URL('/', c.req.url));

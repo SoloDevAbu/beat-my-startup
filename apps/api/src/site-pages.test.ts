@@ -44,9 +44,16 @@ it.each(Object.entries(SITE_PAGES))('gives %s its own title and preview', async 
 it('lists only games that may be found', async () => {
   const { text } = await get('/sitemap.xml');
   expect(text.match(/<loc>.*?<\/loc>/g)).toEqual(
-    ['/', '/pricing', '/privacy', '/terms', '/remove', '/g/official'].map(
-      (path) => `<loc>http://localhost${path}</loc>`,
-    ),
+    [
+      '/',
+      '/featured',
+      '/leaderboard',
+      '/pricing',
+      '/privacy',
+      '/terms',
+      '/remove',
+      '/g/official',
+    ].map((path) => `<loc>http://localhost${path}</loc>`),
   );
 });
 

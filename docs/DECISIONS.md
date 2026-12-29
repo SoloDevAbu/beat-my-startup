@@ -198,3 +198,7 @@ Newest last. Each entry says what was chosen and why.
     stays small, and there is only one fight to maintain.
 83. **Every night we delete expired sign-ins and drafts without an account that nobody changed for 30 days.**
     That is also how long the cookie lives that opens such a draft, unless its maker makes another boss.
+84. **The leaderboard page ranks bosses, not players.** Points against an easy and a hard boss cannot be
+    compared. Each boss shows its best player, and has its own list of players after a fight.
+85. **The bosses of the week are chosen by play counts**, so nobody has to pick them. Only sponsors come
+    first, and they are labelled.

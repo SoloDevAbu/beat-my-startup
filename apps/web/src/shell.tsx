@@ -14,6 +14,9 @@ export function Shell({ children }: { children: ReactNode }) {
           Beat My Startup
         </Link>
         <nav aria-label="Main">
+          <Link href="/featured" className="wide-only">
+            Top bosses
+          </Link>
           <Link href="/pricing">Pricing</Link>
           <Link href="/dashboard">Your bosses</Link>
         </nav>
@@ -25,6 +28,8 @@ export function Shell({ children }: { children: ReactNode }) {
         <p>Beat My Startup. No bosses were harmed. They were asking for it.</p>
         <nav aria-label="More">
           <Link href="/">Make a boss</Link>
+          <Link href="/featured">Bosses of the week</Link>
+          <Link href="/leaderboard">Hardest bosses</Link>
           <Link href="/pricing">Pricing</Link>
           <Link href="/privacy">Privacy</Link>
           <Link href="/terms">Terms</Link>

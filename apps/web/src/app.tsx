@@ -12,6 +12,7 @@ import { RemovePage } from './remove-page.tsx';
 import { Shell } from './shell.tsx';
 import { ThanksPage } from './thanks-page.tsx';
 import { CONTENT_ID, usePageChange } from './use-page-change.ts';
+import { FeaturedPage, LeaderboardPage } from './weekly-pages.tsx';
 
 function NotFound() {
   return (
@@ -43,6 +44,8 @@ export function App() {
             <Route path="/login" component={LoginPage} />
             <Route path="/login/confirm" component={ConfirmLoginPage} />
             <Route path="/dashboard" component={DashboardPage} />
+            <Route path="/featured" component={FeaturedPage} />
+            <Route path="/leaderboard" component={LeaderboardPage} />
             <Route path="/pricing" component={PricingPage} />
             <Route path="/privacy" component={PrivacyPage} />
             <Route path="/terms" component={TermsPage} />
