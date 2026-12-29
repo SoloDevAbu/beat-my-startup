@@ -20,6 +20,8 @@ export class SiteError extends Error {
 
 const MAX_URL_LENGTH = 2_048;
 
+const TRACKING_PARAM = /^(utm_.*|ref|ref_src|fbclid|gclid|msclkid|igshid|mc_cid|mc_eid)$/i;
+
 /** Names that only mean something inside a private network. */
 const PRIVATE_SUFFIXES = [
   'localhost',
@@ -73,6 +75,11 @@ export function parseSiteUrl(input: string): URL {
   }
   assertAllowedUrl(url);
   url.hash = '';
+  // Removed before the page is opened, not only from the key. Some sites show these values or
+  // redirect to them, so one visitor could choose what the next one gets for the same site.
+  for (const name of [...url.searchParams.keys()]) {
+    if (TRACKING_PARAM.test(name)) url.searchParams.delete(name);
+  }
   return url;
 }
 
@@ -86,16 +93,12 @@ export function isPublicIp(address: string): boolean {
   return ip.kind() === 'ipv4' || (ip.toByteArray()[0] ?? 0) >> 5 === 1;
 }
 
-const TRACKING_PARAM = /^(utm_.*|ref|ref_src|fbclid|gclid|msclkid|igshid|mc_cid|mc_eid)$/i;
-
-/** Two addresses with the same key show the same page, so they can share one saved boss. */
+/** For addresses from `parseSiteUrl`. Two addresses with the same key show the same page, so they can share one saved boss. */
 export function siteCacheKey(url: URL): string {
   const host = url.hostname.replace(/\.$/, '').replace(/^www\./, '');
   let path = url.pathname;
   while (path.endsWith('/')) path = path.slice(0, -1);
-  const params = new URLSearchParams(
-    [...url.searchParams].filter(([name]) => !TRACKING_PARAM.test(name)),
-  );
+  const params = new URLSearchParams(url.searchParams);
   params.sort();
   const query = params.toString();
   return `${host}${path}${query ? `?${query}` : ''}`;

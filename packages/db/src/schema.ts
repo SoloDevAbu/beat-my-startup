@@ -108,6 +108,15 @@ export const games = sqliteTable(
   ],
 );
 
+/** Bosses made by AI, so that a second game about the same site costs nothing. */
+export const siteBosses = sqliteTable('site_bosses', {
+  siteKey: text().primaryKey(),
+  /** Results of an older prompt are not used again. */
+  promptVersion: integer().notNull(),
+  config: text({ mode: 'json' }).$type<BossConfig>().notNull(),
+  createdAt: timestamp(),
+});
+
 export const aiCalls = sqliteTable(
   'ai_calls',
   {

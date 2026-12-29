@@ -5,6 +5,7 @@ describe('parseSiteUrl', () => {
   it.each([
     ['example.com', 'https://example.com/'],
     ['  http://example.com/a?b=1#c ', 'http://example.com/a?b=1'],
+    ['example.com/?ref=https://evil.com&UTM_source=x&id=1', 'https://example.com/?id=1'],
     ['HTTPS://Example.COM:443', 'https://example.com/'],
     ['bücher.example', 'https://xn--bcher-kva.example/'],
   ])('reads %s', (input, expected) => {

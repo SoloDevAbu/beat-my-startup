@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
+import { SKILLS, simulate } from '@bms/game/testing';
 import { type BossConfig, bossConfigSchema } from '@bms/shared';
-import { sampleBoss } from '@bms/shared/testing';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { toBossConfig } from './boss/config.ts';
 import { draftTexts } from './boss/draft.ts';
@@ -9,6 +9,7 @@ import { isSafeText } from './boss/safe-text.ts';
 import { FakeAiProvider } from './fake.ts';
 import { createSampleAi, SAMPLE_ANSWERS } from './samples.ts';
 import { readSite, type SiteFacts } from './site/facts.ts';
+import { createSiteReader } from './site/read.ts';
 import { parseSiteUrl } from './site/url.ts';
 import { MemoryLedger } from './testing.ts';
 
@@ -26,12 +27,15 @@ const savedPages = async (input: string | URL | Request) => {
 const facts: SiteFacts[] = [];
 beforeAll(async () => {
   for (const host of HOSTS) {
-    const options = { fetch: savedPages, resolveHost: async () => ['93.184.215.14'] };
-    facts.push(await readSite(parseSiteUrl(host), options));
+    const read = createSiteReader({
+      fetch: savedPages,
+      resolveHost: async () => ['93.184.215.14'],
+    });
+    facts.push(await readSite(parseSiteUrl(host), read));
   }
 });
 
-const makeAll = async (ai = createSampleAi(sampleBoss)) => {
+const makeAll = async (ai = createSampleAi()) => {
   const bosses: BossConfig[] = [];
   const sources = new Set<string>();
   for (const site of facts) {
@@ -91,6 +95,19 @@ describe('the ten saved sites', () => {
       for (const b of bosses.slice(i + 1)) {
         expect(differences(a, b), `${a.bossName} and ${b.bossName}`).toBeGreaterThanOrEqual(3);
       }
+    }
+  });
+
+  it.each([
+    ['with AI answers', () => makeAll()],
+    ['with pre-written content only', () => makeAll(new FakeAiProvider('not json'))],
+  ])('can be beaten, but not by standing still, %s', async (_name, make) => {
+    const { bosses } = await make();
+    for (const boss of bosses) {
+      const outcomes = [1, 2, 3].map((seed) => simulate(boss, seed, SKILLS.skilled).outcome);
+      expect(outcomes, boss.bossName).toContain('win');
+      const idle = { ...SKILLS.beginner, speed: 0, dashSense: 0 };
+      expect(simulate(boss, 1, idle).outcome, boss.bossName).toBe('lose');
     }
   });
 

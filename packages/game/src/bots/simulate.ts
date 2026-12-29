@@ -2,6 +2,8 @@ import type { AttackId, BossConfig, PlayStats } from '@bms/shared';
 import { createFight, fightStats, stepFight } from '../sim/fight.ts';
 import { Bot, type Skill } from './bot.ts';
 
+export { SKILLS } from './bot.ts';
+
 export interface SimulatedPlay extends PlayStats {
   hitsBy: Partial<Record<AttackId, number>>;
   attacksSeen: Partial<Record<AttackId, number>>;
