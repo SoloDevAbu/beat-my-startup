@@ -56,9 +56,9 @@ export function createApp(getServices: (env: Env) => Services) {
 
   app.route('/api/my/games', myGames);
   app.route('/api/my/billing', billing);
-  app.route('/api/my/account', account);
   app.route('/api/prizes', prizes);
   app.route('/my-data', winnerData);
+  app.route('/api/my/account', account);
   app.route('/api/webhooks/payments', paymentWebhook);
   app.route('/api', playRoutes);
 
