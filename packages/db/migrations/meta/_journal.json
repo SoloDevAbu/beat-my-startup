@@ -19,15 +19,22 @@
     {
       "idx": 2,
       "version": "6",
-      "when": 1798537031483,
-      "tag": "0002_payments",
+      "when": 1798536710221,
+      "tag": "0002_site_bosses",
       "breakpoints": true
     },
     {
       "idx": 3,
       "version": "6",
-      "when": 1798537716125,
-      "tag": "0003_prizes",
+      "when": 1798537817944,
+      "tag": "0003_payments",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1798537916294,
+      "tag": "0004_prizes",
       "breakpoints": true
     }
   ]

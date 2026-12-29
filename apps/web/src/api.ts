@@ -4,6 +4,8 @@ import {
   billingSchema,
   type Checkout,
   type ClaimPrize,
+  type CreatedGame,
+  createdGameSchema,
   type ErrorCode,
   type Me,
   type MyGame,
@@ -110,6 +112,9 @@ export const setPublished = async (slug: string, published: boolean): Promise<My
 
 export const deleteMyGame = (slug: string) => send(myGame(slug), {}, 'DELETE');
 
+/** Reads the website and makes a boss. This can take up to 20 seconds. */
+export const createGame = async (url: string): Promise<CreatedGame> =>
+  createdGameSchema.parse(await send('/api/games', { url }));
 export const fetchBilling = async (signal: AbortSignal): Promise<Billing> =>
   billingSchema.parse(await request('/api/my/billing', { signal }));
 

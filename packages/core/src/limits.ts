@@ -1,8 +1,14 @@
 /** Limits that protect the service. Change numbers here, not where they are used. */
 export const LIMITS = {
   freeGamesPerPersonPerDay: 3,
+  /** Tries from one network, also failed ones. Higher, because offices share one address. */
+  newGamesPerNetwork: { max: 30, windowSeconds: 86_400 },
+  /** After this a site is read again, because products change. */
+  savedBossDays: 30,
   /** Monthly AI budget in millionths of a US dollar ($20). Fallback content is used after it. */
   aiMonthlyBudgetMicros: 20_000_000,
+  /** One day may use a fifth of it, so that a busy or hostile day does not end the month. */
+  aiDailyBudgetMicros: 4_000_000,
   /** Target for one new game ($0.01). */
   aiCostPerGameMicros: 10_000,
   playSessionMinutes: 15,
