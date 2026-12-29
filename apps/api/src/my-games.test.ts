@@ -119,6 +119,25 @@ it.each([
   expect((await row('adas-boss'))?.revision).toBe(1);
 });
 
+it.each([
+  ['an insult', { bossName: 'You idiot' }],
+  ['a link', { enrageLine: 'See www.evil.com' }],
+  ['a link as the name of the product', { productName: 'evil.com/login' }],
+  [
+    'a rude attack',
+    {
+      attacks: sampleBoss.attacks.map((attack) => ({ ...attack, label: 'Kill yourself' })),
+    },
+  ],
+])('refuses a boss with %s, and says which text it is', async (_name, change) => {
+  const json = { revision: 1, config: { ...sampleBoss, ...change } };
+  const response = await ada.request('/api/my/games/adas-boss', { method: 'PUT', json });
+  expect(response.status).toBe(400);
+  const unsafe = /idiot|www.evil.com|evil.com.login|Kill yourself/;
+  expect(apiErrorSchema.parse(await response.json()).error.message).toMatch(unsafe);
+  expect((await row('adas-boss'))?.revision).toBe(1);
+});
+
 it('publishes, and shows players the newest version until it is unpublished', async () => {
   const maker = api.browser();
   await api.makeDraft(maker, 'live');

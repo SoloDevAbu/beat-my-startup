@@ -149,3 +149,8 @@ Newest last. Each entry says what was chosen and why.
 63. **Players manage their data with a link, without an account.** It holds a random id and works for
     one-click unsubscribe in mail apps. Addresses that nobody proves are deleted every night once their
     link is a day old.
+64. **The content rules for AI text also count for makers.** The server refuses to save a boss or a prize
+    with an insult, politics or a link, and says which text it is. Without this, our site and our emails
+    could carry any message. The filter knows only English and misses things, so an admin can still hide a boss.
+65. **A private repository is scanned by Semgrep instead of CodeQL**, because GitHub charges for CodeQL
+    there. The job switches by itself.

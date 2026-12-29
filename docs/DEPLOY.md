@@ -121,10 +121,10 @@ use two deployments: first ship code that no longer needs it, and remove it in a
 
 ## Making the repository private
 
-1. **Code scan.** CodeQL is free for public repositories only, so the `Code scan` job stops working and
-   `CI passed` turns red. Either pay for GitHub Code Security, if your GitHub plan offers it, or replace that
-   job. In both cases, change it _before_ you switch. If you replace it, also remove the "code scanning"
-   rule from the ruleset for `main`, or no pull request can be merged.
+1. **Code scan.** GitHub gives its scanner (CodeQL) only to public repositories. When the repository is
+   private, the `Code scan` job uses Semgrep instead, without any change by you. It is free, but finds
+   less than CodeQL. Remove the "code scanning" rule from the ruleset for `main` _before_ you switch, or no
+   pull request can be merged.
 2. **Branch rules.** GitHub enforces rules on private repositories only on a paid plan. On the free plan,
    check `CI passed` yourself before each merge.
 3. **Secret scan.** Ours (gitleaks, in CI) keeps working. GitHub's own one stops.

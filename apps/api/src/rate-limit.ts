@@ -35,8 +35,9 @@ export async function useLimit(db: Db, key: string, { max, windowSeconds }: Limi
 }
 
 /** The visitor's address. One home or server has a huge range of IPv6, so those are cut to it. */
-export function visitorNetwork(c: Context): string {
-  const ip = c.req.header('cf-connecting-ip') ?? 'unknown';
+export const visitorNetwork = (c: Context) => networkOf(c.req.header('cf-connecting-ip'));
+
+export function networkOf(ip = 'unknown'): string {
   if (!ip.includes(':')) return ip;
   // "::" stands for as many zero groups as are missing.
   const [start = [], end] = ip.split('::').map((part) => part.split(':').filter(Boolean));

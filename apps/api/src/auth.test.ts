@@ -71,9 +71,11 @@ it('limits links per address, but one visitor cannot use them all up', async () 
   const json = { email: 'flood@example.com' };
   const ask = (from = api.browser()) =>
     from.request('/api/auth/sign-in/magic-link', { json }).then((r) => r.status);
-  const stranger = api.browser();
-  for (let i = 0; i < 3; i++) expect(await ask(stranger)).toBe(200);
-  expect(await ask(stranger)).toBe(429);
+  // One home or server can use all of these addresses.
+  let host = 0;
+  const stranger = () => api.browser(`2001:db8:1:2::${++host}`);
+  for (let i = 0; i < 3; i++) expect(await ask(stranger())).toBe(200);
+  expect(await ask(stranger())).toBe(429);
   for (let i = 0; i < 17; i++) expect(await ask()).toBe(200);
   expect(await ask()).toBe(429);
   expect(api.email.outbox.filter((m) => m.to === 'flood@example.com')).toHaveLength(20);

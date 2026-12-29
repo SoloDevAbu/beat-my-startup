@@ -9,7 +9,7 @@ import type { AppEnv } from './context.ts';
 import { magicLinkEmail } from './emails.ts';
 import { sha256 } from './hash.ts';
 import { claimDrafts } from './maker.ts';
-import { useLimit } from './rate-limit.ts';
+import { networkOf, useLimit } from './rate-limit.ts';
 import type { Env, Services } from './services.ts';
 
 /** Public on purpose. It is used only together with fake services. */
@@ -69,11 +69,12 @@ export function createAuth(env: Env, services: Services, requestUrl: string) {
         },
         sendMagicLink: async ({ email, token, url }, context) => {
           const address = email.toLowerCase();
-          const ip = context?.headers?.get('cf-connecting-ip') ?? 'unknown';
+          const network = networkOf(context?.headers?.get('cf-connecting-ip') ?? undefined);
           // The visitor's own limit is lower and comes first, so that one visitor cannot use up
           // the links of someone else's address.
           const allowed =
-            (await useLimit(db, `login:${address}:${ip}`, LIMITS.loginEmailsPerVisitor)).allowed &&
+            (await useLimit(db, `login:${address}:${network}`, LIMITS.loginEmailsPerVisitor))
+              .allowed &&
             (await useLimit(db, `login:${address}`, LIMITS.loginEmailsPerAddress)).allowed;
           if (!allowed) {
             throw new APIError('TOO_MANY_REQUESTS', {

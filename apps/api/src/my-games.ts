@@ -1,4 +1,4 @@
-import { bareHost, ownershipProof, provesOwnership, SITE_LIMITS } from '@bms/ai';
+import { bareHost, findUnsafeText, ownershipProof, provesOwnership, SITE_LIMITS } from '@bms/ai';
 import { type Entitlements, LIMITS, maxPublished, plansOfGame } from '@bms/core';
 import { createDb, gameDays, games } from '@bms/db';
 import {
@@ -17,7 +17,7 @@ import { bodyLimit } from 'hono/body-limit';
 import { csrf } from 'hono/csrf';
 import { authSettings } from './auth.ts';
 import { loadEntitlements } from './billing.ts';
-import { type AppEnv, fail, readJson } from './context.ts';
+import { type AppEnv, fail, readJson, refuseText } from './context.ts';
 import { sign } from './hash.ts';
 import { getMaker, ownsGame } from './maker.ts';
 import { myPrize } from './my-prize.ts';
@@ -86,6 +86,8 @@ myGames.get('/:slug', async (c) => c.json(toMyGame(c.get('game'), await paidBy(c
 myGames.put('/:slug', async (c) => {
   const body = await readJson(c, updateGameSchema);
   if (!body) return fail(c, 400, 'invalid-request', 'Some of the boss is missing or too long.');
+  const unsafe = findUnsafeText(body.config, c.get('game').siteKey);
+  if (unsafe !== null) return refuseText(c, unsafe);
   const [saved] = await createDb(c.env.DB)
     .update(games)
     .set({ config: body.config, revision: body.revision + 1, updatedAt: new Date() })

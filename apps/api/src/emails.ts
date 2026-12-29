@@ -45,7 +45,7 @@ export function prizeCodeEmail({
     to,
     subject: `Your prize from ${productName}`,
     text: `${prize.label}\n\nYour code: ${prize.code}\nUse it at ${game.siteUrl}\n\nStop news or delete your data: ${dataUrl}\n`,
-    html: `<p>${escapeHtml(prize.label)}</p><p>Your code: <strong>${escapeHtml(prize.code)}</strong></p><p>Use it at <a href="${escapeHtml(game.siteUrl)}">${escapeHtml(productName)}</a></p><p><a href="${escapeHtml(dataUrl)}">Stop news or delete your data</a></p>`,
+    html: `<p>${escapeHtml(prize.label)}</p><p>Your code: <strong>${escapeHtml(prize.code)}</strong></p><p>Use it at <a href="${escapeHtml(game.siteUrl)}">${escapeHtml(new URL(game.siteUrl).hostname)}</a></p><p><a href="${escapeHtml(dataUrl)}">Stop news or delete your data</a></p>`,
     unsubscribeUrl: dataUrl,
     idempotencyKey: `prize-${dataUrl}`,
   };

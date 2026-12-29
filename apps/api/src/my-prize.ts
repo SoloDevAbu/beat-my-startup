@@ -1,10 +1,11 @@
+import { findUnsafeText } from '@bms/ai';
 import { gameFeatures, plansOfGame } from '@bms/core';
 import { createDb, prizes, winners } from '@bms/db';
 import { type MyPrize, myPrizeSchema, prizeSchema } from '@bms/shared';
 import { and, asc, count, eq, isNotNull } from 'drizzle-orm';
 import { type Context, Hono } from 'hono';
 import { loadEntitlements } from './billing.ts';
-import { type AppEnv, fail, readJson } from './context.ts';
+import { type AppEnv, fail, readJson, refuseText } from './context.ts';
 
 /** Mounted in `my-games.ts`, behind the check that the game belongs to the maker. */
 export const myPrize = new Hono<AppEnv>();
@@ -36,10 +37,12 @@ myPrize.put('/:slug/prize', async (c) => {
   if (!(await featuresOf(c)).has('prize-code')) {
     return fail(c, 403, 'plan-required', 'Prizes need Launch or Pro.');
   }
-  const { id, official } = c.get('game');
+  const { id, official, config, siteKey } = c.get('game');
   if (!official) {
     return fail(c, 403, 'domain-not-verified', 'First prove that this is your site.');
   }
+  const unsafe = findUnsafeText(config, siteKey, [prize.label]);
+  if (unsafe !== null) return refuseText(c, unsafe);
   await createDb(c.env.DB)
     .insert(prizes)
     .values({ gameId: id, ...prize })

@@ -27,3 +27,12 @@ export async function readJson<T>(c: Context, schema: z.ZodType<T>): Promise<T |
   const parsed = schema.safeParse(await c.req.json().catch(() => null));
   return parsed.success ? parsed.data : null;
 }
+
+/** For text by a maker that breaks the content rules. */
+export const refuseText = (c: Context, text: string) =>
+  fail(
+    c,
+    400,
+    'invalid-request',
+    `Please change “${text}”. Boss text is about the product, without insults, politics or links.`,
+  );
