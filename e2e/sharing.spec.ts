@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
+import { expect, type Page, test } from '@playwright/test';
 import { checkPage } from './check-page.ts';
 
 test('a shared link shows its preview without scripts', async ({ browser, baseURL }) => {
@@ -23,8 +24,131 @@ test('the web app takes over a shared page without loading the game again', asyn
   const calls: string[] = [];
   page.on('request', (request) => calls.push(new URL(request.url()).pathname));
   await page.goto('/g/demo');
-  // Only the web app can start the fight.
-  await expect(page.getByRole('button', { name: 'Fight!' })).toBeEnabled();
+  // Only the web app has this button.
+  await expect(page.getByRole('button', { name: 'Fight!' })).toBeEnabled({ timeout: 20_000 });
   expect(calls).not.toContain('/api/games/demo');
   await checkPage(page, 'shared-game');
+});
+
+/** Runs in the page. */
+const recordsClips = () =>
+  'MediaRecorder' in window && 'captureStream' in HTMLCanvasElement.prototype;
+
+/** Plays until the boss wins, because nobody dodges here. */
+async function loseFight(page: Page) {
+  await page.goto('/g/demo');
+  await page.getByRole('button', { name: 'Fight!' }).click({ timeout: 20_000 });
+  await expect(page.getByRole('heading', { name: 'You lost' })).toBeVisible({ timeout: 60_000 });
+}
+
+test('a player shares the link and a clip of the fight', async ({ page, baseURL }, info) => {
+  test.setTimeout(120_000);
+  // Share menus belong to the device, so test what happens without one.
+  await page.addInitScript(() => {
+    for (const name of ['share', 'canShare']) {
+      Object.defineProperty(Navigator.prototype, name, { value: undefined });
+    }
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: async (text: string) => Object.assign(window, { copied: text }) },
+    });
+  });
+  await loseFight(page);
+  await page.getByRole('button', { name: 'Dare a friend' }).click();
+  await expect(page.getByRole('status')).toHaveText('Link copied. Go and paste it!');
+  const copied = await page.evaluate(() => (window as { copied?: string }).copied);
+  expect(copied).toMatch(/^The Deadline beat me with \d+% health left\. Can you do better\? /);
+  expect(copied).toContain(`${baseURL}/g/demo`);
+
+  const canRecord = await page.evaluate(recordsClips);
+  console.log(`Clips in ${info.project.name}: ${canRecord}`);
+  const shareClip = page.getByRole('button', { name: 'Share the clip' });
+  if (!canRecord) {
+    // Longer than a clip needs to finish.
+    await page.waitForTimeout(5_000);
+    await expect(shareClip).toBeHidden();
+    return;
+  }
+  await expect(shareClip).toBeVisible();
+  await checkPage(page, 'lost-with-clip');
+  const download = page.waitForEvent('download');
+  await shareClip.click();
+  const clip = await download;
+  expect(clip.suggestedFilename()).toMatch(/^boss-fight\.(mp4|webm)$/);
+  await clip.saveAs(info.outputPath(clip.suggestedFilename()));
+  await expect(page.getByRole('status')).toHaveText('Look in your downloads for the clip!');
+
+  const bytes = await readFile(await clip.path());
+  const type = clip.suggestedFilename().endsWith('mp4') ? 'video/mp4' : 'video/webm';
+  // Plays to the end, because a broken video can still start well.
+  const video = await page.evaluate(
+    async (source) => {
+      const element = document.createElement('video');
+      element.muted = true;
+      element.playbackRate = 4;
+      element.src = source;
+      await new Promise((resolve, reject) => {
+        element.onended = resolve;
+        element.onerror = () =>
+          reject(new Error(`The clip does not play: ${element.error?.message}`));
+        element.play().catch(reject);
+      });
+      return { width: element.videoWidth, seconds: element.currentTime };
+    },
+    `data:${type};base64,${bytes.toString('base64')}`,
+  );
+  expect(video.width).toBeGreaterThan(300);
+  expect(video.seconds).toBeGreaterThan(4);
+});
+
+test('the share menu gets the clip, and closing it saves nothing', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.addInitScript(() => {
+    const shared: string[] = [];
+    Object.assign(window, { shared });
+    const share = async (data: ShareData) => {
+      shared.push(`${data.files?.[0]?.name ?? 'link'} ${data.text}`);
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      throw new DOMException('Closed', 'AbortError');
+    };
+    Object.defineProperty(Navigator.prototype, 'share', { value: share });
+    Object.defineProperty(Navigator.prototype, 'canShare', { value: () => true });
+  });
+  let downloads = 0;
+  page.on('download', () => downloads++);
+  await loseFight(page);
+  const canRecord = await page.evaluate(recordsClips);
+  if (canRecord) await page.getByRole('button', { name: 'Share the clip' }).dblclick();
+  else await page.getByRole('button', { name: 'Dare a friend' }).dblclick();
+  await page.waitForTimeout(1_000);
+  const shared = await page.evaluate(() => (window as { shared?: string[] }).shared);
+  expect(shared).toHaveLength(1);
+  expect(shared?.[0]).toMatch(canRecord ? /^boss-fight\.\w+ .*\/g\/demo$/ : /^link /);
+  expect(downloads).toBe(0);
+});
+
+test('turning the phone drops the clip, and the next fight has one again', async ({ page }) => {
+  test.setTimeout(150_000);
+  await page.goto('/g/demo');
+  await page.getByRole('button', { name: 'Fight!' }).click({ timeout: 20_000 });
+  await page.waitForTimeout(1_000);
+  await page.setViewportSize({ width: 800, height: 500 });
+  const lost = page.getByRole('heading', { name: 'You lost' });
+  await expect(lost).toBeVisible({ timeout: 60_000 });
+  await page.waitForTimeout(500);
+  const shareClip = page.getByRole('button', { name: 'Share the clip' });
+  await expect(shareClip).toBeHidden();
+  // Starts again while the first clip would still be running.
+  await page.getByRole('button', { name: 'One more try' }).click();
+  await expect(lost).toBeHidden();
+  await expect(lost).toBeVisible({ timeout: 60_000 });
+  if (await page.evaluate(recordsClips)) await expect(shareClip).toBeVisible();
+});
+
+test('a browser that cannot record still plays the whole fight', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.addInitScript(() => Reflect.deleteProperty(window, 'MediaRecorder'));
+  await loseFight(page);
+  await expect(page.getByRole('button', { name: 'Dare a friend' })).toBeVisible();
+  await page.waitForTimeout(2_000);
+  await expect(page.getByRole('button', { name: 'Share the clip' })).toBeHidden();
 });
