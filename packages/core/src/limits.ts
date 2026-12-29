@@ -7,3 +7,5 @@ export const LIMITS = {
   aiCostPerGameMicros: 10_000,
   playSessionMinutes: 15,
 } as const;
+/** Broken on purpose. */
+export const playSessionHours: number = 'two';
