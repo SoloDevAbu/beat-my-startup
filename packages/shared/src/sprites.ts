@@ -1,4 +1,4 @@
-import type { BodyId } from '@bms/shared';
+import type { BodyId } from './boss.ts';
 
 /**
  * Small boss portraits, 16 by 16. Only the left half is stored, and the right half mirrors it.

@@ -35,6 +35,7 @@ requests before starting anything.
 - A boss with `sponsored_until` in the future is marked as sponsored in the API. No page sets it yet.
 - A maker proves that a site is theirs with a meta tag or a DNS TXT record, in the editor. Their games
   of that page then lose the "Unofficial" label. Tested with made-up sites, not with a real one.
+- Ten made-up demo bosses can be played, such as `/g/demo` and `/g/noise-hydra`.
 - The end screen saves the fight, shows the points and asks for a name for the leaderboard of that boss
   (`apps/api/src/scores.ts`). A shared `/g/:slug?play=<shareId>` link shows the score card of that fight.
   Without a connection the fight still works, but has no points.
@@ -78,7 +79,9 @@ requests before starting anything.
 3. Phase 6 (in progress): accounts and dashboard.
 4. Phase 5 (in progress): score cards, leaderboards and the weekly featured page.
 5. Phase 7 (in progress): Dodo Payments, prize codes, player emails, CSV export and embed.
-6. Staging and production workflows, rollback steps and the backup guide are part of Phase 8.
+6. The first deployment to staging, with `docs/DEPLOY.md`. The workflows for deploying, rolling back and
+   weekly backups are written, but never ran against a real Cloudflare account. The check of a running
+   site and the restore of a copy worked on a local one.
 
 ## How to run it
 

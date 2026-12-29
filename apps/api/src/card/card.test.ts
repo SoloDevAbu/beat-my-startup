@@ -1,11 +1,11 @@
 import { inflateSync } from 'node:zlib';
 import { BODY_IDS, type PublicGame } from '@bms/shared';
+import { SPRITES } from '@bms/shared/sprites';
 import { sampleBoss } from '@bms/shared/testing';
 import { describe, expect, it } from 'vitest';
 import { fit, textWidth } from './canvas.ts';
 import { type CardPlay, drawCard } from './card.ts';
 import { GLYPHS, toPixelText } from './font.ts';
-import { SPRITES } from './sprites.ts';
 
 const game: PublicGame = {
   slug: 'taskly',
