@@ -166,3 +166,5 @@ Newest last. Each entry says what was chosen and why.
     pass the same word filter as boss text, which is only a first filter.
 69. **The tests cannot prove clips in Safari.** Playwright's WebKit on Linux has no video recorder, so CI
     only shows that the page works without clips there.
+70. **`SERVICES=real` starts only when every setting is there**, and the error names what is missing.
+    Half a setup, such as real payments with fake emails, would take money and then fail people.

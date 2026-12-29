@@ -48,6 +48,7 @@ pnpm exec wrangler secret put BETTER_AUTH_SECRET --env staging
 | ------------------------------------------------------- | ---------------------------------------------------------------------------------- |
 | `BETTER_AUTH_SECRET`                                    | `openssl rand -base64 32`                                                          |
 | `PLAY_SESSION_SECRET`                                   | `openssl rand -base64 32`, another one                                             |
+| `ADMIN_EMAILS`                                          | Your own email, or several with commas. These people can use `/admin`              |
 | `ANTHROPIC_API_KEY`                                     | Claude Console. Set a monthly spending limit there too                             |
 | `RESEND_API_KEY`, `EMAIL_FROM`                          | Resend, after you verified your domain there                                       |
 | `DODO_PAYMENTS_API_KEY`, `DODO_PAYMENTS_WEBHOOK_SECRET` | Dodo Payments. Test mode for staging, live mode for production                     |
