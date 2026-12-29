@@ -92,3 +92,25 @@ export const leaderboardSchema = z.object({
   entries: z.array(z.object({ name: z.string(), score: z.int(), outcome: outcomeSchema })),
 });
 export type Leaderboard = z.infer<typeof leaderboardSchema>;
+
+/**
+ * GET /api/weekly response: the most played bosses of the last 7 days, sponsored ones first.
+ * GET /api/weekly/hardest response: the ones that fewest players beat, with their best player. Both
+ * list only games whose maker has proven that the site is theirs.
+ */
+export const weeklySchema = z.object({
+  bosses: z.array(
+    z.object({
+      slug: z.string(),
+      revision: z.int(),
+      bossName: z.string(),
+      productName: z.string(),
+      sponsored: z.boolean(),
+      plays: z.int(),
+      wins: z.int(),
+      /** The best named player of all time. */
+      champion: z.object({ name: z.string(), score: z.int() }).nullish(),
+    }),
+  ),
+});
+export type Weekly = z.infer<typeof weeklySchema>;

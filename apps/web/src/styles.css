@@ -297,6 +297,10 @@ select {
   color: var(--paper);
 }
 
+.posters p {
+  margin: 0;
+}
+
 .stage :focus-visible {
   outline-color: var(--paper);
 }
@@ -358,7 +362,8 @@ legend {
   list-style: none;
 }
 
-.bosses li {
+.bosses li,
+.ranking li {
   padding: 0.75rem 0;
   border-bottom: 2px solid var(--line);
   overflow-wrap: anywhere;
@@ -483,6 +488,22 @@ legend {
   color: var(--yellow);
   font: 400 2.5rem / 1 var(--pixel);
   overflow-wrap: anywhere;
+}
+
+.posters {
+  display: grid;
+  gap: 2rem;
+  padding: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+
+.posters img {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-bottom: 0.5rem;
+  image-rendering: pixelated;
 }
 
 /* Long texts to read, not to look at */
@@ -820,6 +841,11 @@ legend {
 }
 
 @media (max-width: 30rem) {
+  /* It is in the footer too. One line leaves more room for the boss. */
+  .top .wide-only {
+    display: none;
+  }
+
   .top {
     gap: 0 0.75rem;
   }

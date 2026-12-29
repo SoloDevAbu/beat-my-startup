@@ -46,6 +46,9 @@ progress, each in its own branch. Check the open pull requests before starting a
 - The end screen saves the fight, shows the points and asks for a name for the leaderboard of that boss
   (`apps/api/src/scores.ts`). A shared `/g/:slug?play=<shareId>` link shows the score card of that fight.
   Without a connection the fight still works, but has no points.
+- `/featured` lists the most fought bosses of the week and `/leaderboard` the hardest ones, both only with
+  official games (`apps/api/src/weekly.ts`). Sponsored bosses are labelled on both, and
+  come first only on `/featured`.
 - After a fight, players can share the link and a clip of that fight (`apps/web/src/clip.ts`). Chrome and
   Safari should make MP4, Firefox makes WebM. Where recording or a share menu is missing, the page saves
   the clip, copies the link or leaves the button out. Turning the phone during a fight drops the clip.
@@ -89,7 +92,7 @@ progress, each in its own branch. Check the open pull requests before starting a
 1. A play test with real people on real phones. Phase 2 (the fight) and Phase 4 (art and sound) are done.
 2. Phase 3 (in progress): website URL to boss.
 3. Phase 6 (in progress): accounts and dashboard.
-4. Phase 5 (in progress): score cards, leaderboards and the weekly featured page.
+4. Phase 5 (sharing) is built. It needs a test on real phones and real social networks.
 5. Phase 7 is built and tested with fakes. Before launch, test Dodo in its test mode (buy, renew, cancel,
    refund) and send one real email of each kind.
 6. The first deployment to staging, with `docs/DEPLOY.md`. The workflows for deploying, rolling back and

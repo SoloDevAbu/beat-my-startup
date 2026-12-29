@@ -1,7 +1,7 @@
 import { createDb, games } from '@bms/db';
 import { SITE_PAGES } from '@bms/shared';
 import { and, desc, eq } from 'drizzle-orm';
-import { Hono } from 'hono';
+import { type Context, Hono } from 'hono';
 import { html } from 'hono/html';
 import { siteOrigin } from './auth.ts';
 import type { AppEnv } from './context.ts';
@@ -10,13 +10,17 @@ import { fillPage, webApp } from './public-games.ts';
 /** The most that one sitemap may hold is 50,000. Fewer keep this request cheap. */
 const MAX_GAMES = 5_000;
 
-/** What search engines and shared links need: a title and preview for each page, and a sitemap. */
-export const sitePages = new Hono<AppEnv>();
-
-for (const [path, { title, description }] of Object.entries(SITE_PAGES)) {
-  sitePages.get(path, async (c) => {
-    const at = (to: string) => new URL(to, siteOrigin(c.env, c.req.url)).href;
-    const head = await html`<title>${title}</title>
+/** One of `SITE_PAGES` with its title and preview. `content` is plain HTML that needs no scripts. */
+export async function showSitePage(
+  c: Context<AppEnv>,
+  path: string,
+  content: ReturnType<typeof html> | '' = '',
+) {
+  const page = SITE_PAGES[path];
+  if (!page) throw new Error(`${path} is not in SITE_PAGES`);
+  const { title, description } = page;
+  const at = (to: string) => new URL(to, siteOrigin(c.env, c.req.url)).href;
+  const head = await html`<title>${title}</title>
     <meta name="description" content="${description}" />
     <link rel="canonical" href="${at(path)}" />
     <meta property="og:type" content="website" />
@@ -29,16 +33,21 @@ for (const [path, { title, description }] of Object.entries(SITE_PAGES)) {
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="A pixel-art boss under its health bar" />
     <meta name="twitter:card" content="summary_large_image" />`;
-    // Shown until the web app has loaded.
-    const [heading] = title.split(' | ');
-    const start = await html`<main class="page">
+  // Shown until the web app has loaded.
+  const [heading] = title.split(' | ');
+  const start = await html`<main class="page">
       <h1>${heading}</h1>
       <p>${description}</p>
+      ${content}
     </main>`;
-    c.header('cache-control', 'no-cache');
-    return c.html(fillPage(await webApp(c), head, start));
-  });
+  c.header('cache-control', 'no-cache');
+  return c.html(fillPage(await webApp(c), head, start));
 }
+
+/** What search engines and shared links need: a title and preview for each page, and a sitemap. */
+export const sitePages = new Hono<AppEnv>();
+
+for (const path of Object.keys(SITE_PAGES)) sitePages.get(path, (c) => showSitePage(c, path));
 
 sitePages.get('/robots.txt', (c) => {
   if (c.env.HIDE_FROM_SEARCH) return c.text('User-agent: *\nDisallow: /\n');

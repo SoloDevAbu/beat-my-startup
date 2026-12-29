@@ -39,6 +39,8 @@ import {
   type UnlockedPrize,
   type UpdateGame,
   unlockedPrizeSchema,
+  type Weekly,
+  weeklySchema,
 } from '@bms/shared';
 
 /** An error whose message can be shown to people. */
@@ -225,3 +227,9 @@ export const unlockPrize = async (token: string): Promise<UnlockedPrize> =>
   unlockedPrizeSchema.parse(await send('/api/prizes/unlock', { token }));
 
 export const agreeToNews = (token: string) => send('/api/prizes/news', { token });
+
+export const fetchWeekly = async (signal: AbortSignal): Promise<Weekly> =>
+  weeklySchema.parse(await request('/api/weekly', { signal }));
+
+export const fetchHardest = async (signal: AbortSignal): Promise<Weekly> =>
+  weeklySchema.parse(await request('/api/weekly/hardest', { signal }));
