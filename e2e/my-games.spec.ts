@@ -40,6 +40,12 @@ test('a maker edits a draft, signs in, publishes it and deletes it', async ({ pa
   page.once('dialog', (dialog) => dialog.accept());
   await button(page, 'Delete this boss').click();
   await expect(page.getByText('Nobody to fight yet.')).toBeVisible();
+
+  page.once('dialog', (dialog) => dialog.accept());
+  await button(page, 'Delete my account').click();
+  await expect(page.getByLabel('Your website')).toBeVisible();
+  await page.goto('/dashboard');
+  await expect(page.getByRole('heading', { name: 'Save your boss' })).toBeVisible();
 });
 
 test('the editor never loses what a maker typed', async ({ page, context }) => {
