@@ -98,3 +98,17 @@ Newest last. Each entry says what was chosen and why.
     in `.example` never exist, so those give made-up sites for tests.
 41. **One day may use at most a fifth of the monthly AI money.** Limits per network can be passed by
     someone with many addresses. This keeps such a day from ending AI bosses for the month.
+42. **Dodo and Resend are called with `fetch`, without their libraries.** We need four requests, and the
+    Dodo library alone covers hundreds. Field names come from the types in `dodopayments` 2.68.
+43. **A partial refund changes nothing, a full one ends the plan.** Money back as a favour should not
+    take a boss away. A lost or unanswered dispute counts as a full refund.
+44. **Paid access is worked out from saved payment events, never stored as a status.** Services repeat
+    events and send them late. `payment_events` only grows, and `readEntitlements` in
+    `packages/core` sorts by the time inside each event, so order and repeats cannot matter.
+45. **Pro stays on for 3 extra days after an unpaid renewal**, because confirmations and card retries
+    take time. A canceled Pro ends exactly on its last day and a refunded one at once.
+46. **Live games stay live when Pro ends**, with our branding and without paid features. Breaking
+    links that a maker already shared would punish their players.
+47. **The payment service sends receipts and invoices**, not us. Dodo Payments is the legal seller.
+48. **A visitor returns to `/thanks` after paying, and that page only waits.** The webhook is the one
+    thing that gives access.

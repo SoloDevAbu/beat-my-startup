@@ -19,16 +19,17 @@ export async function createTestApi(extraEnv: Partial<Env> = {}) {
   const { d1, dispose } = await createTestD1();
   const db = createDb(d1);
   const email = new FakeEmailProvider();
+  const payments = new FakePaymentProvider();
   const services: Services = {
     ai: createSampleAi(),
     email,
-    payments: new FakePaymentProvider(),
     site: createSiteAccess(
       withSampleSites({
         fetch: () => Promise.reject(new Error('Tests do not use the internet')),
         resolveHost: async () => [],
       }),
     ),
+    payments,
   };
   const app = createApp(() => services);
   // The page before the build, which has the same marks as the built one.
@@ -104,7 +105,7 @@ export async function createTestApi(extraEnv: Partial<Env> = {}) {
     return token;
   }
 
-  return { app, env, db, services, email, browser, makeDraft, loginToken, dispose };
+  return { app, env, db, services, email, payments, browser, makeDraft, loginToken, dispose };
 }
 
 export const verifyPath = (token: string) =>

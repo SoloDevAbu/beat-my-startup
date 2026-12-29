@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { slugSchema } from './api.ts';
 import { bossConfigSchema } from './boss.ts';
+import { planIdSchema } from './plans.ts';
 
 /** GET /api/me response. */
 export const meSchema = z.object({
@@ -39,6 +40,8 @@ export const myGameSchema = z.object({
   config: bossConfigSchema,
   /** False for a draft made before signing in. Publishing needs an account. */
   saved: z.boolean(),
+  /** `gameFeatures` in `@bms/core` turns these into what the maker may use on this game. */
+  plans: z.array(planIdSchema),
 });
 export type MyGame = z.infer<typeof myGameSchema>;
 

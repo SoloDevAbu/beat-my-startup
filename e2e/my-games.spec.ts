@@ -1,39 +1,6 @@
-import { execFileSync } from 'node:child_process';
-import { createHash, randomBytes } from 'node:crypto';
 import { expect, type Page, test } from '@playwright/test';
 import { checkPage } from './check-page.ts';
-
-/** Puts a copy of the demo boss in the local database, as a draft that this browser made. */
-async function openDraft(page: Page) {
-  const key = randomBytes(32).toString('hex');
-  const slug = `draft-${key.slice(0, 12)}`;
-  const hash = createHash('sha256').update(key).digest('hex');
-  const sql = `INSERT INTO games
-    (id, slug, site_url, site_key, config, maker_key_hash, created_at, updated_at)
-    SELECT '${slug}', '${slug}', site_url, site_key, config, '${hash}', 1, 1
-    FROM games WHERE slug = 'demo'`;
-  execFileSync(
-    'pnpm',
-    [
-      '--filter',
-      '@bms/api',
-      'exec',
-      'wrangler',
-      'd1',
-      'execute',
-      'DB',
-      '--local',
-      '--command',
-      sql,
-    ],
-    { stdio: ['ignore', 'ignore', 'inherit'] },
-  );
-  const url = test.info().project.use.baseURL ?? '';
-  await page.context().addCookies([{ name: 'bms_maker', value: key, url }]);
-  await page.goto(`/edit/${slug}`);
-  await expect(page.getByLabel('Boss name')).toHaveValue('The Deadline');
-  return slug;
-}
+import { openDraft, signInByEmail } from './maker.ts';
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 
@@ -49,13 +16,7 @@ test('a maker edits a draft, signs in, publishes it and deletes it', async ({ pa
 
   await button(page, 'Sign in to publish').click();
   const email = `${slug}@example.com`;
-  await page.getByLabel('Email').fill(email);
-  await button(page, 'Email me a link').click();
-  await expect(page.getByRole('heading', { name: 'Check your email' })).toBeVisible();
-  await page.goto('/api/dev/inbox');
-  const message = page.getByRole('article').filter({ hasText: email });
-  await message.getByRole('link').first().click();
-  await page.getByRole('link', { name: 'Sign in' }).click();
+  await signInByEmail(page, email);
   await expect(page.getByLabel('Joke 4')).toHaveValue('One more joke.');
 
   await button(page, 'Publish').click();

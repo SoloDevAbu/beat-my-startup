@@ -21,6 +21,10 @@ requests before starting anything.
 - Shared links: the server puts the title, preview tags and game data into `/g/:slug`
   (`apps/api/src/public-games.ts`). The preview picture is `/api/games/:slug/card.png`, drawn in
   `apps/api/src/card`. Unofficial games are labelled and noindex. No real social network has read it.
+- Plans can be bought with the fake payment service: Pro on `/pricing`, and Launch on the edit page of
+  a boss. Webhooks turn on what was paid for: no branding and more live games. The fake payment pages
+  under `/api/dev/payments` (local only) can also renew, cancel, fail and refund.
+- A boss with `sponsored_until` in the future is marked as sponsored in the API. No page sets it yet.
 - Fake AI (`packages/ai/src/fake.ts`), email and payments (`apps/api/src/fakes`). The API gets every
   service from `apps/api/src/services.ts`. No page uses them yet.
 - The boss fight in `packages/game`, drawn with plain shapes: 12 attacks, 3 stages, touch, mouse and
@@ -52,7 +56,8 @@ requests before starting anything.
 2. Phase 3 (in progress): website URL to boss.
 3. Phase 6 (in progress): accounts and dashboard.
 4. Phase 5 (in progress): score cards, clips, leaderboards and the weekly featured page.
-5. Staging and production workflows, rollback steps and the backup guide are part of Phase 8.
+5. Phase 7 (in progress): Dodo Payments, prize codes, player emails, CSV export and embed.
+6. Staging and production workflows, rollback steps and the backup guide are part of Phase 8.
 
 ## How to run it
 
@@ -73,10 +78,12 @@ and commit the migration. Never edit a migration that is already on `main`.
 ## Known problems
 
 - Pages have no Content-Security-Policy or frame rules yet. Phase 8 (security review) needs one.
-- Real email and payment services are not built, so `SERVICES` accepts only `fake`. The real AI is
+- `SERVICES` accepts only `fake`. The real AI is
   built (`packages/ai/src/anthropic.ts`) but not switched on. It was tested only against answers we
   wrote ourselves, never against the real service. Before launch, try it on the ten sample sites and
   read the jokes.
+- Dodo Payments and Resend (`apps/api/src/providers`) are written and tested against copied message
+  formats only, never with real keys. They are not switched on: `SERVICES` accepts only `fake`.
 - The fight's balance is a first guess: the average simulated player wins too often. There is no sound.
 - The browser tests do not play a fight yet. Phase 2 must add that.
 - The code scan (CodeQL) and GitHub's own secret scanning are free only while the repo is public.
@@ -93,3 +100,10 @@ and commit the migration. Never edit a migration that is already on `main`.
 - **Google sign-in:** create an OAuth client in Google Cloud Console. Its redirect address is
   `<APP_ORIGIN>/api/auth/callback/google`. Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
 - **Login itself:** set `APP_ORIGIN` and a random `BETTER_AUTH_SECRET` (`openssl rand -base64 32`).
+- **Payments:** in Dodo Payments, first in test mode, create a one-time product for Launch and a monthly
+  one for Pro with the prices in `packages/core/src/plans.ts`. Add a webhook to
+  `<APP_ORIGIN>/api/webhooks/payments` for payment, subscription, refund and dispute events. Then set the
+  `DODO_` values in `.env.example`.
+- **Emails:** verify your domain at Resend, then set `RESEND_API_KEY` and `EMAIL_FROM`.
+- **Sponsor contact:** set `VITE_CONTACT_EMAIL` when building the site. Without it the pricing page says
+  that Sponsor is not open yet.
