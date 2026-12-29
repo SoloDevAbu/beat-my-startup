@@ -10,7 +10,7 @@
     "build": "wrangler deploy --dry-run --outdir dist",
     "db:migrate": "wrangler d1 migrations apply DB --local",
     "db:seed": "node scripts/seed.ts",
-    "dev": "pnpm db:migrate && pnpm db:seed && wrangler dev --var SERVICES:fake"
+    "dev": "pnpm db:migrate && pnpm db:seed --local && wrangler dev --var SERVICES:fake"
   },
   "dependencies": {
     "@bms/ai": "workspace:*",
