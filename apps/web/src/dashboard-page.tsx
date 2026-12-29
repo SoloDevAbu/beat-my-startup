@@ -39,12 +39,12 @@ function Dashboard({ email }: { email: string }) {
 
   return (
     <main className="page">
-      <h1>Your bosses</h1>
-      {!list && <p>Counting your bosses…</p>}
+      <h1>Your games</h1>
+      {!list && <p>Counting your games…</p>}
       {list && 'error' in list && <p role="alert">{messageOf(list.error)}</p>}
       {list && 'data' in list && list.data.games.length === 0 && (
         <p>
-          Nobody to fight yet. <Link href="/">Make your first boss</Link>
+          Nothing to play yet. <Link href="/">Make your first game</Link>
         </p>
       )}
       {list && 'data' in list && list.data.games.length > 0 && (
@@ -79,7 +79,7 @@ function Dashboard({ email }: { email: string }) {
         aria-disabled={busy}
         onClick={() => {
           const question =
-            'Delete your account, all your bosses and their stats? This cannot be undone.';
+            'Delete your account, all your games and their stats? This cannot be undone.';
           if (window.confirm(question)) void leave(deleteAccount);
         }}
       >

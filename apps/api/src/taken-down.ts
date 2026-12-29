@@ -2,7 +2,7 @@ import { type Db, games } from '@bms/db';
 import { and, eq, sql } from 'drizzle-orm';
 
 export const PAGE_IS_BLOCKED =
-  'We took down a boss about this page. Prove that the site is yours first.';
+  'We took down a game about this page. Prove that the site is yours first.';
 
 /**
  * Otherwise anyone could publish the same boss again after we took it down. The same page with a query

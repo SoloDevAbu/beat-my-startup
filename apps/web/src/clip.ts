@@ -1,3 +1,5 @@
+import type { GameKind } from '@bms/shared';
+
 /**
  * MP4 with H.264 first, because every phone and chat app can play it. Plain `video/mp4` is left out,
  * because it can hold other formats. Firefox makes only WebM.
@@ -6,8 +8,14 @@ const TYPES = [
   { video: 'video/mp4;codecs=avc1.42E01E', sound: 'mp4a.40.2' },
   { video: 'video/webm;codecs=vp8', sound: 'opus' },
 ];
-/** About 11 MB for a 45-second fight. WhatsApp and others refuse files above 16 MB. */
-const BITS_PER_SECOND = 2_000_000;
+/**
+ * WhatsApp and others refuse files above 16 MB. A fight of 45 seconds then has about 11 MB. A puzzle
+ * can last four minutes, but most of its picture stands still, so it needs much less.
+ */
+const QUALITY: Readonly<Record<GameKind, MediaRecorderOptions>> = {
+  boss: { videoBitsPerSecond: 2_000_000 },
+  merge: { videoBitsPerSecond: 450_000, audioBitsPerSecond: 48_000 },
+};
 /** Browsers do not always say that a recording stopped. */
 const STOP_TIMEOUT_MS = 3_000;
 
@@ -21,10 +29,13 @@ export interface ClipRecording {
 }
 
 /**
- * Records one fight. A clip is an extra, so every problem ends in null and never in an error: the
+ * Records one game. A clip is an extra, so every problem ends in null and never in an error: the
  * page then does not offer a clip.
  */
-export function recordClip(capture: () => MediaStream | null): ClipRecording | null {
+export function recordClip(
+  kind: GameKind,
+  capture: () => MediaStream | null,
+): ClipRecording | null {
   const parts: Blob[] = [];
   let failed = false;
   let stream: MediaStream | null = null;
@@ -43,7 +54,7 @@ export function recordClip(capture: () => MediaStream | null): ClipRecording | n
     const hasSound = stream.getAudioTracks().length > 0;
     type = TYPES.map(({ video, sound }) => (hasSound ? `${video},${sound}` : video)).find(supports);
     if (!type) throw new Error('No video type is supported');
-    recorder = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: BITS_PER_SECOND });
+    recorder = new MediaRecorder(stream, { mimeType: type, ...QUALITY[kind] });
     recorder.ondataavailable = ({ data }) => data.size > 0 && parts.push(data);
     recorder.onerror = () => {
       failed = true;

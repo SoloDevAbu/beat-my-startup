@@ -1,8 +1,9 @@
 import { games } from '@bms/db';
+import { gameConfigSchema } from '@bms/shared';
 import { DEMO_BOSSES } from '@bms/shared/demo';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, expect, it } from 'vitest';
-import { demoGamesSql } from './demo-games.ts';
+import { allDemoGames, demoGamesSql } from './demo-games.ts';
 import { createTestApi } from './testing.ts';
 
 let api: Awaited<ReturnType<typeof createTestApi>>;
@@ -11,15 +12,17 @@ beforeAll(async () => {
 });
 afterAll(() => api.dispose());
 
-const seed = (bosses = DEMO_BOSSES) => api.env.DB.prepare(demoGamesSql(Date.now(), bosses)).run();
+const demos = await allDemoGames();
+const seed = (games = demos) => api.env.DB.prepare(demoGamesSql(Date.now(), games)).run();
 const find = async (slug: string) =>
   (await api.db.select().from(games).where(eq(games.slug, slug)))[0];
 
-it('adds every demo boss as a game that anyone can open', async () => {
+it('adds every demo as a game that anyone can open', async () => {
   await seed();
-  for (const { slug, config } of DEMO_BOSSES) {
+  for (const { slug, config } of demos) {
     const response = await api.browser().request(`/api/games/${slug}`);
     expect(response.status, slug).toBe(200);
+    expect(gameConfigSchema.parse(config)).toEqual(config);
     expect(await response.json()).toMatchObject({ slug, config, official: true });
   }
 });

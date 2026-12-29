@@ -24,8 +24,8 @@ export function PrivacyPage() {
 
       <h2>When you play</h2>
       <p>
-        You need no account. We save the result of a fight: win or loss, score, time and when it
-        happened. We keep it for as long as the boss exists. If you enter a name for the
+        You need no account. We save the result of a game: win or loss, score, time and when it
+        happened. We keep it for as long as the game exists. If you enter a name for the
         leaderboard, everyone can see it, so do not use one that you want to keep private.
       </p>
       <p>
@@ -43,7 +43,7 @@ export function PrivacyPage() {
       <p>
         We ask for your email address to send you a link, so that each address gets one prize. If
         you never open the link, we delete the address within two days. If you do, we keep it with
-        the prize you won until you delete it, or until the maker deletes the boss.
+        the prize you won until you delete it, or until the maker deletes the game.
       </p>
       <p>
         After you open your prize, we ask if the maker may send you news. The maker gets your
@@ -53,20 +53,20 @@ export function PrivacyPage() {
         list that a maker already downloaded, so ask the maker for that.
       </p>
 
-      <h2>When you make a boss</h2>
+      <h2>When you make a game</h2>
       <p>
         We open the web page you enter and read its public text and colors. We send the text to an
-        AI service, Claude by Anthropic, which writes the boss. We save the address of the page, the
-        boss and what you change. A cookie remembers for 30 days which drafts are yours before you
+        AI service, Claude by Anthropic, which writes the game. We save the address of the page, the
+        game and what you change. A cookie remembers for 30 days which drafts are yours before you
         sign in. Without an account, a draft is deleted when you do not change it for 30 days.
       </p>
       <p>
         If you sign in, we save your email address. If you use Google, we also save your name, the
         address of your picture and the keys that Google gives us for the sign-in. To protect your
         account we also keep your network address and browser type with each sign-in, until you sign
-        out or it expires. You can delete your account and your bosses on{' '}
+        out or it expires. You can delete your account and your games on{' '}
         <Link href="/dashboard">your dashboard</Link>, after you cancel a plan that still renews. If
-        we took a boss down, we keep it without your name on it, so that it cannot simply come back.
+        we took a game down, we keep it without your name on it, so that it cannot simply come back.
       </p>
 
       <h2>When you pay</h2>
@@ -79,7 +79,7 @@ export function PrivacyPage() {
       <h2>Who works for us</h2>
       <ul>
         <li>Cloudflare runs the site and stores its data.</li>
-        <li>Anthropic writes boss texts from public web pages.</li>
+        <li>Anthropic writes game texts from public web pages.</li>
         <li>Resend sends our emails.</li>
         <li>Dodo Payments handles payments.</li>
         <li>Google, only if you sign in with it.</li>
@@ -98,8 +98,8 @@ export function PrivacyPage() {
 
       <h2>Your website is here and you did not ask for it</h2>
       <p>
-        Anyone can make a boss about a public website. Until its owner proves the site is theirs,
-        the boss is marked “Unofficial” and search engines are told not to list it. You can{' '}
+        Anyone can make a game about a public website. Until its owner proves the site is theirs,
+        the game is marked “Unofficial” and search engines are told not to list it. You can{' '}
         <Link href="/remove">ask us to remove it</Link>. We delete your request, with your email
         address, when we have dealt with it.
       </p>
@@ -115,7 +115,7 @@ export function TermsPage() {
         here you agree to them. If you do not, please do not use the site.
       </p>
 
-      <h2>Making a boss</h2>
+      <h2>Making a game</h2>
       <ul>
         <li>
           Tease the product’s problem, not people. No hate, no sexual content, no threats, no
@@ -124,24 +124,24 @@ export function TermsPage() {
         <li>Do not pretend to be another company, or claim a website that is not yours.</li>
         <li>
           You keep your brand, your texts and your prize code. You let us show them as part of the
-          game and its previews for as long as the boss exists.
+          game and its previews for as long as the game exists.
         </li>
         <li>
-          An AI writes the first version, and it can get things wrong. Read your boss before you
+          An AI writes the first version, and it can get things wrong. Read your game before you
           publish it. You are responsible for what you publish.
         </li>
-        <li>We may hide a boss or close an account that breaks these rules.</li>
+        <li>We may hide a game or close an account that breaks these rules.</li>
       </ul>
 
-      <h2>Bosses about someone else’s website</h2>
+      <h2>Games about someone else’s website</h2>
       <p>
-        Bosses marked “Unofficial” are jokes by visitors. The owner of the website did not make or
+        Games marked “Unofficial” are jokes by visitors. The owner of the website did not make or
         approve them. Owners can <Link href="/remove">ask us to remove one</Link> at any time.
       </p>
 
       <h2>Prizes</h2>
       <p>
-        The maker of a boss offers its prize and must honor it. They decide how long a code works
+        The maker of a game offers its prize and must honor it. They decide how long a code works
         and what it is worth, and they follow the rules for promotions where they and their players
         live. We only deliver the code. If one does not work, ask the maker.
       </p>
@@ -158,10 +158,10 @@ export function TermsPage() {
       <h2>Paid plans</h2>
       <p>
         Prices are on the <Link href="/pricing">pricing page</Link>. Dodo Payments is the seller,
-        and its terms apply to the payment. Launch is paid once and belongs to one boss. Pro renews
+        and its terms apply to the payment. Launch is paid once and belongs to one game. Pro renews
         every month until you cancel, and a canceled plan works until its last paid day. If a
         payment fails, Pro stays on for {LIMITS.proGraceDays} more days. When Pro ends, your
-        published bosses stay online with our branding and without the paid features. For a refund,
+        published games stay online with our branding and without the paid features. For a refund,
         write to <Contact />.
       </p>
 

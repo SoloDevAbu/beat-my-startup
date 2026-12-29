@@ -24,19 +24,19 @@ function WeeklyPage(props: {
         'data' in state &&
         (state.data.bosses.length > 0 ? props.list(state.data.bosses) : <p>Nobody is here yet.</p>)}
       <p>
-        <Link href="/">Make a boss for your startup</Link>
+        <Link href="/">Make a game for your startup</Link>
       </p>
     </main>
   );
 }
 
-/** The bosses that people fight the most, with sponsored ones first and labelled. */
+/** The games that people play the most, with sponsored ones first and labelled. */
 export function FeaturedPage() {
   return (
     <WeeklyPage
-      title="Bosses of the week"
+      title="Games of the week"
       wide
-      intro="The most fought startup bosses of the last 7 days."
+      intro="The most played startup games of the last 7 days."
       load={fetchWeekly}
       list={(bosses) => (
         <ul className="posters">
@@ -63,12 +63,12 @@ export function FeaturedPage() {
   );
 }
 
-/** This week's bosses that beat the most players, the hardest first. */
+/** This week's games that beat the most players, the hardest first. */
 export function LeaderboardPage() {
   return (
     <WeeklyPage
-      title="Hardest bosses"
-      intro="Who beats the most players this week, and who is the best against them?"
+      title="Hardest games"
+      intro="Which games beat the most players this week, and who is the best at them?"
       load={fetchHardest}
       list={(bosses) => (
         <ol className="ranking">
@@ -77,7 +77,7 @@ export function LeaderboardPage() {
               <Link href={`/g/${boss.slug}`}>{boss.bossName}</Link>{' '}
               {boss.sponsored && <span className="tag">Sponsored</span>}
               <br />
-              Beaten in {Math.round((boss.wins / boss.plays) * 100)}% of {boss.plays} fights.
+              Beaten in {Math.round((boss.wins / boss.plays) * 100)}% of {boss.plays} tries.
               {boss.champion &&
                 ` Best player: ${boss.champion.name}, ${boss.champion.score.toLocaleString('en-US')} points.`}
             </li>

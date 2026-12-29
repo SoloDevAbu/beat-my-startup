@@ -24,25 +24,26 @@ export function PricingPage() {
   return (
     <main className="page">
       <h1>Pick your weapon</h1>
-      <p>Making a boss is free. Pay when it has work to do.</p>
+      <p>Making a game is free. Pay when it has work to do.</p>
       <ul className="plans">
         <PlanRow name={PLANS.free.name} cost={price('free')} per="for good">
           <p>
-            A playable boss fight about your product, with a small Beat My Startup sign on it. Make{' '}
-            {LIMITS.freeGamesPerPersonPerDay} a day and keep {PLANS.free.maxGames} live.
+            A playable boss fight or merge puzzle about your product, with a small Beat My Startup
+            sign on it. Make {LIMITS.freeGamesPerPersonPerDay} a day and keep {PLANS.free.maxGames}{' '}
+            live.
           </p>
-          <Link href="/">Make a boss</Link>
+          <Link href="/">Make a game</Link>
         </PlanRow>
-        <PlanRow name={PLANS.launch.name} cost={price('launch')} per="once, for one boss">
+        <PlanRow name={PLANS.launch.name} cost={price('launch')} per="once, for one game">
           <p>
             For launch day. No branding, a prize code for the people who win, and their emails as a
             list you can download.
           </p>
-          <Link href="/dashboard">Choose a boss to launch</Link>
+          <Link href="/dashboard">Choose a game to launch</Link>
         </PlanRow>
         <PlanRow name={PLANS.pro.name} cost={price('pro')} per="a month">
           <p>
-            Everything in Launch for all your bosses. Keep {PLANS.pro.maxGames} live, put them on
+            Everything in Launch for all your games. Keep {PLANS.pro.maxGames} live, put them on
             your own site, and see full stats. Cancel when you like.
           </p>
           <button type="button" className="button" aria-disabled={busy} onClick={buyPro}>
@@ -51,9 +52,9 @@ export function PricingPage() {
           {error && <p role="alert">{error}</p>}
         </PlanRow>
         <PlanRow name={PLANS.sponsor.name} cost="Let's talk" per="for one week">
-          <p>Your boss on the featured page for a week, clearly marked as sponsored.</p>
+          <p>Your game on the featured page for a week, clearly marked as sponsored.</p>
           {CONTACT_EMAIL ? (
-            <a href={`mailto:${CONTACT_EMAIL}?subject=Sponsor%20a%20boss`}>Write to us</a>
+            <a href={`mailto:${CONTACT_EMAIL}?subject=Sponsor%20a%20game`}>Write to us</a>
           ) : (
             <p>Not open yet.</p>
           )}

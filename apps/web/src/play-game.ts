@@ -3,6 +3,7 @@ import {
   type GameKind,
   gameWords,
   isMerge,
+  kindOf,
   type MergeStats,
   type PlayStats,
   type SubmitPlay,
@@ -52,7 +53,7 @@ export const PLAY_WORDS: Readonly<
   },
 };
 
-export const playWords = (config: GameConfig) => PLAY_WORDS[isMerge(config) ? 'merge' : 'boss'];
+export const playWords = (config: GameConfig) => PLAY_WORDS[kindOf(config)];
 
 /** Loads the engine of this kind of game, and only that one. Null when the player has left. */
 export async function mountAny(

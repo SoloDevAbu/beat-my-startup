@@ -45,9 +45,9 @@ export function ThanksPage() {
       {state === 'on' && (
         <>
           <h1>{plan} is on</h1>
-          <p>Thank you! Your boss is flattered.</p>
+          <p>Thank you! Your startup is flattered.</p>
           <Link className="button" href={next}>
-            {boss ? 'Back to your boss' : 'See your bosses'}
+            {boss ? 'Back to your game' : 'See your games'}
           </Link>
         </>
       )}

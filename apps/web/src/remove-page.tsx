@@ -39,7 +39,7 @@ export function RemovePage() {
     <main className="page">
       <h1>Remove my site</h1>
       <p>
-        Someone made a boss about your website and you don't like it? Tell us, and we will take it
+        Someone made a game about your website and you don't like it? Tell us, and we will take it
         down. You don't need an account.
       </p>
       <form onSubmit={submit}>

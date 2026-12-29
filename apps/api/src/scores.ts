@@ -90,6 +90,6 @@ export const playNames = new Hono<AppEnv>().post(
       .set({ playerName: body.name })
       .where(and(eq(plays.id, body.playId), eq(plays.accepted, true), exists(published)))
       .returning({ id: plays.id });
-    return named ? c.json({ ok: true }) : fail(c, 404, 'not-found', 'This fight was not saved.');
+    return named ? c.json({ ok: true }) : fail(c, 404, 'not-found', 'This game was not saved.');
   },
 );

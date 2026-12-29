@@ -21,7 +21,7 @@ export const embedHeaders = createMiddleware(async (c, next) => {
 export const embedPages = new Hono<AppEnv>()
   .get('/:slug', async (c) => {
     const found = await findGameAndFeatures(c, c.req.param('slug'));
-    if (!found) return c.html(simplePage('No boss here', ''), 404);
+    if (!found) return c.html(simplePage('No game here', ''), 404);
     const { shown, features } = found;
     const words = gameWords(shown.config);
     if (!features.has('embed')) {
@@ -35,12 +35,12 @@ export const embedPages = new Hono<AppEnv>()
     return c.html(fillPage(await webApp(c), head, await gameStart(shown)));
   })
   .get('/:slug/', (c) => c.redirect(`/embed/${encodeURIComponent(c.req.param('slug'))}`, 301))
-  .get('*', (c) => c.html(simplePage('No boss here', ''), 404))
+  .get('*', (c) => c.html(simplePage('No game here', ''), 404))
   // Visitors of the maker's site see this, so it must not be the JSON that the API answers with.
   .onError((error, c) => {
     logError(error);
     return c.html(
-      simplePage('The boss is taking a nap', html`<p>Please try again later.</p>`),
+      simplePage('The game is taking a nap', html`<p>Please try again later.</p>`),
       500,
     );
   });

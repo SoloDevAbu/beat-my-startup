@@ -26,7 +26,7 @@ export const playRoutes = new Hono<AppEnv>();
 const smallBody = bodyLimit({ maxSize: 4_000 });
 
 const tooMany = (c: Context) =>
-  fail(c, 429, 'rate-limited', 'That is a lot of fights. Take a short break and try again.');
+  fail(c, 429, 'rate-limited', 'That is a lot of games. Take a short break and try again.');
 const notFound = (c: Context) => fail(c, 404, 'not-found', 'This game does not exist.');
 
 async function findPublished(db: Db, slug: string | undefined) {
@@ -58,7 +58,7 @@ const countToday = (db: Db, gameId: string, add: { plays?: 1; wins?: 0 | 1; shar
 
 playRoutes.post('/games/:slug/sessions', smallBody, async (c) => {
   const body = await readJson(c, createPlaySessionSchema);
-  if (!body) return fail(c, 400, 'invalid-request', 'This fight could not start.');
+  if (!body) return fail(c, 400, 'invalid-request', 'This game could not start.');
   const db = createDb(c.env.DB);
   if (!(await useLimit(db, `play:${visitorNetwork(c)}`, LIMITS.playsPerVisitor)).allowed) {
     return tooMany(c);
@@ -101,7 +101,7 @@ playRoutes.post('/plays', playBody, async (c) => {
 
   const now = Date.now();
   if (now > claims.expiresAt) {
-    return fail(c, 400, 'invalid-request', 'This fight took too long to send. Please play again.');
+    return fail(c, 400, 'invalid-request', 'This game took too long to send. Please play again.');
   }
 
   const [game] = await db.select().from(games).where(eq(games.id, claims.gameId));

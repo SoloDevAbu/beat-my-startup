@@ -40,7 +40,7 @@ export function DomainSection({ slug }: { slug: string }) {
     <section>
       <h2>Is this your site?</h2>
       <p>
-        Until you prove it, your boss is marked “Unofficial” and stays out of public lists. Add one
+        Until you prove it, your game is marked “Unofficial” and stays out of public lists. Add one
         of these to your site, then check.
       </p>
       <h3>In the head of your page</h3>

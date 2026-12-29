@@ -10,7 +10,7 @@ test('a maker buys Launch for one boss', async ({ page }) => {
   const slug = await openDraft(page);
   await page.goto(`/login?next=/edit/${slug}`);
   await signInByEmail(page, `${slug}@example.com`);
-  await expect(page.getByRole('heading', { name: 'Give this boss a launch' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Give this game a launch' })).toBeVisible();
   await button(page, 'Publish').click();
   await expect(page.getByText('Your boss is live. Go and share it!')).toBeVisible();
   await checkPage(page, 'editor-with-launch-offer');
@@ -27,8 +27,8 @@ test('a maker buys Launch for one boss', async ({ page }) => {
   await button(page, 'Pay').click();
   await expect(page.getByRole('heading', { name: 'Launch is on' })).toBeVisible();
   await checkPage(page, 'launch-is-on');
-  await page.getByRole('link', { name: 'Back to your boss' }).click();
-  await expect(page.getByText('Launch is on for this boss.')).toBeVisible();
+  await page.getByRole('link', { name: 'Back to your game' }).click();
+  await expect(page.getByText('Launch is on for this game.')).toBeVisible();
   await page.goto(`/g/${slug}`);
   // Only the app draws this button. The server already sends the name of the boss.
   await expect(button(page, 'Fight!')).toBeVisible({ timeout: 20_000 });
@@ -48,7 +48,7 @@ test('a maker with Pro puts a boss on another site', async ({ page, baseURL }) =
   expect(code).toContain(`${baseURL}/embed/${slug}`);
   await checkPage(page, 'editor-with-embed-code');
 
-  await expect(page.getByText('Nobody has fought this boss yet.')).toBeVisible();
+  await expect(page.getByText('Nobody has played this yet.')).toBeVisible();
   await page.request.post(`/api/games/${slug}/shares`);
   await page.reload();
   await expect(page.getByRole('table').getByRole('row')).toHaveText([
@@ -115,7 +115,7 @@ test('a maker subscribes to Pro, cancels it and gets a refund', async ({ page },
   await button(page, 'Get Pro').click();
   await button(page, 'Pay').click();
   await expect(page.getByRole('heading', { name: 'Pro is on' })).toBeVisible();
-  await page.getByRole('link', { name: 'See your bosses' }).click();
+  await page.getByRole('link', { name: 'See your games' }).click();
   await expect(page.getByText('It renews on')).toBeVisible();
   await checkPage(page, 'dashboard-with-pro');
 

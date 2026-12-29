@@ -5,13 +5,13 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { demoGamesSql } from '../src/demo-games.ts';
+import { allDemoGames, demoGamesSql } from '../src/demo-games.ts';
 
 // A file, because the text is too long for a command line on some systems.
 const folder = mkdtempSync(join(tmpdir(), 'bms-seed-'));
 try {
   const file = join(folder, 'demo.sql');
-  writeFileSync(file, demoGamesSql(Date.now()));
+  writeFileSync(file, demoGamesSql(Date.now(), await allDemoGames()));
   execFileSync('wrangler', ['d1', 'execute', 'DB', ...process.argv.slice(2), '--file', file], {
     stdio: ['ignore', 'ignore', 'inherit'],
   });

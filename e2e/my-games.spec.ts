@@ -45,7 +45,7 @@ test('a maker edits a draft, signs in, publishes it and deletes it', async ({ pa
   await button(page, 'Delete my account').click();
   await expect(page.getByLabel('Your website')).toBeVisible();
   await page.goto('/dashboard');
-  await expect(page.getByRole('heading', { name: 'Save your boss' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Save your game' })).toBeVisible();
 });
 
 test('a maker tries a boss before anyone else can see it', async ({ page }) => {

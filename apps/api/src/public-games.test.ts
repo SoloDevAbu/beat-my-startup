@@ -84,7 +84,7 @@ it.each(['missing', 'removed', 'unfinished', 'official/x', 'NOT%20A%20SLUG'])(
     const page = await response.text();
     expect(response.status).toBe(404);
     expect(response.headers.get('x-robots-tag')).toBe('noindex');
-    expect(page).toContain('No boss here');
+    expect(page).toContain('No game here');
     expect(page).not.toContain('The Deadline');
     expect((await get(`/api/games/${slug}/card.png`)).status).toBe(404);
   },

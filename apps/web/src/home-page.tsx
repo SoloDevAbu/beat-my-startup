@@ -1,11 +1,15 @@
 import { PLANS } from '@bms/core';
+import { MERGE_SET_IDS, MERGE_SET_LABELS, type MergeSetId } from '@bms/shared';
 import { DEMO_BOSSES, type DemoBoss } from '@bms/shared/demo';
+import { demoMerge, demoMergeSlug } from '@bms/shared/demo-merges';
 import { type Ref, useEffect, useRef, useState } from 'react';
 import { Link } from 'wouter';
 import { CreateForm } from './create-form.tsx';
+import { SelectField } from './fields.tsx';
 import { GamePage } from './game-page.tsx';
 import { Portrait } from './portrait.tsx';
 import { price } from './price.ts';
+import { Token, useMergeSet } from './tokens.tsx';
 
 const star = DEMO_BOSSES[0] as DemoBoss;
 
@@ -46,6 +50,7 @@ export function HomePage() {
         <Hero onPlay={() => setPlaying(true)} playButton={playButton} />
       )}
       <Roster />
+      <Puzzles />
       <Rounds />
       <Prize />
     </div>
@@ -80,10 +85,10 @@ function Hero(props: { onPlay: () => void; playButton: Ref<HTMLButtonElement> })
         </div>
       </div>
       <div className="hero-you">
-        <h1>Turn your startup into a boss fight</h1>
+        <h1>Turn your startup into a game</h1>
         <p>
-          Paste your website. You get a playable pixel-art boss that jokes about the problem your
-          product solves. Then dare people to beat it.
+          Paste your website. You get a pixel-art boss fight or a merge puzzle, with jokes about the
+          problem your product solves. Then dare people to beat it.
         </p>
         <CreateForm />
         <p>Free, and you need no login to start.</p>
@@ -187,6 +192,42 @@ function Roster() {
   );
 }
 
+/** Every kind of startup has its own seven things, and a puzzle to try them. */
+function Puzzles() {
+  const [id, setId] = useState<MergeSetId>('music');
+  const set = useMergeSet(id);
+  const config = set && demoMerge(set);
+  return (
+    <section className="band puzzles">
+      <h2>Or start small and merge</h2>
+      <p>
+        Things fall into a box. Two of a kind become the next better thing, and the seventh wins.
+        Each kind of startup has its own story.
+      </p>
+      <SelectField
+        label="What do you make?"
+        value={id}
+        options={MERGE_SET_IDS}
+        labels={MERGE_SET_LABELS}
+        onChange={setId}
+      />
+      <ol aria-live="polite">
+        {set &&
+          config?.names.map((name, i) => (
+            <li key={name}>
+              <Token set={set} palette={config.palette} level={i + 1} />
+              {name}
+            </li>
+          ))}
+      </ol>
+      <p>{config && `“${config.introLine}”`}</p>
+      <Link href={`/g/${demoMergeSlug(id)}`} className="button mint">
+        Play this puzzle
+      </Link>
+    </section>
+  );
+}
+
 function Rounds() {
   return (
     <section className="band rounds">
@@ -195,7 +236,7 @@ function Rounds() {
         <li>
           <h3>Paste</h3>
           <p>
-            We read your page and pick a body, an arena, attacks and jokes that fit it. This takes
+            We read your page and pick the pictures, the place and the jokes that fit it. This takes
             about 20 seconds.
           </p>
         </li>
@@ -209,8 +250,8 @@ function Rounds() {
         <li>
           <h3>Dare</h3>
           <p>
-            Share the link. It opens in the browser of a phone, needs no login, and one fight takes
-            less than a minute.
+            Share the link. It opens in the browser of a phone and needs no login. A fight takes
+            less than a minute, a puzzle about three.
           </p>
         </li>
       </ol>
@@ -225,8 +266,8 @@ function Prize() {
       <div>
         <p>
           A code you have to win beats a code in a banner. {PLANS.launch.name} adds a prize code and
-          an email list to one boss for {price('launch')}, once. {PLANS.pro.name} covers all your
-          bosses for {price('pro')} a month.
+          an email list to one game for {price('launch')}, once. {PLANS.pro.name} covers all your
+          games for {price('pro')} a month.
         </p>
         <Link href="/pricing" className="button">
           See the plans

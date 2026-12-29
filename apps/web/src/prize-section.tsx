@@ -4,7 +4,7 @@ import { emailListUrl, fetchMyPrize, messageOf, removeMyPrize, saveMyPrize } fro
 import { useAction } from './use-action.ts';
 import { useLoad } from './use-load.ts';
 
-/** The prize of one boss and the list of emails, on its edit page. */
+/** The prize of one game and the list of emails, on its edit page. */
 export function PrizeSection({ slug }: { slug: string }) {
   const loaded = useLoad(slug, (signal) => fetchMyPrize(slug, signal));
   return (
