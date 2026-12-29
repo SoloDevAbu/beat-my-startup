@@ -19,6 +19,12 @@ test('a maker edits a draft, signs in, publishes it and deletes it', async ({ pa
   await signInByEmail(page, email);
   await expect(page.getByLabel('Joke 4')).toHaveValue('One more joke.');
 
+  // The check itself needs a website that shows the tag, so it is tested without a browser.
+  await expect(
+    page.getByText(/<meta name="beat-my-startup" content="[0-9a-f]{32}">/),
+  ).toBeVisible();
+  await checkPage(page, 'prove-your-site');
+
   await button(page, 'Publish').click();
   await expect(page.getByRole('status')).toHaveText('Your boss is live. Go and share it!');
   await page.goto(`/g/${slug}`);

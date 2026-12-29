@@ -1,5 +1,5 @@
 import { games } from '@bms/db';
-import { apiErrorSchema, myGameSchema, myGamesSchema } from '@bms/shared';
+import { apiErrorSchema, domainProofSchema, myGameSchema, myGamesSchema } from '@bms/shared';
 import { sampleBoss } from '@bms/shared/testing';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -27,6 +27,8 @@ describe('makers cannot reach each other', () => {
     ['delete', '', { method: 'DELETE' }],
     ['publish', '/publish', { method: 'POST' }],
     ['unpublish', '/unpublish', { method: 'POST' }],
+    ['see the site proof of', '/domain', {}],
+    ['check the site of', '/domain', { method: 'POST' }],
   ] as const;
 
   it.each(attempts)('nobody else can %s a game', async (_name, path, init) => {
@@ -165,4 +167,60 @@ it('does not let a maker bring back a game that an admin took down', async () =>
   const removal = await maker.request('/api/my/games/banned', { method: 'DELETE' });
   expect(await code(removal)).toBe('forbidden');
   expect((await row('banned'))?.status).toBe('hidden');
+});
+
+describe('proving that a site is yours', () => {
+  const PAGE = 'https://example.com/';
+  const proofOf = async (browser: typeof ada, slug: string) =>
+    domainProofSchema.parse(await (await browser.request(`/api/my/games/${slug}/domain`)).json());
+  const check = (browser: typeof ada, slug: string) =>
+    browser.request(`/api/my/games/${slug}/domain`, { method: 'POST' });
+
+  it('marks the games of that maker as official, and nobody else', async () => {
+    const owner = api.browser();
+    await api.makeDraft(owner, 'official');
+    await api.makeDraft(owner, 'same-page', 'https://www.example.com/');
+    await api.makeDraft(owner, 'elsewhere', 'https://victim.example/');
+    await api.makeDraft(owner, 'other-page', 'https://example.com/other');
+    expect((await check(owner, 'official')).status).toBe(401);
+    await owner.signIn('owner@example.com');
+    const rival = api.browser();
+    await api.makeDraft(rival, 'rival');
+    await rival.signIn('rival@example.com');
+
+    expect(await code(await check(owner, 'official'))).toBe('domain-not-verified');
+    const proof = await proofOf(owner, 'official');
+    expect(proof.official).toBe(false);
+    api.pages.set(PAGE, `<head>${proof.metaTag}</head>`);
+
+    // The rival can see the owner's tag on the site, but it does not work for another account.
+    expect((await proofOf(rival, 'rival')).metaTag).not.toBe(proof.metaTag);
+    expect(await code(await check(rival, 'rival'))).toBe('domain-not-verified');
+
+    expect((await check(owner, 'official')).status).toBe(200);
+    expect((await proofOf(owner, 'official')).official).toBe(true);
+    expect((await row('official'))?.official).toBe(true);
+    expect((await row('same-page'))?.official).toBe(true);
+    for (const slug of ['rival', 'elsewhere', 'other-page']) {
+      expect((await row(slug))?.official).toBe(false);
+    }
+    api.pages.clear();
+  });
+
+  it('accepts a DNS record too', async () => {
+    const owner = api.browser();
+    await api.makeDraft(owner, 'by-dns');
+    await owner.signIn('dns@example.com');
+    const { dnsName, dnsValue } = await proofOf(owner, 'by-dns');
+    api.txtRecords.set(dnsName, [dnsValue]);
+    expect((await check(owner, 'by-dns')).status).toBe(200);
+  });
+
+  it('limits how often one account can make us open websites', async () => {
+    const owner = api.browser();
+    await api.makeDraft(owner, 'eager');
+    await owner.signIn('eager@example.com');
+    for (let i = 0; i < 20; i++) expect((await check(owner, 'eager')).status).toBe(422);
+    expect((await check(owner, 'eager')).status).toBe(429);
+  });
 });

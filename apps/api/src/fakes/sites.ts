@@ -4,9 +4,10 @@ import type { Network } from '../site-access.ts';
  * Adds small made-up websites. Names that end in ".example" never exist on the internet, so they are
  * free to use, for example "taskly.example".
  */
-export function withSampleSites({ fetch, resolveHost }: Network): Network {
+export function withSampleSites({ fetch, resolveHost, lookupTxt }: Network): Network {
   const isSample = (host: string) => host.endsWith('.example');
   return {
+    lookupTxt,
     fetch: async (input, init) => {
       const { hostname } = new URL(input instanceof Request ? input.url : input);
       if (!isSample(hostname)) return fetch(input, init);

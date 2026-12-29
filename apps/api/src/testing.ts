@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { createSampleAi } from '@bms/ai';
+import { createSampleAi, siteCacheKey } from '@bms/ai';
 import { createDb, games } from '@bms/db';
 import { createTestD1 } from '@bms/db/testing';
 import { sampleBoss } from '@bms/shared/testing';
@@ -19,17 +19,25 @@ export async function createTestApi(extraEnv: Partial<Env> = {}) {
   const { d1, dispose } = await createTestD1();
   const db = createDb(d1);
   const email = new FakeEmailProvider();
+  /** Websites and DNS records that tests put here are all that exists. */
+  const pages = new Map<string, string>();
+  const txtRecords = new Map<string, string[]>();
+  const sites = withSampleSites({
+    fetch: () => Promise.reject(new Error('Tests do not use the internet')),
+    resolveHost: async (host) => (host === 'example.com' ? ['93.184.215.14'] : []),
+    lookupTxt: async (name) => txtRecords.get(name) ?? [],
+  });
+  const openPage: typeof fetch = async (input, init) => {
+    const page = pages.get(input instanceof Request ? input.url : String(input));
+    if (page === undefined) return sites.fetch(input, init);
+    return new Response(page, { headers: { 'content-type': 'text/html' } });
+  };
   const payments = new FakePaymentProvider();
   const services: Services = {
     ai: createSampleAi(),
     email,
-    site: createSiteAccess(
-      withSampleSites({
-        fetch: () => Promise.reject(new Error('Tests do not use the internet')),
-        resolveHost: async () => [],
-      }),
-    ),
     payments,
+    site: createSiteAccess({ ...sites, fetch: openPage }),
   };
   const app = createApp(() => services);
   // The page before the build, which has the same marks as the built one.
@@ -81,15 +89,19 @@ export async function createTestApi(extraEnv: Partial<Env> = {}) {
   }
 
   /** Adds a draft made in this browser before signing in. */
-  async function makeDraft({ cookies }: ReturnType<typeof browser>, slug: string) {
+  async function makeDraft(
+    { cookies }: ReturnType<typeof browser>,
+    slug: string,
+    siteUrl = 'https://example.com/',
+  ) {
     const key = cookies.get('bms_maker') ?? (await sha256(crypto.randomUUID()));
     cookies.set('bms_maker', key);
     await db.insert(games).values({
       id: crypto.randomUUID(),
       slug,
       makerKeyHash: await sha256(key),
-      siteUrl: 'https://example.com/',
-      siteKey: 'example.com',
+      siteUrl,
+      siteKey: siteCacheKey(new URL(siteUrl)),
       config: sampleBoss,
       createdAt: new Date(),
       updatedAt: new Date(),
@@ -105,7 +117,20 @@ export async function createTestApi(extraEnv: Partial<Env> = {}) {
     return token;
   }
 
-  return { app, env, db, services, email, payments, browser, makeDraft, loginToken, dispose };
+  return {
+    app,
+    env,
+    db,
+    services,
+    pages,
+    txtRecords,
+    email,
+    payments,
+    browser,
+    makeDraft,
+    loginToken,
+    dispose,
+  };
 }
 
 export const verifyPath = (token: string) =>

@@ -112,3 +112,8 @@ Newest last. Each entry says what was chosen and why.
 47. **The payment service sends receipts and invoices**, not us. Dodo Payments is the legal seller.
 48. **A visitor returns to `/thanks` after paying, and that page only waits.** The webhook is the one
     thing that gives access.
+49. **The proof that a site is yours is not stored.** It is an HMAC of the account and the host, so it
+    needs no table, and a tag that one maker added does not work for another account. The tag counts
+    only in the page's head, on the same host, and without the query of the address.
+50. **A proven site stays official.** We do not check again later. An admin can hide a game when a
+    site changes hands.
