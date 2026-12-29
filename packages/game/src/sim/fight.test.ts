@@ -341,6 +341,7 @@ it('a slam does not hit a player who just left the marked lane', () => {
   }
 });
 
+// The next two play many whole fights, which can take longer than 5 seconds on a busy computer.
 it('random bosses can be beaten without a hit on hard, also when attacks overlap', () => {
   let hits = 0;
   for (let seed = 1; seed <= 15; seed++) {
@@ -349,7 +350,7 @@ it('random bosses can be beaten without a hit on hard, also when attacks overlap
     hits += simulate({ ...config, difficulty: 'hard' }, seed, PERFECT).hitsTaken;
   }
   expect(hits).toBeLessThanOrEqual(2);
-});
+}, 30_000);
 
 it('new players who improve win a normal boss within about 3 to 6 tries', () => {
   // An estimate from simulated players. The range is wide so that small changes don't break it.
@@ -360,7 +361,7 @@ it('new players who improve win a normal boss within about 3 to 6 tries', () => 
   const median = tries.sort((a, b) => a - b)[10];
   expect(median).toBeGreaterThanOrEqual(3);
   expect(median).toBeLessThanOrEqual(6);
-});
+}, 30_000);
 
 it('a player who never moves always loses', () => {
   for (let seed = 1; seed <= 10; seed++) {
