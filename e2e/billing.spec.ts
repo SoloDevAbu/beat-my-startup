@@ -31,7 +31,8 @@ test('a maker buys Launch for one boss', async ({ page }) => {
   await page.getByRole('link', { name: 'Back to your boss' }).click();
   await expect(page.getByText('Launch is on for this boss.')).toBeVisible();
   await page.goto(`/g/${slug}`);
-  await expect(page.getByRole('heading', { name: 'The Deadline' })).toBeVisible();
+  // Only the app draws this button. The server already sends the name of the boss.
+  await expect(button(page, 'Fight!')).toBeVisible({ timeout: 20_000 });
   await expect(ourLink).toBeHidden();
 
   // An admin sets the sponsored week by hand. Until there is a page for that, the database does.

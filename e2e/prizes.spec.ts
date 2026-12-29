@@ -5,7 +5,7 @@ import { signInByEmail } from './maker.ts';
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 
-/** Fights with a simulated player, through the real page and the real game code, until it wins. */
+/** Fights with a simulated player, through the real page and the real game code. */
 async function win(page: Page, slug: string) {
   // The page loads the game from this file. Only the controls are different in ours.
   await page.route('**/assets/src-*.js', (route) =>
