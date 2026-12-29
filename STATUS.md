@@ -27,6 +27,9 @@ requests before starting anything.
 - A boss with `sponsored_until` in the future is marked as sponsored in the API. No page sets it yet.
 - A maker proves that a site is theirs with a meta tag or a DNS TXT record, in the editor. Their games
   of that page then lose the "Unofficial" label. Tested with made-up sites, not with a real one.
+- After a fight, players can share the link and a clip of that fight (`apps/web/src/clip.ts`). Chrome and
+  Safari should make MP4, Firefox makes WebM. Where recording or a share menu is missing, the page saves
+  the clip, copies the link or leaves the button out. Turning the phone during a fight drops the clip.
 - Fake AI (`packages/ai/src/fake.ts`), email and payments (`apps/api/src/fakes`). The API gets every
   service from `apps/api/src/services.ts`. No page uses them yet.
 - The boss fight in `packages/game`, drawn with plain shapes: 12 attacks, 3 stages, touch, mouse and
@@ -59,7 +62,7 @@ requests before starting anything.
 1. Phase 2 (in progress): the fight. Add a full fight to `e2e/app.spec.ts` with it.
 2. Phase 3 (in progress): website URL to boss.
 3. Phase 6 (in progress): accounts and dashboard.
-4. Phase 5 (in progress): score cards, clips, leaderboards and the weekly featured page.
+4. Phase 5 (in progress): score cards, leaderboards and the weekly featured page.
 5. Phase 7 (in progress): Dodo Payments, prize codes, player emails, CSV export and embed.
 6. Staging and production workflows, rollback steps and the backup guide are part of Phase 8.
 
@@ -82,6 +85,8 @@ and commit the migration. Never edit a migration that is already on `main`.
 
 ## Known problems
 
+- Clips were never tested on a real phone. Check there that recording does not slow the fight down, and
+  that the share menu offers the video.
 - Pages have no Content-Security-Policy or frame rules yet. Phase 8 (security review) needs one.
 - `SERVICES` accepts only `fake`. The real AI is
   built (`packages/ai/src/anthropic.ts`) but not switched on. It was tested only against answers we
