@@ -15,7 +15,9 @@ export function LoginPage() {
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(
-    params.has('error') ? 'That link did not work. It may be old or already used.' : null,
+    params.has('error')
+      ? 'Sign-in did not finish. If you used a link, it may be old or already used.'
+      : null,
   );
 
   const run = async (action: () => Promise<void>) => {

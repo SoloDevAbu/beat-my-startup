@@ -3,7 +3,7 @@ import { type Me, publicGameSchema, slugSchema } from '@bms/shared';
 import { and, eq } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { secureHeaders } from 'hono/secure-headers';
-import { createAuth, googleIsSetUp } from './auth.ts';
+import { createAuth, getSession, googleIsSetUp } from './auth.ts';
 import { type AppEnv, fail } from './context.ts';
 import { devInbox } from './dev-inbox.ts';
 import type { Env, Services } from './services.ts';
@@ -28,7 +28,7 @@ export function createApp(getServices: (env: Env) => Services) {
   app.route('/api/dev/inbox', devInbox);
 
   app.get('/api/me', async (c) => {
-    const session = await c.get('auth').api.getSession({ headers: c.req.raw.headers });
+    const session = await getSession(c);
     c.header('cache-control', 'no-store');
     return c.json({
       user: session && { email: session.user.email, name: session.user.name },

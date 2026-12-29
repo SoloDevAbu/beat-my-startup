@@ -1,4 +1,4 @@
-import { games, users, verifications } from '@bms/db';
+import { games, sessions, users, verifications } from '@bms/db';
 import { meSchema } from '@bms/shared';
 import { sampleBoss } from '@bms/shared/testing';
 import { eq } from 'drizzle-orm';
@@ -68,12 +68,59 @@ it('refuses to send people to another site after login', async () => {
   expect(response.status).toBe(403);
 });
 
-it('limits links per address, whoever asks', async () => {
-  const ask = () =>
-    api.browser().request('/api/auth/sign-in/magic-link', { json: { email: 'flood@example.com' } });
-  for (let i = 0; i < 5; i++) expect((await ask()).status).toBe(200);
-  expect((await ask()).status).toBe(429);
-  expect(api.email.outbox.filter((m) => m.to === 'flood@example.com')).toHaveLength(5);
+it('limits links per address, but one visitor cannot use them all up', async () => {
+  const json = { email: 'flood@example.com' };
+  const ask = (from = api.browser()) =>
+    from.request('/api/auth/sign-in/magic-link', { json }).then((r) => r.status);
+  const stranger = api.browser();
+  for (let i = 0; i < 3; i++) expect(await ask(stranger)).toBe(200);
+  expect(await ask(stranger)).toBe(429);
+  for (let i = 0; i < 17; i++) expect(await ask()).toBe(200);
+  expect(await ask()).toBe(429);
+  expect(api.email.outbox.filter((m) => m.to === 'flood@example.com')).toHaveLength(20);
+});
+
+it('refuses requests that another site sends with the cookies of a visitor', async () => {
+  const { signIn, cookies, request } = api.browser();
+  await signIn('csrf@example.com');
+  const cookie = [...cookies].map(([name, value]) => `${name}=${value}`).join('; ');
+  const response = await api.app.request(
+    'http://localhost/api/auth/sign-out',
+    {
+      method: 'POST',
+      headers: { cookie, origin: 'https://evil.example', 'content-type': 'application/json' },
+      body: '{}',
+    },
+    api.env,
+  );
+  expect(response.status).toBe(403);
+  expect((await me(request)).user?.email).toBe('csrf@example.com');
+});
+
+it('keeps active people signed in', async () => {
+  const { signIn, request } = api.browser();
+  await signIn('active@example.com');
+  const day = 86_400_000;
+  const [user] = await api.db.select().from(users).where(eq(users.email, 'active@example.com'));
+  await api.db
+    .update(sessions)
+    .set({ expiresAt: new Date(Date.now() + 4 * day) })
+    .where(eq(sessions.userId, user?.id ?? ''));
+  const response = await request('/api/me');
+  expect(response.headers.get('set-cookie')).toMatch(/bms\.session_token=.*Max-Age=604800/);
+});
+
+it('lets only one of several uses of a link at the same moment sign in', async () => {
+  await api
+    .browser()
+    .request('/api/auth/sign-in/magic-link', { json: { email: 'race@example.com' } });
+  const path = verifyPath(api.loginToken('race@example.com'));
+  const places = await Promise.all(
+    Array.from({ length: 4 }, async () =>
+      (await api.browser().request(path)).headers.get('location'),
+    ),
+  );
+  expect(places.filter((place) => place === 'http://localhost/dashboard')).toHaveLength(1);
 });
 
 it('limits login requests per visitor', async () => {
@@ -118,41 +165,64 @@ it('needs its own address and secret when services are real', () => {
   expect(() => createAuth(real, services, 'https://example.com')).toThrow('must be set');
 });
 
-it('moves games made before login to the account, and closes the cookie to them', async () => {
-  // The route that creates games belongs to another part of the API, so make one here.
-  const { request, signIn, cookies } = api.browser();
-  const maker = await new Hono<AppEnv>()
+/** The route that creates games belongs to another part of the API, so this stands in for it. */
+async function makeDraft(browser: ReturnType<typeof api.browser>, slug: string) {
+  const response = await new Hono<AppEnv>()
     .use((c, next) => {
       c.set('auth', createAuth(c.env, { email: api.email } as never, c.req.url));
       return next();
     })
     .get('/', async (c) => c.json(await getOrCreateMaker(c)))
     .request('http://localhost/', {}, api.env);
-  const { makerKeyHash } = (await maker.json()) as { makerKeyHash: string };
-  const cookie = maker.headers.getSetCookie()[0] ?? '';
+  const { makerKeyHash } = (await response.json()) as { makerKeyHash: string };
+  const cookie = response.headers.getSetCookie()[0] ?? '';
   expect(cookie).toMatch(/^bms_maker=[0-9a-f]{64};.*HttpOnly.*SameSite=Lax/);
-  cookies.set('bms_maker', cookie.split(/[=;]/)[1] ?? '');
+  browser.cookies.set('bms_maker', cookie.split(/[=;]/)[1] ?? '');
+  await api.db.insert(games).values({
+    id: slug,
+    slug,
+    makerKeyHash,
+    siteUrl: 'https://example.com/',
+    siteKey: 'example.com',
+    config: sampleBoss,
+    createdAt: new Date(),
+    updatedAt: new Date(),
+  });
+  return makerKeyHash;
+}
+const ownerOf = async (slug: string) =>
+  (await api.db.select().from(games).where(eq(games.slug, slug)))[0]?.ownerId;
 
-  const base = { siteUrl: 'https://example.com/', siteKey: 'example.com', config: sampleBoss };
-  const times = { createdAt: new Date(), updatedAt: new Date() };
-  await api.db.insert(games).values([
-    { ...base, ...times, id: 'mine', slug: 'mine', makerKeyHash },
-    { ...base, ...times, id: 'other', slug: 'other', makerKeyHash: 'someone-else' },
-  ]);
-
-  await signIn('drafts@example.com');
-  expect((await me(request)).user?.email).toBe('drafts@example.com');
+it('moves games made before login to the account, and removes them with the account', async () => {
+  const browser = api.browser();
+  await makeDraft(browser, 'mine');
+  await makeDraft(api.browser(), 'other');
+  await browser.signIn('drafts@example.com');
   const [account] = await api.db.select().from(users).where(eq(users.email, 'drafts@example.com'));
-  const rows = await api.db.select().from(games);
-  expect(rows.map((g) => [g.id, g.ownerId])).toEqual([
-    ['mine', account?.id],
-    ['other', null],
-  ]);
+  expect(await ownerOf('mine')).toBe(account?.id);
+  expect(await ownerOf('other')).toBeNull();
 
-  const mine = { ownerId: account?.id ?? '', makerKeyHash };
-  expect(ownsGame({ userId: account?.id ?? null, makerKeyHash: null }, mine)).toBe(true);
-  expect(ownsGame({ userId: null, makerKeyHash }, mine)).toBe(false);
-  expect(ownsGame({ userId: 'stranger', makerKeyHash }, mine)).toBe(false);
+  await api.db.delete(users).where(eq(users.email, 'drafts@example.com'));
+  expect(await ownerOf('mine')).toBeUndefined();
+  expect(await ownerOf('other')).toBeNull();
+});
+
+it("does not give a maker's drafts to a stranger whose login link they open", async () => {
+  const victim = api.browser();
+  await makeDraft(victim, 'wanted');
+  await api
+    .browser()
+    .request('/api/auth/sign-in/magic-link', { json: { email: 'thief@example.com' } });
+  await victim.request(verifyPath(api.loginToken('thief@example.com')));
+  expect(await ownerOf('wanted')).toBeNull();
+});
+
+it('lets only the account, or before login only the cookie, open a game', () => {
+  const makerKeyHash = 'hash';
+  const saved = { ownerId: 'ada', makerKeyHash };
+  expect(ownsGame({ userId: 'ada', makerKeyHash: null }, saved)).toBe(true);
+  expect(ownsGame({ userId: null, makerKeyHash }, saved)).toBe(false);
+  expect(ownsGame({ userId: 'stranger', makerKeyHash }, saved)).toBe(false);
   expect(ownsGame({ userId: null, makerKeyHash }, { ownerId: null, makerKeyHash })).toBe(true);
   const unknown = { ownerId: null, makerKeyHash: null };
   expect(ownsGame({ userId: null, makerKeyHash: null }, unknown)).toBe(false);

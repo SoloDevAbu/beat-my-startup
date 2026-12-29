@@ -3,6 +3,7 @@ import { and, eq, isNull } from 'drizzle-orm';
 import type { Context } from 'hono';
 import { getCookie, setCookie } from 'hono/cookie';
 import { parse } from 'hono/utils/cookie';
+import { getSession } from './auth.ts';
 import type { AppEnv } from './context.ts';
 import { sha256 } from './hash.ts';
 
@@ -19,7 +20,7 @@ export interface Maker {
 const hashKey = async (key: string | undefined) => (key && KEY.test(key) ? sha256(key) : null);
 
 export async function getMaker(c: Context<AppEnv>): Promise<Maker> {
-  const session = await c.get('auth').api.getSession({ headers: c.req.raw.headers });
+  const session = await getSession(c);
   return {
     userId: session?.user.id ?? null,
     makerKeyHash: await hashKey(getCookie(c, COOKIE)),
@@ -31,9 +32,10 @@ export async function getOrCreateMaker(
   c: Context<AppEnv>,
 ): Promise<Maker & { makerKeyHash: string }> {
   const maker = await getMaker(c);
-  if (maker.makerKeyHash) return { ...maker, makerKeyHash: maker.makerKeyHash };
   const bytes = crypto.getRandomValues(new Uint8Array(32));
-  const key = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+  const newKey = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+  const key = (maker.makerKeyHash && getCookie(c, COOKIE)) || newKey;
+  // Also set when it exists, so that the newest draft gets the full time.
   setCookie(c, COOKIE, key, {
     path: '/',
     httpOnly: true,

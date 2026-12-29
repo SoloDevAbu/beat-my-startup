@@ -37,7 +37,9 @@ Newest last. Each entry says what was chosen and why.
     of server logs.
 17. **A browser owns its drafts through a random cookie until its maker signs in.** The database
     keeps only a hash of it. At login the drafts move to the account, and then only the account
-    opens them. A link opened in another browser signs in there, but leaves the drafts behind.
+    opens them. A login link moves drafts only in
+    the browser that asked for it. Otherwise a stranger could send their own link to a maker and take
+    the maker's drafts.
 18. **Every rate limit uses `useLimit`** in `apps/api/src/rate-limit.ts`, including those of Better
     Auth. It counts in one database statement. The keys are hashed because they hold IPs and emails.
 19. **`packages/db` lists `kysely` although it does not use it.** Better Auth brings it in, and pnpm
