@@ -47,6 +47,8 @@ export interface Env extends Partial<Record<(typeof REAL_SETTINGS)[number], stri
   ASSETS: { fetch(url: URL): Promise<Response> };
   /** `fake` needs no keys. `real` needs every one of `REAL_SETTINGS`. */
   SERVICES: string;
+  /** Set for a test site, so that search engines do not list it next to the real one. */
+  HIDE_FROM_SEARCH?: string;
   /** Google sign-in is offered only when both are set. */
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_CLIENT_SECRET?: string;

@@ -1,4 +1,4 @@
-import type { Me } from '@bms/shared';
+import { type Me, SITE_PAGES } from '@bms/shared';
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { csrf } from 'hono/csrf';
@@ -21,7 +21,9 @@ import { prizes } from './prizes.ts';
 import { gamePages, publicGames } from './public-games.ts';
 import { removals } from './removals.ts';
 import { playNames } from './scores.ts';
+import { PAGE_POLICY } from './security-policy.ts';
 import type { Env, Services } from './services.ts';
+import { sitePages } from './site-pages.ts';
 import { winnerData } from './winner-data.ts';
 
 /** `getServices` is a parameter so that tests can pass and inspect their own fakes. */
@@ -34,9 +36,15 @@ export function createApp(getServices: (env: Env) => Services) {
     secureHeaders({ crossOriginResourcePolicy: 'cross-origin' }),
   );
   // The same rule as the other pages, so that a startup can see which visitors we sent.
-  app.use('/g/*', secureHeaders({ referrerPolicy: 'strict-origin-when-cross-origin' }));
+  for (const path of ['/g/*', ...Object.keys(SITE_PAGES)]) {
+    app.use(path, secureHeaders({ referrerPolicy: 'strict-origin-when-cross-origin' }));
+  }
   app.use('/embed/*', embedHeaders);
   app.use(secureHeaders());
+  app.use(async (c, next) => {
+    await next();
+    c.res.headers.set('content-security-policy', PAGE_POLICY);
+  });
   app.use(async (c, next) => {
     const services = getServices(c.env);
     c.set('services', services);
@@ -82,6 +90,7 @@ export function createApp(getServices: (env: Env) => Services) {
   app.route('/api/games', publicGames);
   app.route('/g', gamePages);
   app.route('/embed', embedPages);
+  app.route('/', sitePages);
 
   app.notFound((c) => fail(c, 404, 'not-found', 'There is nothing here.'));
   app.onError((error, c) => {

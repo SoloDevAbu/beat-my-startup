@@ -1,14 +1,38 @@
-/* A plain start. The full visual identity arrives with the later phases. */
+@font-face {
+  font-family: "Jersey 10";
+  src: url("@fontsource/jersey-10/files/jersey-10-latin-400-normal.woff2") format("woff2");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Atkinson Hyperlegible Next";
+  src: url("@fontsource-variable/atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-wght-normal.woff2")
+    format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+}
+
+/*
+ * The site shares its color code with the fight: mint is you, yellow is where the action is, and coral
+ * is what hurts. Pages are night colored, and `.band.roster` is the one light place.
+ */
 :root {
-  --ink: #1b1a17;
-  --paper: #f4e9cd;
-  --flame: #b8321a;
-  color-scheme: light;
+  --ink: #0d1f26;
+  --night: #132b34;
+  --line: #3f6570;
+  --paper: #f1efdc;
+  --mint: #6ff0c0;
+  --yellow: #ffd23f;
+  --coral: #ff5a4f;
+  --pixel: "Jersey 10", ui-monospace, monospace;
+  color-scheme: dark;
   font:
-    1.125rem / 1.5 system-ui,
+    1.125rem / 1.5 "Atkinson Hyperlegible Next",
+    system-ui,
     sans-serif;
-  color: var(--ink);
-  background: var(--paper);
+  color: var(--paper);
+  background: var(--ink);
+  accent-color: var(--mint);
 }
 
 body {
@@ -16,31 +40,100 @@ body {
 }
 
 .page {
-  max-width: 34rem;
+  max-width: 36rem;
+  min-height: 60vh;
   margin: 0 auto;
-  padding: 3rem 1.25rem;
+  padding: 2.5rem 1.25rem 5rem;
 }
 
 h1,
+h2,
+h3 {
+  margin: 0 0 1rem;
+  font-family: var(--pixel);
+  font-weight: 400;
+  line-height: 0.85;
+  text-wrap: balance;
+}
+
+h1 {
+  font-size: clamp(2.75rem, 1.75rem + 4.5vw, 4.5rem);
+}
+
 h2 {
-  font-family: ui-monospace, monospace;
-  line-height: 1.15;
+  font-size: clamp(2.25rem, 1.75rem + 2vw, 3.25rem);
 }
 
-a {
-  color: var(--flame);
+h3 {
+  font-size: 2rem;
 }
 
+.page h2 {
+  margin-top: 2.5rem;
+}
+
+a,
+.link {
+  color: var(--mint);
+  text-underline-offset: 0.2em;
+}
+
+/* Cut corners and a thick lower edge, like a key on an old machine. */
 .button {
+  --cut: 4px;
   display: inline-block;
-  padding: 0.75rem 1.25rem;
-  color: var(--paper);
-  background: var(--flame);
-  box-shadow: 4px 4px 0 var(--ink);
-  text-decoration: none;
+  padding: 0.75rem 1.5rem 1rem;
+  color: var(--ink);
+  background: var(--yellow);
+  box-shadow: inset 0 -5px 0 #c98f00;
+  clip-path: polygon(
+    var(--cut) 0,
+    calc(100% - var(--cut)) 0,
+    calc(100% - var(--cut)) var(--cut),
+    100% var(--cut),
+    100% calc(100% - var(--cut)),
+    calc(100% - var(--cut)) calc(100% - var(--cut)),
+    calc(100% - var(--cut)) 100%,
+    var(--cut) 100%,
+    var(--cut) calc(100% - var(--cut)),
+    0 calc(100% - var(--cut)),
+    0 var(--cut),
+    var(--cut) var(--cut)
+  );
   border: 0;
-  font: inherit;
+  font: 400 1.625rem / 1 var(--pixel);
+  text-align: center;
+  text-decoration: none;
   cursor: pointer;
+}
+
+.button:hover {
+  color: var(--ink);
+  background: #ffe07a;
+}
+
+.button:active {
+  padding: 0.875rem 1.5rem;
+  box-shadow: inset 0 -1px 0 #c98f00;
+}
+
+/* The cut corners would hide an outline around the button. */
+.button:focus-visible {
+  outline-color: var(--ink);
+  outline-offset: -8px;
+}
+
+.button.mint {
+  background: var(--mint);
+  box-shadow: inset 0 -5px 0 #2f9c78;
+}
+
+.button.mint:hover {
+  background: #a5f7da;
+}
+
+.button.mint:active {
+  box-shadow: inset 0 -1px 0 #2f9c78;
 }
 
 .button:disabled,
@@ -53,8 +146,8 @@ a {
   padding: 0;
   border: 0;
   background: none;
-  color: var(--flame);
   font: inherit;
+  text-align: left;
   text-decoration: underline;
   cursor: pointer;
 }
@@ -71,11 +164,25 @@ textarea,
 select {
   box-sizing: border-box;
   width: 100%;
-  padding: 0.75rem;
-  border: 2px solid var(--ink);
-  background: #fffaf0;
-  color: inherit;
+  min-height: 3rem;
+  padding: 0.625rem 0.75rem;
+  border: 0;
+  border-radius: 0;
+  color: var(--ink);
+  background: var(--paper);
+  color-scheme: light;
   font: inherit;
+}
+
+::placeholder {
+  color: #55696b;
+  opacity: 1;
+}
+
+[role="alert"] {
+  padding: 0.5rem 0.75rem;
+  border-left: 6px solid var(--coral);
+  background: var(--night);
 }
 
 .tag {
@@ -83,6 +190,16 @@ select {
   margin: 0;
   padding: 0 0.5rem;
   border: 2px solid;
+}
+
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 /* The fight fills the screen. Its own screens lie on top of it. */
@@ -130,6 +247,7 @@ select {
 .stage-calm input {
   width: 1.25rem;
   height: 1.25rem;
+  min-height: 0;
 }
 
 /* Low enough to keep the boss in view. */
@@ -179,17 +297,16 @@ select {
   color: var(--paper);
 }
 
-.stage h1:focus,
-.stage p:focus {
-  outline: none;
-}
-
 .stage :focus-visible {
   outline-color: var(--paper);
 }
 
+#content:focus {
+  outline: none;
+}
+
 :focus-visible {
-  outline: 3px solid var(--ink);
+  outline: 3px solid var(--mint);
   outline-offset: 3px;
 }
 
@@ -209,12 +326,12 @@ fieldset {
   width: 100%;
   margin: 0;
   padding: 1rem;
-  border: 2px solid var(--ink);
+  border: 2px solid var(--line);
 }
 
 legend {
   padding: 0 0.5rem;
-  font-weight: bold;
+  font: 400 1.625rem / 1 var(--pixel);
 }
 
 .color {
@@ -243,7 +360,7 @@ legend {
 
 .bosses li {
   padding: 0.75rem 0;
-  border-bottom: 2px solid var(--ink);
+  border-bottom: 2px solid var(--line);
   overflow-wrap: anywhere;
 }
 
@@ -253,13 +370,14 @@ legend {
 }
 
 .numbers caption {
+  margin-bottom: 0.5rem;
   text-align: left;
 }
 
 .numbers th,
 .numbers td {
   padding: 0.5rem 0;
-  border-bottom: 2px solid var(--ink);
+  border-bottom: 2px solid var(--line);
   text-align: right;
 }
 
@@ -270,8 +388,8 @@ legend {
 .copy {
   display: block;
   padding: 0.75rem;
-  border: 2px solid var(--ink);
-  background: #fffaf0;
+  border: 2px solid var(--line);
+  background: var(--night);
   overflow-wrap: anywhere;
   user-select: all;
 }
@@ -283,7 +401,7 @@ legend {
 
 .plans li {
   padding: 1.5rem 0;
-  border-top: 2px solid var(--ink);
+  border-top: 2px solid var(--line);
 }
 
 .plans h2 {
@@ -291,9 +409,7 @@ legend {
 }
 
 .plans strong {
-  font:
-    bold 1.75rem ui-monospace,
-    monospace;
+  font: 400 2.5rem / 1 var(--pixel);
 }
 
 .stage .actions {
@@ -309,16 +425,16 @@ legend {
 .snippet {
   display: block;
   padding: 1rem;
-  border: 2px solid var(--ink);
+  border: 2px solid var(--line);
   font-size: 0.875rem;
   overflow-wrap: anywhere;
   user-select: all;
 }
 
+/* The end of a fight */
 .score {
-  font:
-    bold 1.5rem ui-monospace,
-    monospace;
+  color: var(--yellow);
+  font: 400 2.5rem / 1 var(--pixel);
 }
 
 .name-form {
@@ -337,7 +453,7 @@ legend {
 
 .board h2 {
   margin: 0.5rem 0;
-  font-size: 1.25rem;
+  font-size: 2rem;
 }
 
 .board ol {
@@ -355,14 +471,423 @@ legend {
 }
 
 .board .me {
-  color: #ffd23f;
+  color: var(--yellow);
 }
 
+/* A code to type over */
 .prize-code {
   display: block;
   margin: 1rem 0;
   padding: 1rem;
-  border: 2px dashed;
-  font-size: 1.5rem;
+  border: 4px dashed var(--yellow);
+  color: var(--yellow);
+  font: 400 2.5rem / 1 var(--pixel);
   overflow-wrap: anywhere;
+}
+
+/* Long texts to read, not to look at */
+.legal h2 {
+  margin-bottom: 0.5rem;
+  font-size: 2rem;
+}
+
+.legal li {
+  margin-bottom: 0.5rem;
+}
+
+/* Around every page */
+.top,
+.bottom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 0.75rem 1.25rem;
+}
+
+.top a,
+.bottom a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  color: var(--paper);
+  text-decoration: none;
+}
+
+.top a:hover,
+.bottom a:hover {
+  text-decoration: underline;
+}
+
+.top nav,
+.bottom nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.25rem;
+}
+
+.brand {
+  gap: 0.625rem;
+  font: 400 1.625rem / 1 var(--pixel);
+}
+
+.brand svg {
+  width: 1.5rem;
+  color: var(--mint);
+}
+
+.bottom {
+  padding-block: 2rem 3rem;
+  color: #b9c8c4;
+}
+
+.bottom p {
+  margin: 0;
+}
+
+/* The home page. Its top is laid out like the fight. */
+.hero {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  justify-items: center;
+  padding: 0.5rem max(1.25rem, calc((100vw - 69.5rem) / 2)) 7rem;
+  overflow: hidden;
+}
+
+/* Everything else in the hero stands in front of it. */
+.city {
+  position: absolute;
+  z-index: -1;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: min(60%, 24vw + 6rem);
+}
+
+.hero-hud {
+  display: grid;
+  gap: 0.375rem;
+  width: 100%;
+  font: 400 1.5rem / 1 var(--pixel);
+}
+
+.health {
+  display: grid;
+  grid-template-columns: 2fr 2fr 1fr;
+  gap: 4px;
+  height: 14px;
+}
+
+.health i {
+  background: var(--coral);
+  box-shadow: inset 0 -4px 0 #b52c2c;
+}
+
+.hero-boss {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin: 1rem 0 1.25rem;
+}
+
+.portrait,
+.portrait canvas {
+  display: block;
+  width: 100%;
+  image-rendering: pixelated;
+}
+
+.hero-boss .portrait {
+  flex: none;
+  width: clamp(8rem, 22vh, 14rem);
+}
+
+.hero-boss > div {
+  display: grid;
+  justify-items: start;
+  gap: 1rem;
+}
+
+.hero-boss p {
+  position: relative;
+  max-width: 13rem;
+  margin: 0;
+  padding: 0.75rem 1rem;
+  color: var(--ink);
+  background: var(--paper);
+  font: 400 1.375rem / 1 var(--pixel);
+}
+
+.hero-boss p::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: -8px;
+  width: 8px;
+  height: 8px;
+  background: var(--paper);
+}
+
+.hero-you {
+  max-width: 44rem;
+  text-align: center;
+}
+
+.hero-you h1 {
+  margin-bottom: 0.75rem;
+}
+
+.hero-you > p {
+  max-width: 36rem;
+  margin: 0 auto 1rem;
+}
+
+.hero form {
+  grid-template-columns: 1fr;
+  width: 100%;
+  max-width: 36rem;
+  margin: 1.5rem auto 0.75rem;
+  text-align: left;
+}
+
+.hero form .button {
+  width: 100%;
+}
+
+.hero form p {
+  margin: 0;
+}
+
+.hero form [role="status"]:empty {
+  display: none;
+}
+
+.bob {
+  animation: bob 1.2s steps(2, jump-none) infinite alternate;
+}
+
+@keyframes bob {
+  to {
+    transform: translateY(6%);
+  }
+}
+
+/* `contain` makes the fight fill this box instead of the whole screen. */
+.cabinet {
+  text-align: center;
+}
+
+.cabinet-screen {
+  contain: strict;
+  height: calc(100svh - 3rem);
+}
+
+.cabinet-stop {
+  min-height: 2.75rem;
+}
+
+.band {
+  padding: 4rem max(1.25rem, calc((100vw - 69.5rem) / 2));
+}
+
+.roster {
+  color: var(--ink);
+  background: var(--paper);
+}
+
+.roster > p {
+  margin: 0 0 2rem;
+}
+
+.roster-board {
+  display: grid;
+  gap: 2rem;
+}
+
+.roster-grid {
+  grid-template-columns: repeat(5, 1fr);
+  gap: 0.5rem;
+  align-content: start;
+  padding: 0;
+  border: 0;
+}
+
+.roster-grid label {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  cursor: pointer;
+}
+
+.roster-grid .portrait {
+  display: block;
+  width: 100%;
+}
+
+.roster-grid label:hover {
+  box-shadow: 0 0 0 4px #8da39f;
+}
+
+.roster-grid label:has(:checked) {
+  box-shadow: 0 0 0 4px var(--ink);
+}
+
+.roster-grid label:has(:focus-visible) {
+  outline: 4px solid #c2281e;
+  outline-offset: 4px;
+}
+
+.roster-card {
+  display: grid;
+  justify-items: start;
+  align-content: start;
+  gap: 1rem;
+}
+
+.roster-card .portrait {
+  width: 9rem;
+}
+
+.roster-card h3 {
+  margin: 0;
+  font-size: 2.75rem;
+}
+
+.roster-card p {
+  margin: 0.25rem 0 0;
+}
+
+.roster .button:focus-visible {
+  outline-color: var(--ink);
+}
+
+.rounds h2 {
+  margin-bottom: 2rem;
+}
+
+.rounds ol {
+  display: grid;
+  gap: 2rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: round;
+}
+
+.rounds li {
+  display: grid;
+  grid-template-columns: 4.5rem 1fr;
+  align-items: start;
+  counter-increment: round;
+}
+
+.rounds li::before {
+  content: counter(round);
+  grid-row: span 2;
+  color: var(--coral);
+  font: 400 6rem / 0.75 var(--pixel);
+}
+
+.rounds h3 {
+  margin: 0 0 0.25rem;
+}
+
+.rounds p {
+  max-width: 34rem;
+  margin: 0;
+}
+
+.prize {
+  display: grid;
+  gap: 1.5rem;
+  background: var(--night);
+}
+
+.prize blockquote {
+  margin: 0;
+  color: var(--yellow);
+  font: 400 clamp(2.5rem, 1.5rem + 5vw, 5rem) / 0.9 var(--pixel);
+  text-wrap: balance;
+}
+
+.prize p {
+  max-width: 34rem;
+  margin: 0 0 1.5rem;
+}
+
+@media (max-width: 30rem) {
+  .top {
+    gap: 0 0.75rem;
+  }
+
+  .top nav {
+    gap: 0 0.875rem;
+  }
+
+  .brand {
+    font-size: 1.375rem;
+  }
+
+  .top {
+    font-size: 1rem;
+  }
+
+  .hero-boss .button {
+    padding-inline: 0.875rem;
+  }
+}
+
+@media (min-width: 48rem) {
+  .hero form {
+    grid-template-columns: 1fr auto;
+  }
+
+  .hero form label,
+  .hero form p {
+    grid-column: 1 / -1;
+  }
+
+  .hero form .button {
+    width: auto;
+  }
+
+  .roster-board {
+    grid-template-columns: 3fr 2fr;
+    gap: 3rem;
+  }
+
+  .rounds ol {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .prize {
+    grid-template-columns: 3fr 2fr;
+    align-items: center;
+    gap: 3rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bob {
+    animation: none;
+  }
+}
+
+/* Stronger than the rules above, so they stand last. */
+a:hover,
+.link:hover {
+  color: var(--paper);
+}
+
+.stage h1:focus,
+.stage p:focus {
+  outline: none;
+}
+
+.stage .button:focus-visible {
+  outline-color: var(--ink);
 }

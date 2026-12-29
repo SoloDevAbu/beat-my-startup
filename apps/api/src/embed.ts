@@ -4,21 +4,14 @@ import { html } from 'hono/html';
 import type { AppEnv } from './context.ts';
 import { logError } from './log.ts';
 import { fillPage, findGameAndFeatures, gameStart, webApp } from './public-games.ts';
+import { EMBED_POLICY } from './security-policy.ts';
 import { simplePage } from './simple-page.ts';
 
-/**
- * Lets other sites show these pages in a frame, and no others. The sandbox is also in the code that
- * makers copy, but it is repeated here because they can remove it there. It keeps the game from
- * moving the page around it to another address. `allow-same-origin` means our own origin, which
- * the game needs to load its files. It gives no access to the site around the frame.
- */
+/** Lets other sites show these pages in a frame, and no others. */
 export const embedHeaders = createMiddleware(async (c, next) => {
   await next();
   c.res.headers.delete('x-frame-options');
-  c.res.headers.set(
-    'content-security-policy',
-    'sandbox allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads',
-  );
+  c.res.headers.set('content-security-policy', EMBED_POLICY);
   c.res.headers.set('cross-origin-resource-policy', 'cross-origin');
   c.res.headers.set('x-robots-tag', 'noindex');
 });
