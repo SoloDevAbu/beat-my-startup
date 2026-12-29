@@ -224,6 +224,9 @@ importers:
         specifier: 4.3.0
         version: 4.3.0
     devDependencies:
+      '@bms/core':
+        specifier: workspace:*
+        version: link:../core
       '@types/node':
         specifier: 'catalog:'
         version: 22.20.8
