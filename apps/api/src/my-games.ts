@@ -49,16 +49,15 @@ myGames.get('/', async (c) => {
 
 // Every route below gets a game that belongs to the maker. Someone else's game answers exactly like
 // one that does not exist, so nobody can find out which drafts exist.
-for (const path of ['/:slug', '/:slug/*']) {
-  myGames.use(path, async (c, next) => {
-    const slug = slugSchema.safeParse(c.req.param('slug'));
-    if (!slug.success) return notFound(c);
-    const [game] = await createDb(c.env.DB).select().from(games).where(eq(games.slug, slug.data));
-    if (!game || !ownsGame(await getMaker(c), game)) return notFound(c);
-    c.set('game', game);
-    return next();
-  });
-}
+// The pattern also matches "/:slug" itself.
+myGames.use('/:slug/*', async (c, next) => {
+  const slug = slugSchema.safeParse(c.req.param('slug'));
+  if (!slug.success) return notFound(c);
+  const [game] = await createDb(c.env.DB).select().from(games).where(eq(games.slug, slug.data));
+  if (!game || !ownsGame(await getMaker(c), game)) return notFound(c);
+  c.set('game', game);
+  return next();
+});
 
 myGames.get('/:slug', (c) => c.json(toMyGame(c.get('game'))));
 
@@ -71,16 +70,18 @@ myGames.put('/:slug', async (c) => {
     .where(and(eq(games.id, c.get('game').id), eq(games.revision, body.revision)))
     .returning();
   if (!saved) {
-    return fail(c, 409, 'conflict', 'This boss was changed somewhere else. Reload to see it.');
+    return fail(c, 409, 'conflict', 'This boss was changed somewhere else.');
   }
   return c.json(toMyGame(saved));
 });
 
 myGames.delete('/:slug', async (c) => {
-  await createDb(c.env.DB)
+  // A game that was taken down stays, so that its maker cannot remove the record and start again.
+  const [gone] = await createDb(c.env.DB)
     .delete(games)
-    .where(eq(games.id, c.get('game').id));
-  return c.json({ ok: true });
+    .where(and(eq(games.id, c.get('game').id), ne(games.status, 'hidden')))
+    .returning();
+  return gone ? c.json({ ok: true }) : hidden(c);
 });
 
 myGames.post('/:slug/publish', async (c) => {
@@ -113,4 +114,4 @@ myGames.post('/:slug/unpublish', async (c) => {
 });
 
 const hidden = (c: Context) =>
-  fail(c, 403, 'forbidden', 'We took this boss down, so it cannot be published.');
+  fail(c, 403, 'forbidden', 'We took this boss down, so it cannot be published or deleted.');

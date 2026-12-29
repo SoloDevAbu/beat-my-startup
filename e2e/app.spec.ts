@@ -1,13 +1,5 @@
-import AxeBuilder from '@axe-core/playwright';
-import { expect, type Page, test } from '@playwright/test';
-
-/** Saves a screenshot and fails on serious accessibility problems. */
-async function checkPage(page: Page, name: string) {
-  await page.screenshot({ path: test.info().outputPath(`${name}.png`), fullPage: true });
-  const { violations } = await new AxeBuilder({ page }).exclude('canvas').analyze();
-  const serious = violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
-  expect(serious.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(', ')}`)).toEqual([]);
-}
+import { expect, test } from '@playwright/test';
+import { checkPage } from './check-page.ts';
 
 // The full fight is added here together with the game in Phase 2.
 test('a visitor can open the demo boss from the home page', async ({ page }) => {

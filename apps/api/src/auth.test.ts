@@ -125,11 +125,11 @@ it('lets only one of several uses of a link at the same moment sign in', async (
 it('limits login requests per visitor', async () => {
   const { request } = api.browser();
   const statuses: number[] = [];
-  for (let i = 0; i < 7; i++) {
+  for (let i = 0; i < 12; i++) {
     const json = { email: `visitor${i}@example.com` };
     statuses.push((await request('/api/auth/sign-in/magic-link', { json })).status);
   }
-  expect(statuses).toEqual([200, 200, 200, 200, 200, 429, 429]);
+  expect(statuses).toEqual([...Array(10).fill(200), 429, 429]);
 });
 
 it('shows the fake inbox on a local address only', async () => {

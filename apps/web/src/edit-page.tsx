@@ -6,14 +6,22 @@ import {
   type BossConfig,
   bossConfigSchema,
   DIFFICULTIES,
+  type ErrorCode,
   type MyGame,
   PROP_IDS,
   TAUNT_COUNT,
   TEXT_LIMITS,
 } from '@bms/shared';
-import { type FormEvent, useId, useState } from 'react';
+import { type FormEvent, type MouseEvent, useEffect, useId, useRef, useState } from 'react';
 import { Link, useLocation } from 'wouter';
-import { deleteMyGame, fetchMyGame, messageOf, saveMyGame, setPublished } from './api.ts';
+import {
+  ApiRequestError,
+  deleteMyGame,
+  fetchMyGame,
+  messageOf,
+  saveMyGame,
+  setPublished,
+} from './api.ts';
 import { StatusTag } from './status-tag.tsx';
 import { useLoad } from './use-load.ts';
 
@@ -21,18 +29,52 @@ export function EditPage({ slug }: { slug: string }) {
   const state = useLoad(slug, (signal) => fetchMyGame(slug, signal));
   if (!state) return <main className="page">Finding your boss…</main>;
   if ('error' in state) {
+    const isMissing = hasCode(state.error, 'not-found');
     return (
       <main className="page">
-        <h1>You can't edit this one</h1>
+        <h1>{isMissing ? "You can't edit this one" : 'Your boss did not load'}</h1>
         <p role="alert">{messageOf(state.error)}</p>
-        <p>
-          If you made it, <Link href={`/login?next=/edit/${slug}`}>sign in</Link> or open it in the
-          browser you made it with.
-        </p>
+        {isMissing ? (
+          <p>
+            If you made it, <Link href={`/login?next=/edit/${slug}`}>sign in</Link> or open it in
+            the browser you made it with.
+          </p>
+        ) : (
+          <button type="button" className="button" onClick={() => window.location.reload()}>
+            Try again
+          </button>
+        )}
       </main>
     );
   }
   return <Editor initial={state.data} />;
+}
+
+const hasCode = (error: unknown, code: ErrorCode) =>
+  error instanceof ApiRequestError && error.code === code;
+
+const LINES = {
+  introLine: 'When the fight starts',
+  enrageLine: 'When it gets angry',
+  defeatLine: 'When the player wins',
+  victoryLine: 'When the player loses',
+} as const;
+
+/** The first problem, with the same name as the field on the page. */
+function findProblem(config: BossConfig): string | null {
+  const issue = bossConfigSchema.safeParse(config).error?.issues[0];
+  if (!issue) return null;
+  const [field, index] = issue.path;
+  const number = typeof index === 'number' ? ` ${index + 1}` : '';
+  const labels: Record<string, string> = {
+    ...LINES,
+    bossName: 'Boss name',
+    bossTitle: 'Title',
+    productName: 'Product name',
+    attacks: `Name of attack${number}`,
+    taunts: `Joke${number}`,
+  };
+  return `${labels[String(field)] ?? 'Your boss'}: ${issue.message}`;
 }
 
 /** "aimed-shot" becomes "Aimed shot". */
@@ -43,57 +85,85 @@ function Editor({ initial }: { initial: MyGame }) {
   const [config, setConfig] = useState(initial.config);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ text: string; isError: boolean } | null>(null);
-  const [confirmDelete, setConfirmDelete] = useState(false);
+  /** The version that was saved somewhere else while this page was open. */
+  const [other, setOther] = useState<MyGame | null>(null);
+  const messageBox = useRef<HTMLParagraphElement>(null);
   const [, navigate] = useLocation();
 
+  const isChanged = config !== game.config;
+  useEffect(() => {
+    if (!isChanged) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [isChanged]);
+
   const change = (part: Partial<BossConfig>) => {
-    setConfig({ ...config, ...part });
+    setConfig((now) => ({ ...now, ...part }));
     setMessage(null);
   };
-  const isChanged = config !== game.config;
 
+  /** One at a time. Buttons stay enabled, because disabling one takes the keyboard focus away. */
   const run = async (action: () => Promise<string | null>) => {
+    if (busy) return;
     setBusy(true);
     setMessage(null);
     try {
       const text = await action();
       if (text) setMessage({ text, isError: false });
     } catch (problem) {
-      setMessage({ text: messageOf(problem), isError: true });
+      const text = hasCode(problem, 'not-found')
+        ? 'We cannot find this boss for you. If you signed out, sign in again in another tab, then save here.'
+        : messageOf(problem);
+      setMessage({ text, isError: true });
     } finally {
       setBusy(false);
     }
   };
 
-  /** Keeps the saved version, so that later steps use the new revision. */
-  const keep = (saved: MyGame) => {
+  /** Returns false when the maker must first choose between two versions. */
+  const save = async (revision: number): Promise<boolean> => {
+    const sent = config;
+    let saved: MyGame;
+    try {
+      saved = await saveMyGame(game.slug, { revision, config: sent });
+    } catch (problem) {
+      if (!hasCode(problem, 'conflict')) throw problem;
+      saved = await fetchMyGame(game.slug, new AbortController().signal);
+      // The same content means that our own save worked and only its answer was lost.
+      if (JSON.stringify(saved.config) !== JSON.stringify(bossConfigSchema.parse(sent))) {
+        setOther(saved);
+        return false;
+      }
+    }
+    setOther(null);
     setGame(saved);
-    setConfig(saved.config);
+    // Keep what was typed while the request was running.
+    setConfig((now) => (now === sent ? saved.config : now));
+    return true;
   };
-  const save = async () => {
-    if (isChanged) keep(await saveMyGame(game.slug, { revision: game.revision, config }));
+
+  const setLive = async (live: boolean) => {
+    const { status } = await setPublished(game.slug, live);
+    // Only the status. A new revision here would hide a change that was made in another tab.
+    setGame((now) => ({ ...now, status }));
+    // The pressed button disappears, so give the keyboard focus a place to go.
+    messageBox.current?.focus();
   };
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const button = (event.nativeEvent as SubmitEvent).submitter;
-    // The browser checks length and empty fields. This finds the rest, such as repeated attacks.
-    const problem = bossConfigSchema.safeParse(config).error?.issues[0];
-    if (problem) {
-      setMessage({
-        text: `${readable(String(problem.path[0]))}: ${problem.message}`,
-        isError: true,
-      });
-      return;
-    }
+    const publish = (event.nativeEvent as SubmitEvent).submitter?.getAttribute('value');
+    const problem = findProblem(config);
+    if (problem) return setMessage({ text: problem, isError: true });
     void run(async () => {
-      await save();
-      if (button?.getAttribute('value') !== 'publish') return 'Saved.';
+      if (isChanged && !(await save(game.revision))) return null;
+      if (publish !== 'publish') return 'Saved.';
       if (!game.saved) {
         navigate(`/login?next=/edit/${game.slug}`);
         return null;
       }
-      keep(await setPublished(game.slug, true));
+      await setLive(true);
       return 'Your boss is live. Go and share it!';
     });
   };
@@ -173,34 +243,54 @@ function Editor({ initial }: { initial: MyGame }) {
         <AttackFields attacks={config.attacks} onChange={(attacks) => change({ attacks })} />
         <TauntFields taunts={config.taunts} onChange={(taunts) => change({ taunts })} />
 
-        {(
-          [
-            ['introLine', 'When the fight starts'],
-            ['enrageLine', 'When it gets angry'],
-            ['defeatLine', 'When the player wins'],
-            ['victoryLine', 'When the player loses'],
-          ] as const
-        ).map(([name, label]) => (
+        {(Object.keys(LINES) as (keyof typeof LINES)[]).map((name) => (
           <TextField
             key={name}
-            label={label}
+            label={LINES[name]}
             value={config[name]}
             max={TEXT_LIMITS.line}
             onChange={(text) => change({ [name]: text })}
           />
         ))}
 
+        {other && (
+          <div role="alert">
+            <p>This boss was changed somewhere else, for example in another tab.</p>
+            <div className="actions">
+              <button
+                type="button"
+                className="button"
+                onClick={() => run(async () => ((await save(other.revision)) ? 'Saved.' : null))}
+              >
+                Keep my version
+              </button>
+              <button
+                type="button"
+                className="link"
+                onClick={() => {
+                  setGame(other);
+                  setConfig(other.config);
+                  setOther(null);
+                }}
+              >
+                Use the other version
+              </button>
+            </div>
+          </div>
+        )}
         <div className="actions">
-          <button type="submit" className="button" disabled={busy || !isChanged}>
+          <button type="submit" className="button" aria-disabled={busy}>
             Save
           </button>
           {game.status === 'draft' && (
-            <button type="submit" value="publish" className="button" disabled={busy}>
+            <button type="submit" value="publish" className="button" aria-disabled={busy}>
               {game.saved ? 'Publish' : 'Sign in to publish'}
             </button>
           )}
         </div>
-        <p role={message?.isError ? 'alert' : 'status'}>{message?.text}</p>
+        <p ref={messageBox} tabIndex={-1} role={message?.isError ? 'alert' : 'status'}>
+          {message?.text}
+        </p>
       </form>
 
       <div className="actions">
@@ -208,11 +298,10 @@ function Editor({ initial }: { initial: MyGame }) {
           <button
             type="button"
             className="link"
-            disabled={busy}
+            aria-disabled={busy}
             onClick={() =>
               run(async () => {
-                const saved = await setPublished(game.slug, false);
-                setGame({ ...saved, config: game.config });
+                await setLive(false);
                 return 'Your boss is hidden from players.';
               })
             }
@@ -223,9 +312,9 @@ function Editor({ initial }: { initial: MyGame }) {
         <button
           type="button"
           className="link"
-          disabled={busy}
+          aria-disabled={busy}
           onClick={() => {
-            if (!confirmDelete) return setConfirmDelete(true);
+            if (!window.confirm('Delete this boss for good? This cannot be undone.')) return;
             void run(async () => {
               await deleteMyGame(game.slug);
               navigate(game.saved ? '/dashboard' : '/');
@@ -233,9 +322,19 @@ function Editor({ initial }: { initial: MyGame }) {
             });
           }}
         >
-          {confirmDelete ? 'Yes, delete it for good' : 'Delete this boss'}
+          Delete this boss
         </button>
-        {game.saved && <Link href="/dashboard">All your bosses</Link>}
+        {game.saved && (
+          <Link
+            href="/dashboard"
+            onClick={(event) => {
+              const leave = !isChanged || window.confirm('Leave without saving your changes?');
+              if (!leave) event.preventDefault();
+            }}
+          >
+            All your bosses
+          </Link>
+        )}
       </div>
     </main>
   );
@@ -287,6 +386,10 @@ function SelectField<T extends string>({ label, value, options, onChange }: Sele
   );
 }
 
+/** The pressed button may disappear, so keep the keyboard focus near it. */
+const focusGroup = (event: MouseEvent<HTMLButtonElement>) =>
+  event.currentTarget.closest('fieldset')?.focus();
+
 function AttackFields({
   attacks,
   onChange,
@@ -297,13 +400,13 @@ function AttackFields({
   const unused = ATTACK_IDS.filter((id) => !attacks.some((attack) => attack.id === id));
   const [next] = unused;
   return (
-    <fieldset>
+    <fieldset tabIndex={-1}>
       <legend>Attacks, first to last</legend>
       {attacks.map((attack, index) => {
         const replace = (part: Partial<typeof attack>) =>
           onChange(attacks.map((old) => (old === attack ? { ...old, ...part } : old)));
         return (
-          <div key={attack.id} className="group">
+          <div key={index} className="group">
             <SelectField
               label={`Attack ${index + 1}`}
               value={attack.id}
@@ -320,7 +423,10 @@ function AttackFields({
               <button
                 type="button"
                 className="link"
-                onClick={() => onChange(attacks.filter((old) => old !== attack))}
+                onClick={(event) => {
+                  focusGroup(event);
+                  onChange(attacks.filter((old) => old !== attack));
+                }}
               >
                 Remove attack {index + 1}
               </button>
@@ -349,7 +455,7 @@ function TauntFields({
   onChange: (taunts: string[]) => void;
 }) {
   return (
-    <fieldset>
+    <fieldset tabIndex={-1}>
       <legend>Jokes during the fight</legend>
       {taunts.map((taunt, index) => (
         <div key={index} className="group">
@@ -363,7 +469,10 @@ function TauntFields({
             <button
               type="button"
               className="link"
-              onClick={() => onChange(taunts.filter((_, i) => i !== index))}
+              onClick={(event) => {
+                focusGroup(event);
+                onChange(taunts.filter((_, i) => i !== index));
+              }}
             >
               Remove joke {index + 1}
             </button>

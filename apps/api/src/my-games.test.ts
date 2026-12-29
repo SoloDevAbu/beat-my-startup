@@ -162,5 +162,7 @@ it('does not let a maker bring back a game that an admin took down', async () =>
     const response = await maker.request(`/api/my/games/banned/${path}`, { method: 'POST' });
     expect(await code(response)).toBe('forbidden');
   }
+  const removal = await maker.request('/api/my/games/banned', { method: 'DELETE' });
+  expect(await code(removal)).toBe('forbidden');
   expect((await row('banned'))?.status).toBe('hidden');
 });

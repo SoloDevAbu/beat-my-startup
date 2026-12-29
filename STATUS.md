@@ -16,6 +16,8 @@ requests before starting anything.
 - Tables for games and AI calls in `packages/db`, with migrations tested on a local D1.
 - Sign-in by email link, on `/login`. With fakes, the email is on `/api/dev/inbox` (local only).
   Google sign-in is built but only its redirect was tested, because it needs real keys.
+- Makers edit, publish and delete their games on `/edit/:slug`, and see them on `/dashboard`. Tests
+  prove that nobody else can. No page creates a game yet: tests put one in the database.
 - Fake AI (`packages/ai/src/fake.ts`), email and payments (`apps/api/src/fakes`). The API gets every
   service from `apps/api/src/services.ts`. No page uses them yet.
 - Safe website reader in `packages/ai/src/site`. The API does not use it yet.
