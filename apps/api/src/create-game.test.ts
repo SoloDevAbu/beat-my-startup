@@ -64,7 +64,10 @@ describe('POST /api/games', () => {
 
   it('asks the AI only once for the same site', async () => {
     const first = await make(api.browser(), 'taskly.example');
-    api.services.site = { open: () => () => Promise.reject(new Error('should not be read')) };
+    api.services.site = {
+      ...api.services.site,
+      open: () => () => Promise.reject(new Error('should not be read')),
+    };
     const second = await make(api.browser(), 'https://www.taskly.example/?ref=x');
     expect(second.config).toEqual(first.config);
     expect(second.slug).not.toBe(first.slug);
@@ -91,7 +94,11 @@ describe('POST /api/games', () => {
 
   it('does not keep a boss for others when the page could not be read', async () => {
     const refuse = async () => new Response('no', { status: 403 });
-    const network = { fetch: refuse, resolveHost: async () => ['93.184.215.14'] };
+    const network = {
+      fetch: refuse,
+      resolveHost: async () => ['93.184.215.14'],
+      lookupTxt: async () => [],
+    };
     api.services.site = createSiteAccess(network);
     expect((await make(api.browser(), 'taskly.example')).config.bossName).toBe('The Deadline');
     expect(await api.db.select().from(siteBosses)).toHaveLength(0);
@@ -179,7 +186,11 @@ describe('createSiteAccess', () => {
     const fetcher = vi.fn(
       async () => new Response(null, { status: 302, headers: { location: 'https://bms.com/' } }),
     );
-    const network = { fetch: fetcher, resolveHost: async () => ['93.184.215.14'] };
+    const network = {
+      fetch: fetcher,
+      resolveHost: async () => ['93.184.215.14'],
+      lookupTxt: async () => [],
+    };
     const read = createSiteAccess(network, own).open();
     await expect(read(new URL(start), { types: [], maxBytes: 1 })).rejects.toMatchObject({
       reason: 'not-allowed',

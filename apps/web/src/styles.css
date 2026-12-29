@@ -143,6 +143,15 @@ legend {
   overflow-wrap: anywhere;
 }
 
+.copy {
+  display: block;
+  padding: 0.75rem;
+  border: 2px solid var(--ink);
+  background: #fffaf0;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
 .plans {
   padding: 0;
   list-style: none;

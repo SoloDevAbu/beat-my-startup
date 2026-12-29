@@ -13,6 +13,8 @@ export type AppEnv = {
     auth: Auth;
     /** Set only behind the check in `my-games.ts`, so it always belongs to the maker. */
     game: typeof games.$inferSelect;
+    /** Set only for the domain check: who says that `site` is theirs. */
+    claim: { ownerId: string; site: URL; token: string };
   };
 };
 

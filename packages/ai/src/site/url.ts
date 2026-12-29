@@ -93,9 +93,15 @@ export function isPublicIp(address: string): boolean {
   return ip.kind() === 'ipv4' || (ip.toByteArray()[0] ?? 0) >> 5 === 1;
 }
 
-/** For addresses from `parseSiteUrl`. Two addresses with the same key show the same page, so they can share one saved boss. */
+/** The host without "www." and without the trailing dot that some addresses have. */
+export const bareHost = (url: URL) => url.hostname.replace(/\.$/, '').replace(/^www\./, '');
+
+/**
+ * For addresses from `parseSiteUrl`. Two addresses with the same key show the same page, so they can
+ * share one saved boss.
+ */
 export function siteCacheKey(url: URL): string {
-  const host = url.hostname.replace(/\.$/, '').replace(/^www\./, '');
+  const host = bareHost(url);
   let path = url.pathname;
   while (path.endsWith('/')) path = path.slice(0, -1);
   const params = new URLSearchParams(url.searchParams);
