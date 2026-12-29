@@ -225,6 +225,16 @@ const laserSweep: Attack = (a, level) => {
       const spin = (-from * 0.92) / length;
       a.zone({ shape: 'beam', x, y, angle, spin, half: 11 }, warn, length);
       a.at(0.35 + i * every + warn, () => a.fire());
+      // Waiting on the safe side would be too easy, so marked shots keep the player moving there.
+      const aim = a.warning(0.5);
+      for (const wait of [warn, warn + 0.55]) {
+        const start = 0.35 + i * every + wait;
+        a.at(start, () => {
+          const at = a.aim();
+          a.zone({ shape: 'beam', x, y, angle: at, spin: 0, half: 5 }, aim);
+          a.at(start + aim, () => a.shoot(x, y, at, 400));
+        });
+      }
     });
   }
   return 0.35 + sweeps * every + 0.2;

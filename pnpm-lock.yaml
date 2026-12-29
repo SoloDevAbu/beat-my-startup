@@ -62,6 +62,9 @@ importers:
       '@bms/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@bms/game':
+        specifier: workspace:*
+        version: link:../../packages/game
       '@bms/shared':
         specifier: workspace:*
         version: link:../../packages/shared

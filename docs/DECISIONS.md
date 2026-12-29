@@ -86,7 +86,7 @@ Newest last. Each entry says what was chosen and why.
     the title, preview tags, a readable start and the game data, so the app needs no second request.
     `pnpm dev` serves that page without this step. Use `pnpm preview` to see it.
 37. **We draw preview pictures ourselves, in pixels, as PNG files.** The usual libraries add megabytes to
-    the Worker and need a font file. Ours are about 5 kB. The font has only Latin letters, so a name in
+    the Worker and need a font file. Ours are about 10 kB. The font has only Latin letters, so a name in
     another script is replaced on the picture, but not in the title and description next to it.
 38. **A person's daily limit counts games, a network's limit counts tries.** A mistyped address
     should not cost a game. Clearing cookies gives new games, so the network limit is the real
@@ -168,3 +168,15 @@ Newest last. Each entry says what was chosen and why.
     only shows that the page works without clips there.
 70. **`SERVICES=real` starts only when every setting is there**, and the error names what is missing.
     Half a setup, such as real payments with fake emails, would take money and then fail people.
+68. **All art is drawn by our own code** (`packages/game/src/art`), not loaded from picture files. Any
+    brand colors work, the download stays small and nothing has a third-party license. Bosses are 72 by
+    72 pixels, and one art pixel is 2 by 2 world units everywhere.
+69. **Warnings are drawn into a layer of 180 by 320 pixels** that is scaled up with hard edges. They get the
+    pixel look, and it costs less than drawing them at full size.
+70. **The pixel font writes only letters that it has.** A boss with a Japanese name, for example, uses
+    the system font instead of showing gaps.
+71. **Marked shots follow the laser sweep.** Before, an average simulated player was almost never hit,
+    because one side of the screen was always safe.
+72. **All sound is made while playing, with the browser's own audio.** No sound files, no licenses and
+    nothing to download. A boss always gets the same song, from its body, name and arena.
+73. **A clip has the sound that the player hears.** Someone who muted the fight gets a silent clip.
