@@ -2,7 +2,9 @@
 
 Update this file after every merge. A new session must be able to continue from it alone.
 
-**Now:** Phase 1 (Foundation), in progress.
+**Now:** Phase 1 (Foundation) is done, except that the owner must still protect
+`main` (see the end). Phases 2, 3 and 6 are in progress, each in its own branch. Check the open pull
+requests before starting anything.
 
 ## What works
 
@@ -12,19 +14,25 @@ Update this file after every merge. A new session must be able to continue from 
   the AI, payment and email interfaces.
 - Plans and limits in `packages/core`.
 - Tables for games and AI calls in `packages/db`, with migrations tested on a local D1.
+- Sign-in by email link, on `/login`. With fakes, the email is on `/api/dev/inbox` (local only).
+  Google sign-in is built but only its redirect was tested, because it needs real keys.
 - Fake AI (`packages/ai/src/fake.ts`), email and payments (`apps/api/src/fakes`). The API gets every
   service from `apps/api/src/services.ts`. No page uses them yet.
 - The site reader in `packages/ai/src/site`: opens a public website safely and finds the product's
   name, words and brand colors. Tested with a fake network only, and nothing uses it yet.
-
 - CI (`.github/workflows/ci.yml`) runs 7 jobs in parallel: types and lint, unit and database tests,
   build and size, browser tests at phone and desktop size with an accessibility check, secret scan,
   dependency scan and code scan. `CI passed` is green only when all of them are.
+  A full run took 3 min 4 s. When GitHub is busy, jobs can wait several minutes to start.
+- Proof that CI catches broken changes: PR 5 (type error), PR 6 (failing test) and PR 7 (fake secret)
+  each failed in the expected job, which turned `CI passed` red. They are closed and were never merged.
 
 ## Next
 
-1. Open test PRs that prove broken changes are blocked.
-2. Phase 2 (the fight) and Phase 3 (URL to boss) can run in parallel.
+1. Phase 2 (in progress): the fight. Add a full fight to `e2e/app.spec.ts` with it.
+2. Phase 3 (in progress): website URL to boss.
+3. Phase 6 (in progress): accounts and dashboard.
+4. Staging and production workflows, rollback steps and the backup guide are part of Phase 8.
 
 ## How to run it
 
@@ -57,3 +65,6 @@ and commit the migration. Never edit a migration that is already on `main`.
 - Protect `main`: in Settings, Rules, Rulesets, choose New ruleset, Import a ruleset, and pick
   `.github/protect-main.json`. It requires a PR, a green `CI passed` on an up-to-date branch and no
   serious code scan findings. Until then GitHub does not stop a merge on red, so check it by hand.
+- **Google sign-in:** create an OAuth client in Google Cloud Console. Its redirect address is
+  `<APP_ORIGIN>/api/auth/callback/google`. Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
+- **Login itself:** set `APP_ORIGIN` and a random `BETTER_AUTH_SECRET` (`openssl rand -base64 32`).

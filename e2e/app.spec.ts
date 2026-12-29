@@ -23,3 +23,26 @@ test('a wrong link shows a friendly message', async ({ page }) => {
   await expect(page.getByRole('alert')).toHaveText('This game does not exist.');
   await checkPage(page, 'missing-game');
 });
+
+test('a maker can sign in with a link from an email, and out again', async ({ page }, info) => {
+  const email = `${info.project.name}@example.com`;
+  await page.goto('/dashboard');
+  await expect(page.getByRole('heading', { name: 'Save your boss' })).toBeVisible();
+  await checkPage(page, 'login');
+  await page.getByLabel('Email').fill(email);
+  await page.getByRole('button', { name: 'Email me a link' }).click();
+  await expect(page.getByRole('heading', { name: 'Check your email' })).toBeVisible();
+
+  await page.goto('/api/dev/inbox');
+  const message = page.getByRole('article').filter({ hasText: email });
+  await message.getByRole('link').first().click();
+  await checkPage(page, 'confirm-login');
+  await page.getByRole('link', { name: 'Sign in' }).click();
+  await expect(page.getByText(`Signed in as ${email}`)).toBeVisible();
+  await checkPage(page, 'dashboard');
+
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await expect(page.getByRole('heading', { name: 'Beat My Startup' })).toBeVisible();
+  await page.goto('/dashboard');
+  await expect(page.getByRole('heading', { name: 'Save your boss' })).toBeVisible();
+});

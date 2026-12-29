@@ -44,3 +44,16 @@ Newest last. Each entry says what was chosen and why.
 19. **`CI passed` stands for every CI job.** It fails unless all of them succeeded, so jobs can be
     added or renamed without changing the repository settings. Code scan findings are the exception:
     that job only reports them, so a separate rule on `main` blocks high and critical ones.
+20. **Login links open a page with a button.** Mail scanners open links, and a link that signs in
+    directly would be used up before the person sees it. The token sits after `#`, so it stays out
+    of server logs.
+21. **A browser owns its drafts through a random cookie until its maker signs in.** The database
+    keeps only a hash of it. At login the drafts move to the account, and then only the account
+    opens them. A login link moves drafts only in the browser that asked for it. Otherwise a
+    stranger could send their own link to a maker and take the maker's drafts.
+22. **Every rate limit uses `useLimit`** in `apps/api/src/rate-limit.ts`, including those of Better
+    Auth. It counts in one database statement. The keys are hashed because they hold IPs and emails.
+23. **`packages/db` lists `kysely` although it does not use it.** Better Auth brings it in, and pnpm
+    would otherwise install a second copy of Drizzle whose types do not match the first.
+24. **Check `ON DELETE` in generated migrations.** drizzle-kit drops it when it adds a column with a
+    foreign key, so migration 0001 was corrected by hand before it was merged.

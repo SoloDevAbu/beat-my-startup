@@ -1,0 +1,84 @@
+import { FakeAiProvider } from '@bms/ai';
+import { createDb } from '@bms/db';
+import { createTestD1 } from '@bms/db/testing';
+import { expect } from 'vitest';
+import { createApp } from './app.ts';
+import { FakeEmailProvider } from './fakes/email.ts';
+import { FakePaymentProvider } from './fakes/payments.ts';
+import type { Env, Services } from './services.ts';
+
+const ORIGIN = 'http://localhost';
+
+/** The whole API on an empty local database, with fake services that tests can look into. */
+export async function createTestApi(extraEnv: Partial<Env> = {}) {
+  const { d1, dispose } = await createTestD1();
+  const email = new FakeEmailProvider();
+  const services: Services = {
+    ai: new FakeAiProvider('{}'),
+    email,
+    payments: new FakePaymentProvider(),
+  };
+  const app = createApp(() => services);
+  const env: Env = { DB: d1, SERVICES: 'fake', ...extraEnv };
+  let visitors = 0;
+
+  /** A browser of its own: it keeps cookies and has its own IP address. */
+  function browser() {
+    const cookies = new Map<string, string>();
+    visitors += 1;
+    const ip = `192.0.2.${visitors}`;
+
+    const request = async (path: string, init: { method?: string; json?: unknown } = {}) => {
+      const headers = new Headers({ origin: ORIGIN, 'cf-connecting-ip': ip });
+      if (cookies.size > 0) {
+        headers.set('cookie', [...cookies].map(([name, value]) => `${name}=${value}`).join('; '));
+      }
+      if (init.json !== undefined) headers.set('content-type', 'application/json');
+      const response = await app.request(
+        new URL(path, ORIGIN).href,
+        {
+          method: init.method ?? (init.json === undefined ? 'GET' : 'POST'),
+          headers,
+          body: init.json === undefined ? null : JSON.stringify(init.json),
+        },
+        env,
+      );
+      for (const line of response.headers.getSetCookie()) {
+        const [pair = ''] = line.split(';');
+        const at = pair.indexOf('=');
+        if (/max-age=0/i.test(line)) cookies.delete(pair.slice(0, at));
+        else cookies.set(pair.slice(0, at), pair.slice(at + 1));
+      }
+      return response;
+    };
+
+    /** Follows the same steps as a person: ask for a link, open the email, press the button. */
+    const signIn = async (address: string) => {
+      const asked = await request('/api/auth/sign-in/magic-link', {
+        json: { email: address, callbackURL: '/dashboard' },
+      });
+      expect(asked.status).toBe(200);
+      const verified = await request(verifyPath(loginToken(address)));
+      expect(verified.headers.get('location')).toBe(`${ORIGIN}/dashboard`);
+    };
+    return { request, signIn, cookies };
+  }
+
+  /** The secret part of the newest login link sent to this address. */
+  function loginToken(address: string): string {
+    const message = email.outbox.findLast((m) => m.kind === 'magic-link' && m.to === address);
+    const link = /https?:\/\/\S+/.exec(message?.text ?? '')?.[0] ?? '';
+    const token = new URLSearchParams(new URL(link).hash.slice(1)).get('token');
+    if (!token) throw new Error(`No login link was sent to ${address}`);
+    return token;
+  }
+
+  return { app, env, db: createDb(d1), email, browser, loginToken, dispose };
+}
+
+export const verifyPath = (token: string) =>
+  `/api/auth/magic-link/verify?${new URLSearchParams({
+    token,
+    callbackURL: '/dashboard',
+    errorCallbackURL: '/login',
+  })}`;

@@ -6,4 +6,9 @@ export const LIMITS = {
   /** Target for one new game ($0.01). */
   aiCostPerGameMicros: 10_000,
   playSessionMinutes: 15,
+  loginLinkMinutes: 15,
+  /** Links to one address, asked for by one visitor. */
+  loginEmailsPerVisitor: { max: 3, windowSeconds: 3_600 },
+  /** Links to one address, whoever asks. Higher, because a stranger can use these up. */
+  loginEmailsPerAddress: { max: 20, windowSeconds: 3_600 },
 } as const;
