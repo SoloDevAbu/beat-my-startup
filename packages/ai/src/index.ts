@@ -4,6 +4,7 @@ export * from './boss/generate.ts';
 export { PROMPT_VERSION } from './boss/prompt.ts';
 export { findOwnNames, isHostile, isSafeText } from './boss/safe-text.ts';
 export * from './fake.ts';
+export * from './merge/config.ts';
 export { createSampleAi } from './samples.ts';
 export * from './site/facts.ts';
 export * from './site/ownership.ts';

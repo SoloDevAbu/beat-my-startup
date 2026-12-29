@@ -4,6 +4,8 @@ import { createDb, gameDays, games } from '@bms/db';
 import {
   domainProofSchema,
   gameStatsSchema,
+  gameWords,
+  isMerge,
   type MyGame,
   type MyGames,
   myGameSchema,
@@ -62,7 +64,7 @@ myGames.get('/', async (c) => {
     .orderBy(desc(games.createdAt));
   const list = rows.map(({ game, total }) => ({
     ...game,
-    bossName: game.config.bossName,
+    bossName: gameWords(game.config).name,
     total,
   }));
   const max = maxPublished(await loadEntitlements(db, userId, Date.now()));
@@ -87,7 +89,11 @@ myGames.get('/:slug', async (c) => c.json(toMyGame(c.get('game'), await paidBy(c
 
 myGames.put('/:slug', async (c) => {
   const body = await readJson(c, updateGameSchema);
-  if (!body) return fail(c, 400, 'invalid-request', 'Some of the boss is missing or too long.');
+  if (!body) return fail(c, 400, 'invalid-request', 'Some of the game is missing or too long.');
+  // The plays and scores of one kind mean nothing for the other.
+  if (isMerge(body.config) !== isMerge(c.get('game').config)) {
+    return fail(c, 400, 'invalid-request', 'A game cannot turn into another kind of game.');
+  }
   const unsafe = findUnsafeText(c.get('game'), textsOf(body.config));
   if (unsafe !== undefined) return refuseText(c, unsafe);
   const [saved] = await createDb(c.env.DB)
@@ -96,7 +102,7 @@ myGames.put('/:slug', async (c) => {
     .where(and(eq(games.id, c.get('game').id), eq(games.revision, body.revision)))
     .returning();
   if (!saved) {
-    return fail(c, 409, 'conflict', 'This boss was changed somewhere else.');
+    return fail(c, 409, 'conflict', 'This game was changed somewhere else.');
   }
   return c.json(toMyGame(saved, await paidBy(c)));
 });
@@ -112,7 +118,7 @@ myGames.delete('/:slug', async (c) => {
 
 myGames.post('/:slug/publish', async (c) => {
   const game = c.get('game');
-  if (!game.ownerId) return fail(c, 401, 'not-signed-in', 'Sign in to publish your boss.');
+  if (!game.ownerId) return fail(c, 401, 'not-signed-in', 'Sign in to publish your game.');
   if (game.status === 'hidden') return hidden(c);
   const db = createDb(c.env.DB);
   if (await isPageBlocked(db, game)) return fail(c, 403, 'forbidden', PAGE_IS_BLOCKED);
@@ -127,7 +133,7 @@ myGames.post('/:slug/publish', async (c) => {
     .where(and(eq(games.id, game.id), ne(games.status, 'hidden'), sql`${others} < ${max}`))
     .returning();
   if (saved) return c.json(toMyGame(saved, paid));
-  const message = `Your plan allows ${max} published bosses. Unpublish one first.`;
+  const message = `Your plan allows ${max} published games. Unpublish one first.`;
   return fail(c, 403, 'plan-required', message);
 });
 
@@ -194,4 +200,4 @@ myGames.post('/:slug/domain', async (c) => {
 });
 
 const hidden = (c: Context) =>
-  fail(c, 403, 'forbidden', 'We took this boss down, so it cannot be published or deleted.');
+  fail(c, 403, 'forbidden', 'We took this game down, so it cannot be published or deleted.');

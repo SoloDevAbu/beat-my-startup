@@ -1,3 +1,4 @@
+import { gameWords } from '@bms/shared';
 import { Hono } from 'hono';
 import { createMiddleware } from 'hono/factory';
 import { html } from 'hono/html';
@@ -22,13 +23,14 @@ export const embedPages = new Hono<AppEnv>()
     const found = await findGameAndFeatures(c, c.req.param('slug'));
     if (!found) return c.html(simplePage('No boss here', ''), 404);
     const { shown, features } = found;
+    const words = gameWords(shown.config);
     if (!features.has('embed')) {
       const link = html`<p>
-      <a href="/g/${shown.slug}" target="_blank">Fight ${shown.config.bossName}</a>
+      <a href="/g/${shown.slug}" target="_blank">${words.verb} ${words.name}</a>
     </p>`;
-      return c.html(simplePage('This boss is waiting elsewhere', link), 403);
+      return c.html(simplePage('This game is waiting elsewhere', link), 403);
     }
-    const head = await html`<title>${shown.config.bossName} | Beat My Startup</title>`;
+    const head = await html`<title>${words.name} | Beat My Startup</title>`;
     c.header('cache-control', 'no-cache');
     return c.html(fillPage(await webApp(c), head, await gameStart(shown)));
   })

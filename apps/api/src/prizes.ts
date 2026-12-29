@@ -79,7 +79,8 @@ prizes.post('/claims', async (c) => {
         gt(plays.createdAt, new Date(now - CLAIM_MS)),
       ),
     );
-  if (!win) return fail(c, 404, 'not-found', 'We cannot find this win. Beat the boss again!');
+  if (!win)
+    return fail(c, 404, 'not-found', 'We cannot find this win. Win once more to get a new one!');
   if (!(await prizeOf(db, win.game))) return noPrize(c);
   const [used] = await db.select().from(winners).where(eq(winners.playId, playId));
   if (used && used.email !== email) return usedWin(c);
@@ -123,7 +124,7 @@ async function findClaim(c: Context<AppEnv>, db: Db) {
   return found ?? null;
 }
 const oldLink = (c: Context) =>
-  fail(c, 404, 'not-found', 'This link is too old. Beat the boss again!');
+  fail(c, 404, 'not-found', 'This link is too old. Win once more to get a new one!');
 const isWinner = (claim: typeof prizeClaims.$inferSelect) =>
   and(eq(winners.gameId, claim.gameId), eq(winners.email, claim.email));
 

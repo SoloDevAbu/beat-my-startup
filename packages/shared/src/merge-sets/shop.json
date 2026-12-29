@@ -3,6 +3,8 @@
   "introLine": "Your first sale was to your mom.",
   "winLine": "Mom is very proud. So is the bank.",
   "loseLine": "Out of shelf space. Everything must go!",
+  "arena": "market",
+  "song": "kraken",
   "items": [
     {
       "name": "Price tag",

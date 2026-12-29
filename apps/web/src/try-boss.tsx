@@ -1,7 +1,8 @@
-import type { BossConfig, MyGame, PublicGame } from '@bms/shared';
+import { type GameConfig, gameWords, isMerge, type MyGame, type PublicGame } from '@bms/shared';
 import { type Ref, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { Fight } from './fight.tsx';
 import { Portrait } from './portrait.tsx';
+import { Tokens } from './tokens.tsx';
 
 export interface TryBossHandle {
   start: () => void;
@@ -11,12 +12,12 @@ interface TryBossProps {
   ref: Ref<TryBossHandle>;
   game: MyGame;
   /** With changes that are not saved yet. */
-  config: BossConfig;
-  /** Says what is wrong with the boss, and returns false, when it cannot fight. */
+  config: GameConfig;
+  /** Says what is wrong with the game, and returns false, when it cannot be played. */
   isReady: () => boolean;
 }
 
-/** The boss as it is now, and a fight against it that nobody else sees. */
+/** The game as it is now, and a try that nobody else sees. */
 export function TryBoss({ ref, game, config, isReady }: TryBossProps) {
   /** Made once per try, because the fight starts over with every new object. */
   const [trying, setTrying] = useState<PublicGame | null>(null);
@@ -51,14 +52,16 @@ export function TryBoss({ ref, game, config, isReady }: TryBossProps) {
     wasTrying.current = trying !== null;
   }, [trying]);
 
+  const words = gameWords(trying?.config ?? config);
+  const merge = isMerge(config);
   if (trying) {
     return (
-      <section className="cabinet" aria-label="Test fight" ref={box}>
+      <section className="cabinet" aria-label={merge ? 'Test game' : 'Test fight'} ref={box}>
         <div className="cabinet-screen">
           <Fight game={trying} practice>
-            <h2>{trying.config.bossName}</h2>
-            <p>{trying.config.bossTitle}</p>
-            <p>Only you can see this fight.</p>
+            <h2>{words.name}</h2>
+            <p>{words.subtitle}</p>
+            <p>Only you can see this {merge ? 'game' : 'fight'}.</p>
           </Fight>
         </div>
         <button
@@ -67,19 +70,23 @@ export function TryBoss({ ref, game, config, isReady }: TryBossProps) {
           ref={stopButton}
           onClick={() => setTrying(null)}
         >
-          Back to training
+          {merge ? 'Back to the setup' : 'Back to training'}
         </button>
       </section>
     );
   }
   return (
-    <section className="boss-preview" aria-label="Your boss now">
-      <Portrait config={config} className="bob" />
+    <section className="boss-preview" aria-label={merge ? 'Your game now' : 'Your boss now'}>
+      {isMerge(config) ? (
+        <Tokens set={config.set} palette={config.palette} />
+      ) : (
+        <Portrait config={config} className="bob" />
+      )}
       <div>
-        <h2>{config.bossName}</h2>
+        <h2>{words.name}</h2>
         <p>“{config.introLine}”</p>
         <button type="button" className="button mint" ref={tryButton} onClick={start}>
-          Try the fight
+          {merge ? 'Try the game' : 'Try the fight'}
         </button>
       </div>
     </section>

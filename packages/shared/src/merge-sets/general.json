@@ -3,6 +3,8 @@
   "introLine": "It is just an idea. For now.",
   "winLine": "To the moon! Please return the chair.",
   "loseLine": "Too many ideas, not enough garage.",
+  "arena": "workshop",
+  "song": "golem",
   "items": [
     {
       "name": "Idea",

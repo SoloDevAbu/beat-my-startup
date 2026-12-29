@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { slugSchema } from './api.ts';
-import { bossConfigSchema } from './boss.ts';
+import { gameConfigSchema } from './game-config.ts';
 import { planIdSchema } from './plans.ts';
 
 /** GET /api/me response. */
@@ -29,6 +29,7 @@ export const myGamesSchema = z.object({
   games: z.array(
     z.object({
       slug: slugSchema,
+      /** The name of the game. For a puzzle that is not a boss, see `gameWords`. */
       bossName: z.string(),
       siteUrl: z.string(),
       status: gameStatusSchema,
@@ -48,7 +49,7 @@ export const myGameSchema = z.object({
   status: gameStatusSchema,
   official: z.boolean(),
   siteUrl: z.string(),
-  config: bossConfigSchema,
+  config: gameConfigSchema,
   /** False for a draft made before signing in. Publishing needs an account. */
   saved: z.boolean(),
   /** `gameFeatures` in `@bms/core` turns these into what the maker may use on this game. */
@@ -62,7 +63,7 @@ export type MyGame = z.infer<typeof myGameSchema>;
  */
 export const updateGameSchema = z.strictObject({
   revision: z.int().min(1),
-  config: bossConfigSchema,
+  config: gameConfigSchema,
 });
 export type UpdateGame = z.infer<typeof updateGameSchema>;
 

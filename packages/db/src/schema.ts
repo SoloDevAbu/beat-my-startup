@@ -1,4 +1,4 @@
-import type { AiCallRecord, BossConfig, PaymentEvent } from '@bms/shared';
+import type { AiCallRecord, BossConfig, GameConfig, PaymentEvent } from '@bms/shared';
 import { sql } from 'drizzle-orm';
 import {
   index,
@@ -96,7 +96,7 @@ export const games = sqliteTable(
     siteUrl: text().notNull(),
     /** Normalized URL, used to find earlier results for the same site. */
     siteKey: text().notNull(),
-    config: text({ mode: 'json' }).$type<BossConfig>().notNull(),
+    config: text({ mode: 'json' }).$type<GameConfig>().notNull(),
     status: text({ enum: ['draft', 'published', 'hidden'] })
       .notNull()
       .default('draft'),

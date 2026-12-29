@@ -1,9 +1,10 @@
-import type { PlayReceipt, PlayStats, PublicGame } from '@bms/shared';
+import type { PlayReceipt, PublicGame } from '@bms/shared';
 import type { GameHandle } from '@bms/shared/game';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { type ClipRecording, recordClip } from './clip.ts';
 import { FightResult, PracticeResult } from './fight-result.tsx';
 import { CalmSwitch, SoundButton, useFightSettings } from './fight-settings.tsx';
+import { type Ending, mountAny, type PlayResult, playWords } from './play-game.ts';
 import { PlaySaver } from './play-saver.ts';
 import { Title } from './title.tsx';
 
@@ -12,7 +13,7 @@ type Phase =
   | { at: 'ready' }
   | { at: 'fighting' }
   | { at: 'paused' }
-  | { at: 'ended'; stats: PlayStats }
+  | { at: 'ended'; ending: Ending }
   | { at: 'failed' };
 
 /** The clip goes on for a moment, so that it shows how the fight ended. */
@@ -32,6 +33,7 @@ interface FightProps {
 /** The game with its start, pause and end screens. */
 export function Fight({ game: shown, children, practice = false }: FightProps) {
   const { config } = shown;
+  const words = playWords(config);
   const saver = useRef<PlaySaver | null>(null);
   /** Undefined while the last result is being saved, null when that failed. */
   const [receipt, setReceipt] = useState<PlayReceipt | null>();
@@ -65,10 +67,10 @@ export function Fight({ game: shown, children, practice = false }: FightProps) {
   const fights = useRef(0);
   /** True from the tap until the fight begins, which takes a moment while sound comes on. */
   const starting = useRef(false);
-  const saveResult = async (stats: PlayStats) => {
+  const saveResult = async (result: PlayResult) => {
     const fight = fights.current;
     setReceipt(undefined);
-    const saved = (await saver.current?.finish(stats)) ?? null;
+    const saved = (await saver.current?.finish(result)) ?? null;
     // The player may already be in the next fight.
     if (fights.current === fight) setReceipt(saved);
   };
@@ -83,12 +85,10 @@ export function Fight({ game: shown, children, practice = false }: FightProps) {
     ]);
     const mount = async () => {
       if (!parent.current) return;
-      const { mountGame } = await import('@bms/game');
-      if (left || !parent.current) return;
-      const handle = await mountGame({
-        parent: parent.current,
+      const handle = await mountAny(
         config,
-        onEvent: (event) => {
+        parent.current,
+        (event) => {
           if (left) return;
           if (event.type === 'started') {
             starting.current = false;
@@ -97,15 +97,17 @@ export function Fight({ game: shown, children, practice = false }: FightProps) {
           }
           if (event.type === 'ended') {
             void finishClip();
-            void saveResult(event.stats);
-            setPhase({ at: 'ended', stats: event.stats });
+            void saveResult(event.ending.result);
+            setPhase({ at: 'ended', ending: event.ending });
           }
           if (event.type === 'failed') {
             recording.current?.cancel();
             setPhase({ at: 'failed' });
           }
         },
-      });
+        () => left,
+      );
+      if (!handle) return;
       if (left) return handle.destroy();
       game.current = handle;
       handle.setMuted(latest.current.muted);
@@ -178,7 +180,7 @@ export function Fight({ game: shown, children, practice = false }: FightProps) {
                 disabled={phase.at === 'loading'}
                 onClick={start}
               >
-                {phase.at === 'loading' ? 'Waking the boss…' : 'Fight!'}
+                {phase.at === 'loading' ? words.loading : words.start}
               </button>
             </>
           )}
@@ -186,17 +188,17 @@ export function Fight({ game: shown, children, practice = false }: FightProps) {
             <>
               <Title>Paused</Title>
               <button className="button" type="button" onClick={resume}>
-                Back to the fight
+                {words.resume}
               </button>
             </>
           )}
           {phase.at === 'ended' && practice && (
-            <PracticeResult config={config} won={phase.stats.outcome === 'win'} onAgain={start} />
+            <PracticeResult config={config} won={phase.ending.won} onAgain={start} />
           )}
           {phase.at === 'ended' && !practice && (
             <FightResult
               game={shown}
-              stats={phase.stats}
+              ending={phase.ending}
               receipt={receipt}
               clip={clip}
               onAgain={start}
@@ -204,7 +206,7 @@ export function Fight({ game: shown, children, practice = false }: FightProps) {
           )}
           {phase.at === 'failed' && (
             <>
-              <Title>The boss tripped</Title>
+              <Title>{words.broken}</Title>
               <p>The game could not run. Please try again.</p>
               {/* Loading the page again would lose what a maker typed. */}
               {!practice && (

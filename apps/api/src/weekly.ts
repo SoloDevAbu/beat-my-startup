@@ -1,6 +1,6 @@
 import { LIMITS } from '@bms/core';
 import { createDb, type Db, gameDays, games, plays } from '@bms/db';
-import { type Weekly, weeklySchema } from '@bms/shared';
+import { gameWords, type Weekly, weeklySchema } from '@bms/shared';
 import { and, asc, desc, eq, gte, isNotNull, sql } from 'drizzle-orm';
 import { type Context, Hono } from 'hono';
 import { html } from 'hono/html';
@@ -42,8 +42,8 @@ async function findWeekly(db: Db, list: List): Promise<Weekly['bosses']> {
     )
     .limit(LIMITS.weeklyBosses);
   return rows.map(({ config, ...row }) => {
-    const { bossName, productName } = config;
-    return { ...row, sponsored: Boolean(row.sponsored), bossName, productName };
+    const sponsored = Boolean(row.sponsored);
+    return { ...row, sponsored, bossName: gameWords(config).name, productName: config.productName };
   });
 }
 

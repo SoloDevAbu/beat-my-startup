@@ -1,19 +1,14 @@
 import { gameFeatures } from '@bms/core';
 import {
-  ARENA_IDS,
-  ATTACK_COUNT,
-  ATTACK_IDS,
-  BODY_IDS,
-  type BossConfig,
   bossConfigSchema,
-  DIFFICULTIES,
   type ErrorCode,
+  type GameConfig,
+  gameConfigSchema,
+  isMerge,
   type MyGame,
-  PROP_IDS,
-  TAUNT_COUNT,
-  TEXT_LIMITS,
+  mergeConfigSchema,
 } from '@bms/shared';
-import { type FormEvent, type MouseEvent, useEffect, useId, useRef, useState } from 'react';
+import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'wouter';
 import {
   ApiRequestError,
@@ -23,11 +18,13 @@ import {
   saveMyGame,
   setPublished,
 } from './api.ts';
+import { BOSS_LABELS, BossFields } from './boss-fields.tsx';
 import { CopyButton } from './copy-button.tsx';
 import { DomainSection } from './domain-section.tsx';
 import { EmbedSection } from './embed-section.tsx';
 import { LaunchOffer } from './launch-offer.tsx';
 import { setLeaveGuard } from './leave-guard.ts';
+import { MERGE_LABELS, MergeFields } from './merge-fields.tsx';
 import { PrizeSection } from './prize-section.tsx';
 import { StatsSection } from './stats-section.tsx';
 import { StatusTag } from './status-tag.tsx';
@@ -36,12 +33,12 @@ import { useLoad } from './use-load.ts';
 
 export function EditPage({ slug }: { slug: string }) {
   const state = useLoad(slug, (signal) => fetchMyGame(slug, signal));
-  if (!state) return <main className="page">Finding your boss…</main>;
+  if (!state) return <main className="page">Finding your game…</main>;
   if ('error' in state) {
     const isMissing = hasCode(state.error, 'not-found');
     return (
       <main className="page">
-        <h1>{isMissing ? "You can't edit this one" : 'Your boss did not load'}</h1>
+        <h1>{isMissing ? "You can't edit this one" : 'Your game did not load'}</h1>
         <p role="alert">{messageOf(state.error)}</p>
         {isMissing ? (
           <p>
@@ -62,36 +59,21 @@ export function EditPage({ slug }: { slug: string }) {
 const hasCode = (error: unknown, code: ErrorCode) =>
   error instanceof ApiRequestError && error.code === code;
 
-const LINES = {
-  introLine: 'When the fight starts',
-  enrageLine: 'When it gets angry',
-  defeatLine: 'When the player wins',
-  victoryLine: 'When the player loses',
-} as const;
-
 /** The first problem, with the same name as the field on the page. */
-function findProblem(config: BossConfig): string | null {
-  const issue = bossConfigSchema.safeParse(config).error?.issues[0];
+function findProblem(config: GameConfig): string | null {
+  const schema = isMerge(config) ? mergeConfigSchema : bossConfigSchema;
+  const issue = schema.safeParse(config).error?.issues[0];
   if (!issue) return null;
   const [field, index] = issue.path;
   const number = typeof index === 'number' ? ` ${index + 1}` : '';
-  const labels: Record<string, string> = {
-    ...LINES,
-    bossName: 'Boss name',
-    bossTitle: 'Title',
-    productName: 'Product name',
-    attacks: `Name of attack${number}`,
-    taunts: `Joke${number}`,
-  };
-  return `${labels[String(field)] ?? 'Your boss'}: ${issue.message}`;
+  const label = (isMerge(config) ? MERGE_LABELS : BOSS_LABELS)[String(field)];
+  return `${label ? `${label}${number}` : 'Your game'}: ${issue.message}`;
 }
-
-/** "aimed-shot" becomes "Aimed shot". */
-const readable = (id: string) => (id.charAt(0).toUpperCase() + id.slice(1)).replaceAll('-', ' ');
 
 function Editor({ initial }: { initial: MyGame }) {
   const [game, setGame] = useState(initial);
   const [config, setConfig] = useState(initial.config);
+  const noun = isMerge(config) ? 'game' : 'boss';
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ text: string; isError: boolean } | null>(null);
   /** The version that was saved somewhere else while this page was open. */
@@ -118,8 +100,9 @@ function Editor({ initial }: { initial: MyGame }) {
     navigate(path);
   };
 
-  const change = (part: Partial<BossConfig>) => {
-    setConfig((now) => ({ ...now, ...part }));
+  /** A game never changes its kind, so the parts always fit. */
+  const change = (part: Partial<GameConfig>) => {
+    setConfig((now) => ({ ...now, ...part }) as GameConfig);
     setMessage(null);
   };
 
@@ -133,7 +116,7 @@ function Editor({ initial }: { initial: MyGame }) {
       if (text) setMessage({ text, isError: false });
     } catch (problem) {
       const text = hasCode(problem, 'not-found')
-        ? 'We cannot find this boss for you. If you signed out, sign in again in another tab, then save here.'
+        ? 'We cannot find this game for you. If you signed out, sign in again in another tab, then save here.'
         : messageOf(problem);
       setMessage({ text, isError: true });
     } finally {
@@ -151,7 +134,7 @@ function Editor({ initial }: { initial: MyGame }) {
       if (!hasCode(problem, 'conflict')) throw problem;
       saved = await fetchMyGame(game.slug, new AbortController().signal);
       // The same content means that our own save worked and only its answer was lost.
-      if (JSON.stringify(saved.config) !== JSON.stringify(bossConfigSchema.parse(sent))) {
+      if (JSON.stringify(saved.config) !== JSON.stringify(gameConfigSchema.parse(sent))) {
         setOther(saved);
         return false;
       }
@@ -192,14 +175,14 @@ function Editor({ initial }: { initial: MyGame }) {
         return null;
       }
       await setLive(true);
-      return 'Your boss is live. Go and share it!';
+      return `Your ${noun} is live. Go and share it!`;
     });
   };
 
   const link = `${window.location.origin}/g/${game.slug}`;
   return (
     <main className="page">
-      <h1>Train your boss</h1>
+      <h1>{isMerge(config) ? 'Set up your game' : 'Train your boss'}</h1>
       <p>
         <StatusTag status={game.status} /> Made from {game.siteUrl}
       </p>
@@ -210,81 +193,15 @@ function Editor({ initial }: { initial: MyGame }) {
       )}
       <TryBoss ref={tryBoss} game={game} config={config} isReady={isReady} />
       <form onSubmit={submit}>
-        <TextField
-          label="Boss name"
-          value={config.bossName}
-          max={TEXT_LIMITS.bossName}
-          onChange={(bossName) => change({ bossName })}
-        />
-        <TextField
-          label="Title"
-          value={config.bossTitle}
-          max={TEXT_LIMITS.bossTitle}
-          onChange={(bossTitle) => change({ bossTitle })}
-        />
-        <TextField
-          label="Product name"
-          value={config.productName}
-          max={TEXT_LIMITS.productName}
-          onChange={(productName) => change({ productName })}
-        />
-        <SelectField
-          label="Difficulty"
-          value={config.difficulty}
-          options={DIFFICULTIES}
-          onChange={(difficulty) => change({ difficulty })}
-        />
-        <SelectField
-          label="Body"
-          value={config.body}
-          options={BODY_IDS}
-          onChange={(body) => change({ body })}
-        />
-        <SelectField
-          label="Arena"
-          value={config.arena}
-          options={ARENA_IDS}
-          onChange={(arena) => change({ arena })}
-        />
-        <SelectField
-          label="Throws"
-          value={config.prop}
-          options={PROP_IDS}
-          onChange={(prop) => change({ prop })}
-        />
-
-        <fieldset>
-          <legend>Colors</legend>
-          {(['primary', 'secondary', 'accent'] as const).map((name) => (
-            <label key={name} className="color">
-              <input
-                type="color"
-                value={config.palette[name]}
-                onChange={(event) =>
-                  change({ palette: { ...config.palette, [name]: event.target.value } })
-                }
-              />
-              {readable(name)}
-            </label>
-          ))}
-        </fieldset>
-
-        <AttackFields attacks={config.attacks} onChange={(attacks) => change({ attacks })} />
-        <TauntFields taunts={config.taunts} onChange={(taunts) => change({ taunts })} />
-
-        {(Object.keys(LINES) as (keyof typeof LINES)[]).map((name) => (
-          <TextField
-            key={name}
-            label={LINES[name]}
-            value={config[name]}
-            max={TEXT_LIMITS.line}
-            onChange={(text) => change({ [name]: text })}
-          />
-        ))}
+        {isMerge(config) ? (
+          <MergeFields config={config} onChange={change} />
+        ) : (
+          <BossFields config={config} onChange={change} />
+        )}
 
         {other && (
           <div role="alert">
-            <p>This boss was changed somewhere else, for example in another tab.</p>
+            <p>This {noun} was changed somewhere else, for example in another tab.</p>
             <div className="actions">
               <button
                 type="button"
@@ -341,7 +258,7 @@ function Editor({ initial }: { initial: MyGame }) {
             onClick={() =>
               run(async () => {
                 await setLive(false);
-                return 'Your boss is hidden from players.';
+                return `Your ${noun} is hidden from players.`;
               })
             }
           >
@@ -354,7 +271,7 @@ function Editor({ initial }: { initial: MyGame }) {
           aria-disabled={busy}
           onClick={() => {
             const lost = game.plans.includes('launch') ? ' Its Launch upgrade is lost too.' : '';
-            const question = `Delete this boss for good? This cannot be undone.${lost}`;
+            const question = `Delete this ${noun} for good? This cannot be undone.${lost}`;
             if (!window.confirm(question)) return;
             void run(async () => {
               await deleteMyGame(game.slug);
@@ -363,158 +280,10 @@ function Editor({ initial }: { initial: MyGame }) {
             });
           }}
         >
-          Delete this boss
+          Delete this {noun}
         </button>
         {game.saved && <Link href="/dashboard">All your bosses</Link>}
       </div>
     </main>
-  );
-}
-
-interface TextFieldProps {
-  label: string;
-  value: string;
-  max: number;
-  onChange: (value: string) => void;
-}
-
-function TextField({ label, value, max, onChange }: TextFieldProps) {
-  const id = useId();
-  return (
-    <div className="field">
-      <label htmlFor={id}>{label}</label>
-      <input
-        id={id}
-        value={value}
-        required
-        maxLength={max}
-        onChange={(event) => onChange(event.target.value)}
-      />
-    </div>
-  );
-}
-
-interface SelectFieldProps<T extends string> {
-  label: string;
-  value: T;
-  options: readonly T[];
-  onChange: (value: T) => void;
-}
-
-function SelectField<T extends string>({ label, value, options, onChange }: SelectFieldProps<T>) {
-  const id = useId();
-  return (
-    <div className="field">
-      <label htmlFor={id}>{label}</label>
-      <select id={id} value={value} onChange={(event) => onChange(event.target.value as T)}>
-        {options.map((option) => (
-          <option key={option} value={option}>
-            {readable(option)}
-          </option>
-        ))}
-      </select>
-    </div>
-  );
-}
-
-/** The pressed button may disappear, so keep the keyboard focus near it. */
-const focusGroup = (event: MouseEvent<HTMLButtonElement>) =>
-  event.currentTarget.closest('fieldset')?.focus();
-
-function AttackFields({
-  attacks,
-  onChange,
-}: {
-  attacks: BossConfig['attacks'];
-  onChange: (attacks: BossConfig['attacks']) => void;
-}) {
-  const unused = ATTACK_IDS.filter((id) => !attacks.some((attack) => attack.id === id));
-  const [next] = unused;
-  return (
-    <fieldset tabIndex={-1}>
-      <legend>Attacks, first to last</legend>
-      {attacks.map((attack, index) => {
-        const replace = (part: Partial<typeof attack>) =>
-          onChange(attacks.map((old) => (old === attack ? { ...old, ...part } : old)));
-        return (
-          <div key={index} className="group">
-            <SelectField
-              label={`Attack ${index + 1}`}
-              value={attack.id}
-              options={ATTACK_IDS.filter((id) => id === attack.id || unused.includes(id))}
-              onChange={(id) => replace({ id })}
-            />
-            <TextField
-              label={`Name of attack ${index + 1}`}
-              value={attack.label}
-              max={TEXT_LIMITS.attackLabel}
-              onChange={(label) => replace({ label })}
-            />
-            {attacks.length > ATTACK_COUNT.min && (
-              <button
-                type="button"
-                className="link"
-                onClick={(event) => {
-                  focusGroup(event);
-                  onChange(attacks.filter((old) => old !== attack));
-                }}
-              >
-                Remove attack {index + 1}
-              </button>
-            )}
-          </div>
-        );
-      })}
-      {next && attacks.length < ATTACK_COUNT.max && (
-        <button
-          type="button"
-          className="link"
-          onClick={() => onChange([...attacks, { id: next, label: readable(next) }])}
-        >
-          Add an attack
-        </button>
-      )}
-    </fieldset>
-  );
-}
-
-function TauntFields({
-  taunts,
-  onChange,
-}: {
-  taunts: string[];
-  onChange: (taunts: string[]) => void;
-}) {
-  return (
-    <fieldset tabIndex={-1}>
-      <legend>Jokes during the fight</legend>
-      {taunts.map((taunt, index) => (
-        <div key={index} className="group">
-          <TextField
-            label={`Joke ${index + 1}`}
-            value={taunt}
-            max={TEXT_LIMITS.line}
-            onChange={(text) => onChange(taunts.map((old, i) => (i === index ? text : old)))}
-          />
-          {taunts.length > TAUNT_COUNT.min && (
-            <button
-              type="button"
-              className="link"
-              onClick={(event) => {
-                focusGroup(event);
-                onChange(taunts.filter((_, i) => i !== index));
-              }}
-            >
-              Remove joke {index + 1}
-            </button>
-          )}
-        </div>
-      ))}
-      {taunts.length < TAUNT_COUNT.max && (
-        <button type="button" className="link" onClick={() => onChange([...taunts, ''])}>
-          Add a joke
-        </button>
-      )}
-    </fieldset>
   );
 }

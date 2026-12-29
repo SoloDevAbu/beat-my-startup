@@ -18,10 +18,12 @@ interface Props {
   receipt: PlayReceipt | null;
   card: File | null;
   clip: Blob | null;
+  /** For the file, without its ending. */
+  clipName: string;
 }
 
 /** Shares the link, and the score card and the clip when there are any. */
-export function ShareButtons({ slug, text, receipt, card, clip }: Props) {
+export function ShareButtons({ slug, text, receipt, card, clip, clipName }: Props) {
   const [message, setMessage] = useState('');
   // Not the address of this page, because that can be the frame on a maker's site.
   const url = new URL(`/g/${slug}`, location.origin);
@@ -48,14 +50,15 @@ export function ShareButtons({ slug, text, receipt, card, clip }: Props) {
       <div className="actions">
         {button('Dare a friend', () => shareLink(text, url.href))}
         {card && button('Share the card', () => shareFile(card, text, url.href))}
-        {clip && button('Share the clip', () => shareFile(clipFile(clip), text, url.href))}
+        {clip &&
+          button('Share the clip', () => shareFile(clipFile(clip, clipName), text, url.href))}
       </div>
       <p role="status">{message}</p>
     </>
   );
 }
 
-const clipFile = (video: Blob) =>
-  new File([video], video.type === 'video/mp4' ? 'boss-fight.mp4' : 'boss-fight.webm', {
+const clipFile = (video: Blob, name: string) =>
+  new File([video], `${name}.${video.type === 'video/mp4' ? 'mp4' : 'webm'}`, {
     type: video.type,
   });

@@ -1,6 +1,7 @@
 import { inflateSync } from 'node:zlib';
 import { GLYPHS, toPixelText } from '@bms/game/art';
-import { BODY_IDS, type PublicGame } from '@bms/shared';
+import { BODY_IDS, type BossConfig, MERGE_SET_IDS, type PublicGame } from '@bms/shared';
+import { DEMO_MERGES } from '@bms/shared/demo-merges';
 import { sampleBoss } from '@bms/shared/testing';
 import { describe, expect, it } from 'vitest';
 import { fit, textWidth } from './canvas.ts';
@@ -19,7 +20,7 @@ const game: PublicGame = {
   collectsEmail: false,
 };
 const ADDRESS = 'bms.example/g/taskly';
-const draw = async (change: Partial<PublicGame>, config: Partial<PublicGame['config']> = {}) =>
+const draw = async (change: Partial<PublicGame>, config: Partial<BossConfig> = {}) =>
   Buffer.from(
     await drawCard({ ...game, ...change, config: { ...sampleBoss, ...config } }, ADDRESS),
   );
@@ -68,6 +69,23 @@ describe('the preview picture', () => {
     expect(new Set(pictures).size).toBe(pictures.length);
     const unreadable = await drawCard(game, ADDRESS, { ...win, playerName: '日本' });
     expect(Buffer.from(unreadable).toString('base64')).toBe(pictures[1]);
+  });
+
+  it.each(MERGE_SET_IDS)('shows the things of the %s puzzle', async (id) => {
+    const merge = { ...game, config: DEMO_MERGES[id].config };
+    const png = Buffer.from(await drawCard(merge, ADDRESS));
+    // The format allows 256 colors of three bytes.
+    expect(png.readUInt32BE(png.indexOf('PLTE') - 4)).toBeLessThanOrEqual(768);
+    const win: CardPlay = { outcome: 'win', score: 900, durationMs: 92_140, playerName: 'Ada' };
+    const cards = [
+      png,
+      ...(await Promise.all(
+        [win, { ...win, outcome: 'lose' as const }].map(async (play) =>
+          Buffer.from(await drawCard(merge, ADDRESS, play)),
+        ),
+      )),
+    ];
+    expect(new Set(cards.map((card) => card.toString('base64'))).size).toBe(3);
   });
 
   it('still works when the font has none of the letters', async () => {

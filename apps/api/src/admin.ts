@@ -5,6 +5,7 @@ import {
   type AdminRemovals,
   adminGamesSchema,
   adminRemovalsSchema,
+  gameWords,
 } from '@bms/shared';
 import { DEMO_BOSSES } from '@bms/shared/demo';
 import { and, asc, desc, eq, isNull, lte, or, sql } from 'drizzle-orm';
@@ -109,7 +110,7 @@ admin.get('/games', async (c) => {
   const list = rows.map((game) => {
     const until = game.sponsoredUntil?.getTime() ?? 0;
     const sponsoredUntil = until > now ? until : null;
-    return { ...game, bossName: game.config.bossName, sponsoredUntil };
+    return { ...game, bossName: gameWords(game.config).name, sponsoredUntil };
   });
   return c.json(adminGamesSchema.parse({ games: list }) satisfies AdminGames);
 });

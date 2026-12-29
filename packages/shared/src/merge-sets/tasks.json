@@ -3,6 +3,8 @@
   "introLine": "It started with one sticky note.",
   "winLine": "Nothing left to do. Now what?",
   "loseLine": "Buried in sticky notes. Again.",
+  "arena": "office",
+  "song": "clock",
   "items": [
     {
       "name": "Sticky note",

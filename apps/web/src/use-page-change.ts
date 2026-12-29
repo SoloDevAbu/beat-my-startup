@@ -37,7 +37,7 @@ export function usePageChange() {
     if (last.current === here) return;
     last.current = here;
     const isGame = path.startsWith('/g/');
-    document.title = SITE_PAGES[path]?.title ?? `${isGame ? 'Boss fight | ' : ''}Beat My Startup`;
+    document.title = SITE_PAGES[path]?.title ?? `${isGame ? 'Game | ' : ''}Beat My Startup`;
     // Going back returns to where the reader was, and the browser does that.
     if (!wentBack.current) {
       window.scrollTo(0, 0);

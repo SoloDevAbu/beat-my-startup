@@ -219,3 +219,14 @@ Newest last. Each entry says what was chosen and why.
     each level has its own size, color and picture.
 92. **Things turn upright again after they roll**, because a picture on its head is hard to read.
 93. **The merge game ends after four minutes at the latest**, so that a replay stays cheap.
+94. **A game is a boss or a merge game for good.** Both live in the same table, and `kind` in the saved
+    JSON tells them apart. `gameWords` gives pages, previews and mails the words that fit each kind.
+95. **A browser sends the drops of a merge game, never a score.** The server plays them again with the
+    seed and the difficulty from the signed session. Results of older rules are refused, so
+    `MERGE_RULES_VERSION` must go up with every change that moves a thing differently.
+96. **The category decides the pictures before the website does.** Another site can send makers to
+    `/?game=merge&url=example.com&category=Music`. It only fills in the form: a link that made a game by
+    itself could use up a maker's games. The words we look for are in `packages/ai/src/merge/topics.ts`.
+97. **Any win in the merge game beats any loss**, like in the boss fight: 10,000 points and 20 for every
+    second left. A program that plays with the seed of its session can still win honestly by the rules.
+    Stopping that needs more than a replay, so a prize should be worth less than such work.

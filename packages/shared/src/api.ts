@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { bossConfigSchema } from './boss.ts';
+import { gameConfigSchema, gameKindSchema } from './game-config.ts';
 
 // Requests are strict: unknown fields are an error. Responses drop unknown fields instead, so an
 // open tab keeps working after a deploy. The server must parse what it sends, so that a field that
@@ -28,8 +28,13 @@ export type ErrorCode = ApiError['error']['code'];
 export const slugSchema = z.string().regex(/^[a-z0-9](?:[a-z0-9-]{0,46}[a-z0-9])?$/);
 
 /** POST /api/games request. This checks the shape only; the fetcher does the safety checks. */
-export const createGameSchema = z.strictObject({ url: z.string().trim().min(4).max(2_048) });
-export type CreateGame = z.infer<typeof createGameSchema>;
+export const createGameSchema = z.strictObject({
+  url: z.string().trim().min(4).max(2_048),
+  kind: gameKindSchema.default('boss'),
+  /** The kind of product in the words of a site that sent the maker here, such as "Music". */
+  category: z.string().trim().max(60).optional(),
+});
+export type CreateGame = z.input<typeof createGameSchema>;
 
 /**
  * POST /api/games response. The game is a private draft, so GET /api/games/:slug does not show it,
@@ -42,7 +47,7 @@ export type CreatedGame = z.infer<typeof createdGameSchema>;
 export const publicGameSchema = z.object({
   slug: slugSchema,
   revision: z.int().min(1),
-  config: bossConfigSchema,
+  config: gameConfigSchema,
   /** The product's website. */
   siteUrl: z.url({ protocol: /^https?$/ }),
   /** False means the "Unofficial" label, unlisted and noindex. */
