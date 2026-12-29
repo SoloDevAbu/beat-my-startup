@@ -1,3 +1,5 @@
+export * from './boss/generate.ts';
+export { isSafeText } from './boss/safe-text.ts';
 export * from './fake.ts';
 export * from './site/facts.ts';
 export * from './site/ownership.ts';

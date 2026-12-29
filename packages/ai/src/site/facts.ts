@@ -120,7 +120,12 @@ function domainWord(url: URL): string {
 
 function findProductName(url: URL, page: PageFacts | null): string {
   const word = domainWord(url);
-  const squash = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+  // Splitting "é" into "e" and an accent lets "Café" match "cafe.com".
+  const squash = (text: string) =>
+    text
+      .normalize('NFKD')
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}]/gu, '');
   const target = squash(word);
   // "Taskly | To-do lists for teams": the part that looks like the domain is the name.
   const parts = (page?.title ?? '').split(/\s+[|\-–—·•:]\s+|:\s+|\s*\|\s*/).filter(Boolean);
