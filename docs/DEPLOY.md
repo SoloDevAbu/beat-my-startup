@@ -44,16 +44,16 @@ whether to create the Worker. Say yes.
 pnpm exec wrangler secret put BETTER_AUTH_SECRET --env staging
 ```
 
-| Name                                                    | Where it comes from                                                                         |
-| ------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| `BETTER_AUTH_SECRET`                                    | `openssl rand -base64 32`                                                                   |
-| `PLAY_SESSION_SECRET`                                   | `openssl rand -base64 32`, another one                                                      |
-| `ANTHROPIC_API_KEY`                                     | Claude Console. Set a monthly spending limit there too                                      |
-| `RESEND_API_KEY`, `EMAIL_FROM`                          | Resend, after you verified your domain there                                                |
-| `DODO_PAYMENTS_API_KEY`, `DODO_PAYMENTS_WEBHOOK_SECRET` | Dodo Payments. Test mode for staging, live mode for production                              |
-| `DODO_LAUNCH_PRODUCT_ID`, `DODO_PRO_PRODUCT_ID`         | The two products you create there, with the prices in `packages/core/src/plans.ts`          |
-| `ADMIN_EMAILS`                                          | Your own sign-in address. It opens `/admin`, where you hide bosses and see removal requests |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`              | Google Cloud Console. Optional: without them there is no Google button                      |
+| Name                                                    | Where it comes from                                                                    |
+| ------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `BETTER_AUTH_SECRET`                                    | `openssl rand -base64 32`                                                              |
+| `PLAY_SESSION_SECRET`                                   | `openssl rand -base64 32`, another one                                                 |
+| `ANTHROPIC_API_KEY`                                     | Claude Console. Set a monthly spending limit there too                                 |
+| `RESEND_API_KEY`, `EMAIL_FROM`                          | Resend, after you verified your domain there                                           |
+| `DODO_PAYMENTS_API_KEY`, `DODO_PAYMENTS_WEBHOOK_SECRET` | Dodo Payments. Test mode for staging, live mode for production                         |
+| `DODO_LAUNCH_PRODUCT_ID`, `DODO_PRO_PRODUCT_ID`         | The two products you create there, with the prices in `packages/core/src/plans.ts`     |
+| `ADMIN_EMAILS`                                          | Your own sign-in address, or several with commas. It opens `/admin`, for hiding bosses |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`              | Google Cloud Console. Optional: without them there is no Google button                 |
 
 `STATUS.md` has the exact addresses that Google and Dodo Payments ask for. Use different values for
 staging and production, so that a mistake on staging cannot reach real customers.

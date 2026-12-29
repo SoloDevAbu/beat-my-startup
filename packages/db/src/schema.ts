@@ -148,6 +148,8 @@ export const plays = sqliteTable(
     createdAt: timestamp(),
   },
   (table) => [
+    // Without this, deleting one game reads the fights of all games.
+    index('plays_game').on(table.gameId),
     // Only what a leaderboard shows, so that a flood of fights without a name cannot slow it down.
     index('plays_leaderboard')
       .on(table.gameId, sql`${table.score} DESC`, table.createdAt)

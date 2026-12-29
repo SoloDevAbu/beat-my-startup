@@ -86,7 +86,7 @@ Newest last. Each entry says what was chosen and why.
     the title, preview tags, a readable start and the game data, so the app needs no second request.
     `pnpm dev` serves that page without this step. Use `pnpm preview` to see it.
 37. **We draw preview pictures ourselves, in pixels, as PNG files.** The usual libraries add megabytes to
-    the Worker and need a font file. Ours are about 5 kB. The font has only Latin letters, so a name in
+    the Worker and need a font file. Ours are about 10 kB. The font has only Latin letters, so a name in
     another script is replaced on the picture, but not in the title and description next to it.
 38. **A person's daily limit counts games, a network's limit counts tries.** A mistyped address
     should not cost a game. Clearing cookies gives new games, so the network limit is the real
@@ -186,6 +186,7 @@ Newest last. Each entry says what was chosen and why.
 78. **The content rules for AI text also count for makers.** The server refuses to save a boss or a prize
     with an insult, politics or a link, and says which text it is. Without this, our site and our emails
     could carry any message. The filter knows only English and misses things, so an admin can still hide a boss.
+    It also refuses some harmless text, such as a new line about hunger for a product named after a religion.
 79. **A private repository is scanned by Semgrep instead of CodeQL**, because GitHub charges for CodeQL
     there. The job switches by itself.
 80. **A failed query is logged without its values.** They can be emails or prize codes, and more people can

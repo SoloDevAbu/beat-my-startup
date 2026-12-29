@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "272dfeb1-338f-408a-9858-d509639aac34",
+  "id": "4daf294d-401d-455d-93cd-3d80484039d6",
   "prevId": "d4471459-7be8-4259-908b-638710cba78c",
   "tables": {
     "accounts": {
@@ -525,6 +525,11 @@
           "name": "plays_shareId_unique",
           "columns": ["share_id"],
           "isUnique": true
+        },
+        "plays_game": {
+          "name": "plays_game",
+          "columns": ["game_id"],
+          "isUnique": false
         },
         "plays_leaderboard": {
           "name": "plays_leaderboard",

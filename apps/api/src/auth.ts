@@ -8,6 +8,7 @@ import type { Context } from 'hono';
 import type { AppEnv } from './context.ts';
 import { magicLinkEmail } from './emails.ts';
 import { sha256 } from './hash.ts';
+import { logError } from './log.ts';
 import { claimDrafts } from './maker.ts';
 import { networkOf, useLimit } from './rate-limit.ts';
 import type { Env, Services } from './services.ts';
@@ -50,6 +51,14 @@ export function createAuth(env: Env, services: Services, requestUrl: string) {
     // We never call Google again after login, so a leaked database must not hold usable tokens.
     account: { encryptOAuthTokens: true },
     telemetry: { enabled: false },
+    // Better Auth would log a failed query with the email of the visitor. `app.onError` does not.
+    logger: {
+      log: (_level, message, ...details) => {
+        console.error(message);
+        details.forEach(logError);
+      },
+    },
+    onAPIError: { throw: true },
     socialProviders: googleIsSetUp(env)
       ? {
           google: {
