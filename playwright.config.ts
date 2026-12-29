@@ -4,6 +4,8 @@ const baseURL = 'http://localhost:8787';
 
 export default defineConfig({
   testDir: 'e2e',
+  // Tests in one file also run side by side, because whole fights take long.
+  fullyParallel: true,
   globalSetup: './e2e/setup.ts',
   forbidOnly: !!process.env.CI,
   reporter: process.env.CI ? [['list'], ['github']] : 'list',
