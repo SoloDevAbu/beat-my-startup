@@ -42,3 +42,11 @@ Newest last. Each entry says what was chosen and why.
     learn, and rewards playing close to danger.
 19. **A boss that is being hit glows steadily instead of flashing.** Shots land ten times a second, and
     flashing that fast can trigger seizures.
+20. **The site reader lives in `packages/ai`, not `apps/api`.** It has no server code: `fetch` and the
+    DNS lookup are passed in, so it is tested without a network.
+21. **Every name is looked up before it is opened, and again by `fetch`.** Workers cannot pin a
+    connection to a checked address. A name that changes in between is stopped by Cloudflare, which
+    refuses private addresses for deployed Workers. Local development does not have that last guard.
+    IP addresses and unusual ports are refused outright. The API sets the
+    `global_fetch_strictly_public` flag and must refuse our own domain, because Workers otherwise skip
+    Cloudflare's protection when they call their own zone.

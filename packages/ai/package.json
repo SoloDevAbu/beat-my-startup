@@ -12,7 +12,9 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@bms/shared": "workspace:*"
+    "@bms/shared": "workspace:*",
+    "ipaddr.js": "^2.5.0",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "typescript": "catalog:",
