@@ -32,6 +32,8 @@ export function FightResult({ game, stats, receipt, clip, onAgain }: Props) {
   const result = won
     ? `${config.bossName} is beaten in ${seconds} seconds.`
     : `${config.bossName} had ${left}% health left.`;
+  const prize = won && game.hasPrize ? game.prizeLabel : null;
+  const nothing = prize ? 'no points and no prize' : 'no points';
   const score = saved?.score.toLocaleString('en-US');
   const text = score
     ? `I scored ${score} against ${config.bossName}. Can you beat that?`
@@ -47,15 +49,12 @@ export function FightResult({ game, stats, receipt, clip, onAgain }: Props) {
       <p className="score" aria-live="polite">
         {score && `${score} points`}
         {receipt === undefined && 'Counting your points…'}
-        {receipt === null && 'We could not save this fight, so it has no points.'}
-        {receipt?.accepted === false && 'We could not check this fight, so it has no points.'}
+        {receipt === null && `We could not save this fight, so it has ${nothing}.`}
+        {receipt?.accepted === false && `We could not check this fight, so it has ${nothing}.`}
       </p>
-      {won && saved && game.hasPrize && game.prizeLabel && (
-        <ClaimPrizeForm
-          playId={saved.playId}
-          label={game.prizeLabel}
-          productName={config.productName}
-        />
+      {/* Shown before the win is checked, so that "Play again" does not move under a finger. */}
+      {prize && (saved || receipt === undefined) && (
+        <ClaimPrizeForm playId={saved?.playId} label={prize} productName={config.productName} />
       )}
       <button
         className="button"

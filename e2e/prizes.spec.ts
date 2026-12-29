@@ -59,8 +59,19 @@ test('a maker with Launch gives a prize, and a winner gets it', async ({ page, b
   // Everything that reaches the player's browser before the prize is open.
   const seen: Promise<string>[] = [];
   player.on('response', (response) => seen.push(response.text().catch(() => '')));
+  let checkWin = () => {};
+  const mayCheck = new Promise<void>((resolve) => {
+    checkWin = resolve;
+  });
+  await player.route('**/api/plays', async (route) => {
+    await mayCheck;
+    await route.continue();
+  });
   await win(player, slug);
   await expect(player.getByRole('heading', { name: 'Your prize: 30% off' })).toBeVisible();
+  await expect(button(player, 'Checking your win…')).toBeDisabled();
+  checkWin();
+  await expect(button(player, 'Send my prize')).toBeEnabled();
   await expect(player.getByRole('link', { name: 'Make a boss for your startup' })).toBeHidden();
   await checkPage(player, 'prize-form');
   await player.getByLabel('Where should we send it?').fill(email);
