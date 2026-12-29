@@ -3,8 +3,10 @@ import ipaddr from 'ipaddr.js';
 export type SiteErrorReason =
   /** The address is not one we are willing to open. */
   | 'not-allowed'
-  /** The address is fine, but nothing useful came back. */
-  | 'unreachable';
+  /** There is no website with this name. */
+  | 'not-found'
+  /** The name exists, but no page came back. Many sites refuse robots. */
+  | 'unreadable';
 
 export class SiteError extends Error {
   override name = 'SiteError';

@@ -14,6 +14,8 @@ Update this file after every merge. A new session must be able to continue from 
 - Tables for games and AI calls in `packages/db`, with migrations tested on a local D1.
 - Fake AI (`packages/ai/src/fake.ts`), email and payments (`apps/api/src/fakes`). The API gets every
   service from `apps/api/src/services.ts`. No page uses them yet.
+- The site reader in `packages/ai/src/site`: opens a public website safely and finds the product's
+  name, words and brand colors. Tested with a fake network only, and nothing uses it yet.
 
 ## Next
 

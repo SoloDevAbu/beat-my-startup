@@ -70,7 +70,7 @@ describe('site reader', () => {
 
   it('stops a redirect loop', async () => {
     const { read, fetcher } = setup({ 'https://a.com/': () => redirect('/') });
-    await expect(read('https://a.com/')).rejects.toEqual(fails('unreachable'));
+    await expect(read('https://a.com/')).rejects.toEqual(fails('unreadable'));
     expect(fetcher).toHaveBeenCalledTimes(6);
   });
 
@@ -121,7 +121,7 @@ describe('site reader', () => {
       ...limits(),
     });
     await expect(read(new URL('https://a.com/'), HTML)).rejects.toMatchObject({
-      reason: 'unreachable',
+      reason: 'unreadable',
       message: 'The site took too long to answer',
     });
   });
@@ -134,8 +134,9 @@ describe('site reader', () => {
       },
       { 'gone.com': [] },
     );
-    for (const url of ['https://a.com/', 'https://b.com/', 'https://c.com/', 'https://gone.com/']) {
-      await expect(read(url)).rejects.toEqual(fails('unreachable'));
+    await expect(read('https://gone.com/')).rejects.toEqual(fails('not-found'));
+    for (const url of ['https://a.com/', 'https://b.com/', 'https://c.com/']) {
+      await expect(read(url)).rejects.toEqual(fails('unreadable'));
     }
   });
 
