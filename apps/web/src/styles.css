@@ -84,6 +84,59 @@ select {
   border: 2px solid;
 }
 
+/* The fight fills the screen. Its own screens lie on top of it. */
+.stage,
+.stage-game,
+.stage-screen {
+  position: fixed;
+  inset: 0;
+}
+
+.stage {
+  color: var(--paper);
+  background: #0a0c12;
+  overflow: hidden;
+}
+
+/* Low enough to keep the boss in view. */
+.stage-screen {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 1.5rem 1.25rem max(12vh, 2rem);
+  text-align: center;
+  background: linear-gradient(transparent 25%, rgb(10 12 18 / 88%) 50%);
+  overflow-y: auto;
+}
+
+.stage-screen h1,
+.stage-screen p {
+  max-width: 30rem;
+  margin: 0 0 0.5rem;
+  overflow-wrap: anywhere;
+}
+
+/* Pushes the content down. `justify-content: flex-end` would cut off the top on small screens. */
+.stage-screen::before {
+  content: "";
+  margin-top: auto;
+}
+
+@media (max-height: 30rem) {
+  .stage-screen {
+    background: rgb(10 12 18 / 88%);
+  }
+}
+
+.stage h1:focus {
+  outline: none;
+}
+
+.stage :focus-visible {
+  outline-color: var(--paper);
+}
+
 :focus-visible {
   outline: 3px solid var(--ink);
   outline-offset: 3px;
