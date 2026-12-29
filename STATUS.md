@@ -2,9 +2,9 @@
 
 Update this file after every merge. A new session must be able to continue from it alone.
 
-**Now:** Phase 1 (Foundation) is done, except that the owner must still protect
-`main` (see the end). Phase 2 (the fight) and Phase 7 (payments and prizes) are done too. Phases 3, 5 and 6 are in
-progress, each in its own branch. Check the open pull requests before starting anything.
+**Now:** the code of all eight phases in `docs/PLAN.md` is on `main`. Nothing is deployed. Everything was
+tested with fake AI, payments and email only. Fresh agents reviewed the security of the whole app and
+played the maker and player steps. The frame rate on a phone and the fun of the fight still need real people. The next steps need the owner: see the end of this file.
 
 ## What works
 
@@ -94,15 +94,17 @@ progress, each in its own branch. Check the open pull requests before starting a
 
 ## Next
 
-1. A play test with real people on real phones. Phase 2 (the fight) and Phase 4 (art and sound) are done.
-2. Phase 3 (in progress): website URL to boss.
-3. Phase 6 (in progress): accounts and dashboard.
-4. Phase 5 (sharing) is built. It needs a test on real phones and real social networks.
-5. Phase 7 is built and tested with fakes. Before launch, test Dodo in its test mode (buy, renew, cancel,
-   refund) and send one real email of each kind.
-6. The first deployment to staging, with `docs/DEPLOY.md`. The workflows for deploying, rolling back and
+1. The owner looks at the screenshots and the local app, and says what to change.
+2. The first deployment to staging, with `docs/DEPLOY.md`. The workflows for deploying, rolling back and
    weekly backups are written, but never ran against a real Cloudflare account. The check of a running
    site and the restore of a copy worked on a local one.
+3. On staging, with real services: make bosses for ten real websites and read the jokes, buy, renew, cancel
+   and refund in Dodo's test mode, win a prize and open its email, and sign in with Google.
+4. A play test with about 5 people on real phones, and a shared link in real social networks.
+5. Fill in the gaps in `/privacy` and `/terms`, and let a lawyer read them. Production refuses to deploy
+   before that.
+6. Decide if the repository becomes private. Read the warning in `docs/DEPLOY.md` first. Then deploy
+   production.
 
 ## How to run it
 
