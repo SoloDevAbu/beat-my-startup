@@ -7,6 +7,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./art": "./src/art/index.ts",
+    "./merge": "./src/merge/index.ts",
+    "./merge-rules": "./src/merge/sim.ts",
     "./testing": "./src/bots/simulate.ts"
   },
   "scripts": {
@@ -14,6 +16,7 @@
     "typecheck": "tsc -p . && tsc -p scripts",
     "test": "vitest run",
     "balance": "node scripts/balance.ts",
+    "merge-balance": "node scripts/merge-balance.ts",
     "build:autoplay": "vite build --config dev/autoplay.config.ts"
   },
   "dependencies": {

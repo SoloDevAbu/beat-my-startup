@@ -1,0 +1,105 @@
+{
+  "id": "general",
+  "introLine": "It is just an idea. For now.",
+  "winLine": "To the moon! Please return the chair.",
+  "loseLine": "Too many ideas, not enough garage.",
+  "items": [
+    {
+      "name": "Idea",
+      "draw": [
+        ["ball", 0, -3, 7, 7, "yellow"],
+        ["block", -3, 4, 6, 5.5, "gray"],
+        ["line", -3, 6.5, 2.5, 6.5, "gray", 0],
+        ["line", -2.5, -3, -1, 0, "orange", 1],
+        ["line", 2.5, -3, 1, 0, "orange", 1],
+        ["line", -1, 0, 1, 0, "orange", 1]
+      ]
+    },
+    {
+      "name": "Coffee",
+      "draw": [
+        ["ball", 7, 2, 3.6, 3.6, "white"],
+        ["dot", 7, 2, 1.8, 1.8, "ink", 2],
+        ["poly", [-8, -4, 7, -4, 5.5, 10, -6.5, 10], "white"],
+        ["dot", -0.5, -3.6, 6.3, 1.6, "brown", 1],
+        ["line", -4, -10, -3, -7, "white", 3],
+        ["line", 0, -11, 1, -7, "white", 3],
+        ["line", 4, -10, 3, -7, "white", 3],
+        ["dot", -0.7, 3.5, 2, 2, "red", 2]
+      ]
+    },
+    {
+      "name": "Laptop",
+      "draw": [
+        ["block", -8.5, -8, 17, 12.5, "gray"],
+        ["box", -7, -6.5, 14, 9.5, "blue", 1],
+        ["line", -5, -4, 0, -4, "mint", 3],
+        ["line", -3, -1.5, 4, -1.5, "yellow", 3],
+        ["line", -5, 1, 1, 1, "pink", 3],
+        ["poly", [-9, 4.5, 9, 4.5, 12, 9, -12, 9], "gray"],
+        ["fill", [-7, 5.6, 7, 5.6, 8, 7.2, -8, 7.2], "ink", 2]
+      ]
+    },
+    {
+      "name": "Office chair",
+      "draw": [
+        ["limb", 0, 3, 0, 8, 1.1, 1.1, "gray"],
+        ["limb", 0, 7.5, -6, 9.5, 0.9, 0.9, "gray"],
+        ["limb", 0, 7.5, 6, 9.5, 0.9, 0.9, "gray"],
+        ["ball", -6.5, 10, 1.4, 1.4, "ink"],
+        ["ball", 6.5, 10, 1.4, 1.4, "ink"],
+        ["ball", 0, 10.2, 1.4, 1.4, "ink"],
+        ["block", -5.5, -11, 11, 11, "main"],
+        ["limb", -8, -2, -8, 3, 0.9, 0.9, "gray"],
+        ["limb", 8, -2, 8, 3, 0.9, 0.9, "gray"],
+        ["block", -8, 1, 16, 4, "main"]
+      ]
+    },
+    {
+      "name": "First office",
+      "draw": [
+        ["block", -7.5, -10, 15, 20, "orange"],
+        ["box", -5.5, -8, 3, 3, "yellow", 3],
+        ["box", -5.5, -3.5, 3, 3, "yellow", 3],
+        ["box", -5.5, 1, 3, 3, "yellow", 3],
+        ["box", -1.5, -8, 3, 3, "yellow", 3],
+        ["box", -1.5, -3.5, 3, 3, "yellow", 3],
+        ["box", -1.5, 1, 3, 3, "yellow", 3],
+        ["box", 2.5, -8, 3, 3, "yellow", 3],
+        ["box", 2.5, -3.5, 3, 3, "yellow", 3],
+        ["box", 2.5, 1, 3, 3, "yellow", 3],
+        ["box", -2, 5.5, 4, 4.5, "ink", 2],
+        ["limb", 9.5, 10, 9.5, 6, 0.7, 0.7, "brown"],
+        ["ball", 9.7, 4.5, 2.4, 2.8, "green"],
+        ["limb", -10, 10, -10, 8, 0.7, 0.7, "brown"],
+        ["ball", -10, 6.8, 2, 2.4, "green"]
+      ]
+    },
+    {
+      "name": "Money bag",
+      "draw": [
+        ["poly", [-4, -10, 4, -10, 2.5, -5, -2.5, -5], "green"],
+        ["ball", 0, 3, 9, 7.8, "green"],
+        ["limb", -3, -5, 3, -5, 1, 1, "yellow"],
+        ["text", "$", 0, 3, 9, "yellow", 3],
+        ["ball", -9, 9, 2.6, 1.6, "yellow"],
+        ["ball", 8.5, 9.4, 3, 1.6, "yellow"]
+      ]
+    },
+    {
+      "name": "Rocket launch",
+      "draw": [
+        ["ball", -6, 10, 4, 2.6, "white"],
+        ["ball", 6, 10, 4, 2.6, "white"],
+        ["fill", [-3, 5, 3, 5, 0, 12.5], "orange", 2],
+        ["fill", [-1.5, 5, 1.5, 5, 0, 9.5], "yellow", 3],
+        ["poly", [-4, 0, -8.5, 6, -3.5, 5], "main"],
+        ["poly", [4, 0, 8.5, 6, 3.5, 5], "main"],
+        ["ball", 0, -2.5, 4.6, 9.5, "white"],
+        ["fill", [-3.3, -8.4, 0, -12.3, 3.3, -8.4], "main", 2],
+        ["ball", 0, -3.5, 2.2, 2.2, "blue"],
+        ["box", -2.6, 4.2, 5.2, 1.8, "gray", 1]
+      ]
+    }
+  ]
+}

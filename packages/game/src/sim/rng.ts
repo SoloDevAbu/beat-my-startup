@@ -6,6 +6,11 @@ export class Rng {
     this.state = seed >>> 0;
   }
 
+  /** Goes on with the same numbers, without changing this one. */
+  copy(): Rng {
+    return new Rng(this.state);
+  }
+
   /** 0 (included) to 1 (excluded). */
   next(): number {
     this.state = (this.state + 0x6d2b79f5) >>> 0;

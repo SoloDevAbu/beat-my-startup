@@ -204,3 +204,18 @@ Newest last. Each entry says what was chosen and why.
     first, and they are labelled.
 86. **Every picture shows the address of its game, also without our branding.** A posted picture has no
     link, so without the address nobody could find the fight. It is not an advertisement.
+
+## The merge game
+
+87. **The owner asked for a second game, so there are two.** The brief said one excellent game. The
+    boss fight stays as it is, and a game is either a fight or a merge game.
+88. **The merge game is drawn on a plain canvas, without Phaser.** It has about 25 round things, so our own
+    small physics are enough. It loads without the engine and can run on a server.
+89. **A server can play a merge game again from its seed and its drops** (`replayMerge`). It uses only
+    calculations that give the same result in every browser. A browser cannot just claim a win.
+90. **Pictures are strokes in a JSON file for each kind of startup** (`packages/shared/src/merge-sets`),
+    made in advance. AI never draws. A new kind of startup is one new file, and a page loads only its own.
+91. **Every thing sits on a round token.** The part that touches is then exactly what players see, and
+    each level has its own size, color and picture.
+92. **Things turn upright again after they roll**, because a picture on its head is hard to read.
+93. **The merge game ends after four minutes at the latest**, so that a replay stays cheap.
