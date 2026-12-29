@@ -134,3 +134,9 @@ Newest last. Each entry says what was chosen and why.
     from the start wins a normal boss in about 2 tries.
 57. **Green shows only the next safe place in full.** With several walls or rings on the way, a full mark
     for a later one led players into the first one.
+58. **Deployments start by hand, never from a merge.** Production also needs the word `production` typed in.
+    A failed check puts the version before back by itself.
+59. **The weekly database copy holds the tables first and the rows after them.** One normal export
+    could not be restored, because rows came before the tables they point to.
+60. **The ten demo bosses are products that do not exist.** We searched for each name. The demos are
+    normal games in the database, so every page and test treats them like real ones.
