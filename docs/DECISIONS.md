@@ -117,15 +117,15 @@ Newest last. Each entry says what was chosen and why.
     only in the page's head, on the same host, and without the query of the address.
 50. **A proven site stays official.** We do not check again later. An admin can hide a game when a
     site changes hands.
-51. **Stats are counters per game and UTC day.** Reading them never touches the plays, so a popular
-    game stays cheap. Only plausible results count.
-52. **Sending a result twice returns the first receipt.** A page can safely try again when an answer
-    gets lost, and a second, better result for the same session changes nothing.
-53. **A play has two ids.** `playId` proves a win and goes only to the player. `shareId` is for score
-    cards and links that anyone may see.
-54. **An embedded boss has its own address, `/embed/:slug`.** Only that page may be framed by other
+51. **An embedded boss has its own address, `/embed/:slug`.** Only that page may be framed by other
     sites. The server sends the sandbox rules too, so a maker cannot drop them from the copied code. When
     Pro ends, the frame shows a link to the normal page instead of the game.
+52. **Stats are counters per game and UTC day.** Reading them never touches the plays, so a popular
+    game stays cheap. Only plausible results count.
+53. **Sending a result twice returns the first receipt.** A page can safely try again when an answer
+    gets lost, and a second, better result for the same session changes nothing.
+54. **A play has two ids.** `playId` proves a win and goes only to the player. `shareId` is for score
+    cards and links that anyone may see.
 55. **Every winner of a game gets the same code, and it is sent once per email address.** Shops
     limit how often a code works, and we cannot make codes for them. A winner keeps the code they won when
     the maker changes it.
