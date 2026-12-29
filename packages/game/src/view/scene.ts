@@ -7,6 +7,7 @@ import { drawDart, drawProp, drawShip } from '../art/props.ts';
 import { BOSS, DT, PLAYER, TIMING, WORLD } from '../sim/constants.ts';
 import { createFight, fightSeconds, fightStats, stepFight } from '../sim/fight.ts';
 import type { Fight, FightInput, SimEvent } from '../sim/types.ts';
+import type { Sound } from '../sound/sound.ts';
 import { makeTheme, SIGNAL, type Theme } from './colors.ts';
 import type { Controls } from './controls.ts';
 import { drawBars, drawFrame, drawLights, drawPupils, drawShipParts, drawZones } from './draw.ts';
@@ -18,6 +19,7 @@ type Pen = Phaser.GameObjects.Graphics;
 
 export interface SceneOptions {
   config: BossConfig;
+  sound: Pick<Sound, 'play' | 'setStage' | 'stopMusic'>;
   onEvent: (event: GameEvent) => void;
   reducedMotion: boolean;
   /** Replaces the person's input. Used by recordings and tests. */
@@ -273,6 +275,7 @@ export class FightScene extends Phaser.Scene {
   private react(event: SimEvent): void {
     const { config } = this.options;
     const { boss, player } = this.fight;
+    this.playSound(event);
     switch (event.type) {
       case 'attack':
         this.announce(event.label.toUpperCase(), 1.1);
@@ -342,6 +345,13 @@ export class FightScene extends Phaser.Scene {
         }
         break;
     }
+  }
+
+  private playSound(event: SimEvent): void {
+    const { sound } = this.options;
+    if (event.type === 'over') sound.stopMusic();
+    if (event.type === 'stage') sound.setStage(event.stage);
+    sound.play(event.type === 'over' ? event.outcome : event.type);
   }
 
   /** Losing feels fair when you know what got you and how close you were. */
