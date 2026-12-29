@@ -56,9 +56,18 @@ async function shop(slug: string, { launch = true, official = true, withPrize = 
 
 async function play(gameId: string, change: Partial<typeof plays.$inferInsert> = {}) {
   const id = crypto.randomUUID();
-  await api.db
-    .insert(plays)
-    .values({ id, gameId, outcome: 'win', accepted: true, createdAt: new Date(), ...change });
+  await api.db.insert(plays).values({
+    id,
+    shareId: crypto.randomUUID(),
+    gameId,
+    revision: 1,
+    outcome: 'win',
+    score: 1_000,
+    durationMs: 40_000,
+    accepted: true,
+    createdAt: new Date(),
+    ...change,
+  });
   return id;
 }
 
@@ -123,6 +132,14 @@ describe('the code', () => {
     const answer = await claim(api.browser(), await play(game.id, change), 'loser@example.com');
     expect(await code(answer)).toBe('not-found');
     expect(api.email.outbox).toHaveLength(before);
+  });
+
+  it('is not given for the public id of a win', async () => {
+    const { game } = await shop('shared');
+    const shareId = crypto.randomUUID();
+    await play(game.id, { shareId });
+    const answer = await claim(api.browser(), shareId, 'copycat@example.com');
+    expect(await code(answer)).toBe('not-found');
   });
 
   it('is not given for an invented win', async () => {

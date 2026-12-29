@@ -1,5 +1,12 @@
 import type { AiCallRecord, BossConfig, PaymentEvent } from '@bms/shared';
-import { index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
+import {
+  index,
+  integer,
+  primaryKey,
+  sqliteTable,
+  text,
+  uniqueIndex,
+} from 'drizzle-orm/sqlite-core';
 
 const timestamp = () => integer({ mode: 'timestamp_ms' }).notNull();
 
@@ -118,6 +125,45 @@ export const siteBosses = sqliteTable('site_bosses', {
   config: text({ mode: 'json' }).$type<BossConfig>().notNull(),
   createdAt: timestamp(),
 });
+/** One finished fight. Its id is that of the play session, so a session is saved only once. */
+export const plays = sqliteTable(
+  'plays',
+  {
+    /** Proof of a win, so only the player's own browser may get it. */
+    id: text().primaryKey(),
+    /** For public links, such as score cards. */
+    shareId: text().notNull().unique(),
+    gameId: text()
+      .notNull()
+      .references(() => games.id, { onDelete: 'cascade' }),
+    revision: integer().notNull(),
+    outcome: text({ enum: ['win', 'lose'] }).notNull(),
+    score: integer().notNull(),
+    durationMs: integer().notNull(),
+    /** False when the result failed a plausibility check: no stats, leaderboard or prize. */
+    accepted: integer({ mode: 'boolean' }).notNull(),
+    /** What the player chose to be called on the leaderboard. Null until they enter it. */
+    playerName: text(),
+    createdAt: timestamp(),
+  },
+  (table) => [index('plays_game_score').on(table.gameId, table.accepted, table.score)],
+);
+
+/** Counters per game and UTC day, so that stats never have to read every play. */
+export const gameDays = sqliteTable(
+  'game_days',
+  {
+    gameId: text()
+      .notNull()
+      .references(() => games.id, { onDelete: 'cascade' }),
+    /** For example 2026-12-29. */
+    day: text().notNull(),
+    plays: integer().notNull(),
+    wins: integer().notNull(),
+    shares: integer().notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.gameId, table.day] })],
+);
 
 export const aiCalls = sqliteTable(
   'ai_calls',
@@ -201,14 +247,3 @@ export const winners = sqliteTable(
   },
   (table) => [uniqueIndex('winners_game_id_email').on(table.gameId, table.email)],
 );
-
-// TEMPORARY-PLAYS
-export const plays = sqliteTable('plays', {
-  id: text().primaryKey(),
-  gameId: text()
-    .notNull()
-    .references(() => games.id, { onDelete: 'cascade' }),
-  outcome: text({ enum: ['win', 'lose'] }).notNull(),
-  accepted: integer({ mode: 'boolean' }).notNull(),
-  createdAt: timestamp(),
-});

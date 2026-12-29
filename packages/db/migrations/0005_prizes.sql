@@ -1,12 +1,3 @@
-CREATE TABLE `plays` (
-	`id` text PRIMARY KEY NOT NULL,
-	`game_id` text NOT NULL,
-	`outcome` text NOT NULL,
-	`accepted` integer NOT NULL,
-	`created_at` integer NOT NULL,
-	FOREIGN KEY (`game_id`) REFERENCES `games`(`id`) ON UPDATE no action ON DELETE cascade
-);
---> statement-breakpoint
 CREATE TABLE `prize_claims` (
 	`token_hash` text PRIMARY KEY NOT NULL,
 	`game_id` text NOT NULL,
