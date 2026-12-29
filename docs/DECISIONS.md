@@ -86,7 +86,7 @@ Newest last. Each entry says what was chosen and why.
     the title, preview tags, a readable start and the game data, so the app needs no second request.
     `pnpm dev` serves that page without this step. Use `pnpm preview` to see it.
 37. **We draw preview pictures ourselves, in pixels, as PNG files.** The usual libraries add megabytes to
-    the Worker and need a font file. Ours are about 5 kB. The font has only Latin letters, so a name in
+    the Worker and need a font file. Ours are about 10 kB. The font has only Latin letters, so a name in
     another script is replaced on the picture, but not in the title and description next to it.
 38. **A person's daily limit counts games, a network's limit counts tries.** A mistyped address
     should not cost a game. Clearing cookies gives new games, so the network limit is the real

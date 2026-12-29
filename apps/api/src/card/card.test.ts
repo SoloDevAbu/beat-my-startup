@@ -1,7 +1,6 @@
 import { inflateSync } from 'node:zlib';
 import { GLYPHS, toPixelText } from '@bms/game/art';
 import { BODY_IDS, type PublicGame } from '@bms/shared';
-import { SPRITES } from '@bms/shared/sprites';
 import { sampleBoss } from '@bms/shared/testing';
 import { describe, expect, it } from 'vitest';
 import { fit, textWidth } from './canvas.ts';
