@@ -127,47 +127,48 @@ Newest last. Each entry says what was chosen and why.
 54. **A play has two ids.** `playId` proves a win and goes only to the player. `shareId` is for score
     cards and links that anyone may see.
 55. **Deleting an account removes everything except payment records and bosses that we took down.** Such
-    a boss stays hidden, without its maker, its prize and its players' emails. Removal requests are
-    deleted when an admin closes them. Someone whose Pro subscription can still renew must cancel
+    a boss stays hidden, without its maker. Someone whose Pro subscription can still renew must cancel
     first, because they could not sign in to cancel later.
-56. **Admins are named in the `ADMIN_EMAILS` setting, not in the database.** No bug in the app can then
+56. **Difficulty is tuned for a player who improves.** "Wins within 3 to 6 tries" is measured with a
+    simulated player that starts as a beginner and is average on the sixth try. A bot that is average
+    from the start wins a normal boss in about 2 tries.
+57. **Green shows only the next safe place in full.** With several walls or rings on the way, a full mark
+    for a later one led players into the first one.
+58. **Deployments start by hand, never from a merge.** Production also needs the word `production` typed in.
+    A failed check puts the version before back by itself.
+59. **The weekly database copy holds the tables first and the rows after them.** One normal export
+    could not be restored, because rows came before the tables they point to.
+60. **The ten demo bosses are products that do not exist.** We searched for each name. The demos are
+    normal games in the database, so every page and test treats them like real ones.
+61. **Every winner of a game gets the same code, and it is sent once per email address.** Shops
+    limit how often a code works, and we cannot make codes for them. A winner keeps the code they won when
+    the maker changes it.
+62. **News from the maker is asked for after the prize is open, never with it.** Only the owner of the
+    address can answer there, and the prize does not depend on the answer. Makers get only the emails of
+    people who said yes, and otherwise only a number.
+63. **Players manage their data with a link, without an account.** It holds a random id and works for
+    one-click unsubscribe in mail apps. Addresses that nobody proves are deleted every night once their
+    link is a day old.
+64. **Points are counted after the fight, and playing never waits for them.** The page fetches the next
+    session early. If the server cannot be reached, the fight works and simply has no points.
+65. **One name appears once on a leaderboard, and anyone may use any name.** Names are not accounts. They
+    pass the same word filter as boss text, which is only a first filter.
+66. **The tests cannot prove clips in Safari.** Playwright's WebKit on Linux has no video recorder, so CI
+    only shows that the page works without clips there.
+67. **`SERVICES=real` starts only when every setting is there**, and the error names what is missing.
+    Half a setup, such as real payments with fake emails, would take money and then fail people.
+68. **Admins are named in the `ADMIN_EMAILS` setting, not in the database.** No bug in the app can then
     make someone an admin. To everyone else the admin API looks like it does not exist.
-57. **A removal request hides nothing by itself.** Anyone can send one, so an admin looks first and
+69. **A removal request hides nothing by itself.** Anyone can send one, so an admin looks first and
     hides the game with one click. A restored game comes back as a draft, and a demo
     boss comes back published.
-58. **A hidden boss blocks its page, not the whole website.** Nobody can publish another boss about the
+70. **A hidden boss blocks its page, not the whole website.** Nobody can publish another boss about the
     same page until they prove that the site is theirs. A block on the whole host would also stop
     unrelated products on hosts such as github.com. Bosses already published stay, and the admin's
     search lists them. Someone who writes the address in another way, such as an encoded letter, can get
     past this, and an admin then hides that boss too.
-59. **Difficulty is tuned for a player who improves.** "Wins within 3 to 6 tries" is measured with a
-    simulated player that starts as a beginner and is average on the sixth try. A bot that is average
-    from the start wins a normal boss in about 2 tries.
-60. **Green shows only the next safe place in full.** With several walls or rings on the way, a full mark
-    for a later one led players into the first one.
-61. **Deployments start by hand, never from a merge.** Production also needs the word `production` typed in.
-    A failed check puts the version before back by itself.
-62. **The weekly database copy holds the tables first and the rows after them.** One normal export
-    could not be restored, because rows came before the tables they point to.
-63. **The ten demo bosses are products that do not exist.** We searched for each name. The demos are
-    normal games in the database, so every page and test treats them like real ones.
-64. **Every winner of a game gets the same code, and it is sent once per email address.** Shops
-    limit how often a code works, and we cannot make codes for them. A winner keeps the code they won when
-    the maker changes it.
-65. **News from the maker is asked for after the prize is open, never with it.** Only the owner of the
-    address can answer there, and the prize does not depend on the answer. Makers get only the emails of
-    people who said yes, and otherwise only a number.
-66. **Players manage their data with a link, without an account.** It holds a random id and works for
-    one-click unsubscribe in mail apps. Addresses that nobody proves are deleted every night once their
-    link is a day old.
-67. **Points are counted after the fight, and playing never waits for them.** The page fetches the next
-    session early. If the server cannot be reached, the fight works and simply has no points.
-68. **One name appears once on a leaderboard, and anyone may use any name.** Names are not accounts. They
-    pass the same word filter as boss text, which is only a first filter.
-69. **The tests cannot prove clips in Safari.** Playwright's WebKit on Linux has no video recorder, so CI
-    only shows that the page works without clips there.
-70. **The content rules for AI text also count for makers.** The server refuses to save a boss or a prize
+71. **The content rules for AI text also count for makers.** The server refuses to save a boss or a prize
     with an insult, politics or a link, and says which text it is. Without this, our site and our emails
     could carry any message. The filter knows only English and misses things, so an admin can still hide a boss.
-71. **A private repository is scanned by Semgrep instead of CodeQL**, because GitHub charges for CodeQL
+72. **A private repository is scanned by Semgrep instead of CodeQL**, because GitHub charges for CodeQL
     there. The job switches by itself.
