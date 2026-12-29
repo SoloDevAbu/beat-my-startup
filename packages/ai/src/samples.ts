@@ -1,0 +1,252 @@
+import type { AiProvider, BossDraft } from '@bms/shared';
+import { FakeAiProvider } from './fake.ts';
+
+/**
+ * Ten made-up products. Their pages are in `fixtures/sites`, and these are hand-written answers for
+ * them. No AI model wrote these, so they show what a good answer looks like, not what we will get.
+ */
+export const SAMPLE_ANSWERS: Record<string, BossDraft> = {
+  'taskly.example': {
+    productName: 'Taskly',
+    bossName: 'The Deadline',
+    bossTitle: 'Keeper of overdue tasks',
+    body: 'clock',
+    arena: 'office',
+    prop: 'clock',
+    attacks: [
+      { id: 'aimed-shot', label: 'Overdue tasks' },
+      { id: 'rain', label: 'Meeting invites' },
+      { id: 'ring-burst', label: 'Reminder blast' },
+      { id: 'laser-sweep', label: 'Red pen' },
+    ],
+    introLine: 'You said it would be done by Friday.',
+    taunts: [
+      'Which Friday, exactly?',
+      'Who was doing that? Nobody? Perfect.',
+      'Your to-do list has a to-do list.',
+    ],
+    enrageLine: 'It is due TODAY!',
+    defeatLine: 'Fine. Extension granted.',
+    victoryLine: 'See you next sprint.',
+  },
+  'letterbird.example': {
+    productName: 'Letterbird',
+    bossName: 'Spam Phantom',
+    bossTitle: 'Haunter of the junk folder',
+    body: 'ghost',
+    arena: 'void',
+    prop: 'envelope',
+    attacks: [
+      { id: 'spread-fan', label: 'Buzzwords' },
+      { id: 'homing', label: 'Unsubscribes' },
+      { id: 'wall-gap', label: 'Spam filter' },
+      { id: 'spiral', label: 'Reply-all storm' },
+    ],
+    introLine: 'Your newsletter? I buried it next to a prince.',
+    taunts: [
+      'Great subject line. Nobody saw it.',
+      'Opened once. By you. To check it.',
+      'I marked your best issue as junk.',
+    ],
+    enrageLine: 'LAST CHANCE! FINAL NOTICE! ACT NOW!',
+    defeatLine: 'Straight to the inbox? How rude.',
+    victoryLine: 'Moved to junk. Rest well.',
+  },
+  'coinpilot.example': {
+    productName: 'CoinPilot',
+    bossName: 'The Late Payer',
+    bossTitle: 'Net 30, net 60, net never',
+    body: 'golem',
+    arena: 'market',
+    prop: 'coin',
+    attacks: [
+      { id: 'bouncer', label: 'Bounced checks' },
+      { id: 'minefield', label: 'Lost receipts' },
+      { id: 'aimed-shot', label: 'Tiny deductions' },
+      { id: 'shockwave', label: 'Tax season' },
+    ],
+    introLine: 'Invoice? What invoice? Send it again.',
+    taunts: [
+      'Accounting is on holiday. Since March.',
+      'The payment is in the mail. By snail.',
+      'Can you add a purchase order number?',
+    ],
+    enrageLine: 'I will pay you in EXPOSURE!',
+    defeatLine: 'All right, all right. Paid in full.',
+    victoryLine: 'Let us circle back next quarter.',
+  },
+  'shiplog.example': {
+    productName: 'Shiplog',
+    bossName: 'Friday Deploy',
+    bossTitle: 'It worked on my machine',
+    body: 'robot',
+    arena: 'server-room',
+    prop: 'bug',
+    attacks: [
+      { id: 'spread-fan', label: 'Merge conflicts' },
+      { id: 'laser-sweep', label: 'Stack trace' },
+      { id: 'homing', label: 'Flaky tests' },
+      { id: 'charge', label: 'Hotfix rush' },
+      { id: 'spiral', label: 'Infinite loop' },
+    ],
+    introLine: 'It is 4:59 pm. Ship it. What could go wrong?',
+    taunts: [
+      'The logs? I turned those off.',
+      'It is only a one-line change.',
+      'Your users found it first.',
+    ],
+    enrageLine: 'Straight to PRODUCTION!',
+    defeatLine: 'Rolled back... so cleanly...',
+    victoryLine: 'Works for me. Ticket closed.',
+  },
+  'nachtwacht.example': {
+    productName: 'Nachtwächter',
+    bossName: 'The Sticky Note',
+    bossTitle: 'Holder of every password',
+    body: 'spider',
+    arena: 'rooftop',
+    prop: 'lock',
+    attacks: [
+      { id: 'wall-gap', label: 'Locked out' },
+      { id: 'ring-burst', label: 'Reset emails' },
+      { id: 'homing', label: 'Phishing hooks' },
+      { id: 'minefield', label: 'Old logins' },
+    ],
+    introLine: 'I am under the keyboard. I am always there.',
+    taunts: [
+      'Password1! A classic. Never change.',
+      'Forgot it again? I did not.',
+      'Everyone in the office has read me.',
+    ],
+    enrageLine: 'Too many attempts! Try again NEVER!',
+    defeatLine: 'My glue... it does not stick any more.',
+    victoryLine: 'Your password expired. So did you.',
+  },
+  'cozycart.example': {
+    productName: 'CozyCart',
+    bossName: 'The Lost Cart',
+    bossTitle: 'Full of candles, never paid',
+    body: 'ghost',
+    arena: 'market',
+    prop: 'box',
+    attacks: [
+      { id: 'rain', label: 'Falling parcels' },
+      { id: 'bouncer', label: 'Returns' },
+      { id: 'charge', label: 'Runaway cart' },
+      { id: 'shockwave', label: 'Shipping costs' },
+    ],
+    introLine: 'I had six candles in here. Then they left.',
+    taunts: [
+      'Just looking, thanks.',
+      'Is it handmade? Can a machine make it?',
+      'Create an account to dodge.',
+    ],
+    enrageLine: 'Shipping costs MORE than the mug!',
+    defeatLine: 'Order confirmed. I feel so light.',
+    victoryLine: 'Saved for later. Much later.',
+  },
+  'hushdesk.example': {
+    productName: 'Hushdesk',
+    bossName: 'Noise Hydra',
+    bossTitle: 'Many heads, all of them talking',
+    body: 'hydra',
+    arena: 'office',
+    prop: 'chat',
+    attacks: [
+      { id: 'aimed-shot', label: 'Quick questions' },
+      { id: 'spread-fan', label: 'Group chats' },
+      { id: 'ring-burst', label: 'Ringtones' },
+      { id: 'spiral', label: 'Endless calls' },
+    ],
+    introLine: 'Shhh? I have never heard of it.',
+    taunts: [
+      'Got a minute? I need forty.',
+      'You are on mute. I am not.',
+      'Ping. Ping. Did you see my ping?',
+    ],
+    enrageLine: 'EVERYBODY TALK AT ONCE!',
+    defeatLine: 'So this is what quiet sounds like.',
+    victoryLine: 'Let us hop on a quick call.',
+  },
+  'lingoloop.example': {
+    productName: 'LingoLoop',
+    bossName: 'Verb Kraken',
+    bossTitle: 'Irregular in every tense',
+    body: 'kraken',
+    arena: 'rooftop',
+    prop: 'paper',
+    attacks: [
+      { id: 'rain', label: 'Flash cards' },
+      { id: 'homing', label: 'False friends' },
+      { id: 'laser-sweep', label: 'Red ink' },
+      { id: 'wall-gap', label: 'Pop quiz' },
+    ],
+    introLine: 'I go, I went, you will be gone.',
+    taunts: [
+      'Is a table a he or a she? Quick!',
+      'You knew this word yesterday.',
+      'Ten minutes a day? I have eight arms.',
+    ],
+    enrageLine: 'SUBJUNCTIVE MOOD! VERY BAD MOOD!',
+    defeatLine: 'Ay. You even rolled the R.',
+    victoryLine: 'Repeat after me: ouch.',
+  },
+  'tablenest.example': {
+    productName: 'TableNest',
+    bossName: 'The No-Show',
+    bossTitle: 'Table for eight, seen by nobody',
+    body: 'blob',
+    arena: 'workshop',
+    prop: 'cloud',
+    attacks: [
+      { id: 'spread-fan', label: 'Empty chairs' },
+      { id: 'bouncer', label: 'Dinner rolls' },
+      { id: 'rain', label: 'Rainy Tuesday' },
+      { id: 'shockwave', label: 'Kitchen rush' },
+    ],
+    introLine: 'We are five minutes away. We are not.',
+    taunts: [
+      'Can you squeeze in eleven more?',
+      'I also booked across the street.',
+      'I am allergic to showing up.',
+    ],
+    enrageLine: 'Party of FORTY! No reservation!',
+    defeatLine: 'You sent a reminder. I had to come.',
+    victoryLine: 'Keep the table. I might come. I will not.',
+  },
+  'pulseboard.example': {
+    productName: 'Pulseboard',
+    bossName: 'Count Metric',
+    bossTitle: 'He counts everything twice',
+    body: 'golem',
+    arena: 'void',
+    prop: 'chart',
+    attacks: [
+      { id: 'aimed-shot', label: 'Bad averages' },
+      { id: 'ring-burst', label: 'Pie charts' },
+      { id: 'laser-sweep', label: 'Trend line' },
+      { id: 'charge', label: 'Traffic spike' },
+      { id: 'minefield', label: 'Empty dashboards' },
+    ],
+    introLine: 'Fifty charts! Fifty! Ah, ah, ah!',
+    taunts: [
+      'This number went up. Do not ask which.',
+      'I made the axis start at 98.',
+      'Let us track how often we track.',
+    ],
+    enrageLine: 'EVERY number is a KEY number!',
+    defeatLine: 'Only five numbers? I feel empty.',
+    victoryLine: 'Down 100 percent. That one is you.',
+  },
+};
+
+/** Gives each sample site its own answer, and `other` for every other site. */
+export function createSampleAi(other: BossDraft): AiProvider {
+  return {
+    generate(request) {
+      const host = Object.keys(SAMPLE_ANSWERS).find((key) => request.user.includes(`"${key}"`));
+      const answer = (host && SAMPLE_ANSWERS[host]) || other;
+      return new FakeAiProvider(JSON.stringify(answer)).generate(request);
+    },
+  };
+}

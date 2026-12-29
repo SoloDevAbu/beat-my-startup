@@ -31,41 +31,60 @@ Newest last. Each entry says what was chosen and why.
     error, so a bad deployment can never quietly run on fakes.
 15. **Database tests use Miniflare directly.** Cloudflare's Vitest plugin does not support Vitest 5
     yet. Miniflare runs the same D1 engine.
-16. **The site reader lives in `packages/ai`, not `apps/api`.** It has no server code: `fetch` and the
+16. **The fight is plain code without Phaser** (`packages/game/src/sim`). Phaser only draws it. Tests
+    and simulated players can then run thousands of fights in seconds, and new art cannot change the
+    balance. The same seed gives the same fight in one browser. Different browsers may round angles
+    differently, so the server must not replay fights to check them.
+17. **Danger, warnings and the player keep fixed colors.** Yellow means danger is coming, red hurts,
+    green is you or a safe place. Brand colors go to the boss and the arena, so any palette is readable.
+18. **Dashing through danger gives triple fire for a moment.** It makes the one extra button a skill to
+    learn, and rewards playing close to danger.
+19. **A boss that is being hit glows steadily instead of flashing.** Shots land ten times a second, and
+    flashing that fast can trigger seizures.
+20. **The site reader lives in `packages/ai`, not `apps/api`.** It has no server code: `fetch` and the
     DNS lookup are passed in, so it is tested without a network.
-17. **Every name is looked up before it is opened, and again by `fetch`.** Workers cannot pin a
+21. **Every name is looked up before it is opened, and again by `fetch`.** Workers cannot pin a
     connection to a checked address. A name that changes in between is stopped by Cloudflare, which
     refuses private addresses for deployed Workers. Local development does not have that last guard.
     IP addresses and unusual ports are refused outright. The API sets the
     `global_fetch_strictly_public` flag and must refuse our own domain, because Workers otherwise skip
     Cloudflare's protection when they call their own zone.
-18. **CI installs gitleaks as a checked binary and uses `pnpm audit`.** This needs fewer third-party
+22. **CI installs gitleaks as a checked binary and uses `pnpm audit`.** This needs fewer third-party
     actions. High and critical dependency problems block a PR, lower ones do not.
-19. **`CI passed` stands for every CI job.** It fails unless all of them succeeded, so jobs can be
+23. **`CI passed` stands for every CI job.** It fails unless all of them succeeded, so jobs can be
     added or renamed without changing the repository settings. Code scan findings are the exception:
     that job only reports them, so a separate rule on `main` blocks high and critical ones.
-20. **Login links open a page with a button.** Mail scanners open links, and a link that signs in
+24. **Login links open a page with a button.** Mail scanners open links, and a link that signs in
     directly would be used up before the person sees it. The token sits after `#`, so it stays out
     of server logs.
-21. **A browser owns its drafts through a random cookie until its maker signs in.** The database
+25. **A browser owns its drafts through a random cookie until its maker signs in.** The database
     keeps only a hash of it. At login the drafts move to the account, and then only the account
     opens them. A login link moves drafts only in the browser that asked for it. Otherwise a
     stranger could send their own link to a maker and take the maker's drafts.
-22. **Every rate limit uses `useLimit`** in `apps/api/src/rate-limit.ts`, including those of Better
+26. **Every rate limit uses `useLimit`** in `apps/api/src/rate-limit.ts`, including those of Better
     Auth. It counts in one database statement. The keys are hashed because they hold IPs and emails.
-23. **`packages/db` lists `kysely` although it does not use it.** Better Auth brings it in, and pnpm
+27. **`packages/db` lists `kysely` although it does not use it.** Better Auth brings it in, and pnpm
     would otherwise install a second copy of Drizzle whose types do not match the first.
-24. **Check `ON DELETE` in generated migrations.** drizzle-kit drops it when it adds a column with a
+28. **Check `ON DELETE` in generated migrations.** drizzle-kit drops it when it adds a column with a
     foreign key, so migration 0001 was corrected by hand before it was merged.
-25. **A plan limits published games, not drafts.** Drafts cost nothing to keep, and refusing to save
+29. **A plan limits published games, not drafts.** Drafts cost nothing to keep, and refusing to save
     one would lose a maker's work. Creating games has its own daily limit.
-26. **A game that is not yours answers exactly like one that does not exist**, so nobody can find out
+30. **A game that is not yours answers exactly like one that does not exist**, so nobody can find out
     which drafts exist.
-27. **A maker cannot delete a game that an admin took down.** The record stops them from starting
+31. **A maker cannot delete a game that an admin took down.** The record stops them from starting
     again with the same boss.
-28. **The server fills in the built web page for `/g/:slug`** instead of rendering React there. It adds
+32. **The product name comes from the site, never from the AI.** Otherwise a site could talk the AI
+    into showing another name. A rude or hateful name becomes "This startup".
+33. **AI money is set aside before each call and corrected after it.** Many games made at once
+    therefore cannot pass the monthly limit together. A call that ran out of time is counted at its
+    highest price, because we cannot know what it cost.
+34. **Sites about illness, grief, violence or money trouble get a gentle boss about paperwork,
+    without AI.** A wrong joke there hurts people. This can change after tests with the real model.
+35. **The text filter is only a first line.** It knows English and misses things, so games stay
+    unlisted until their owner is verified, and people can report them.
+36. **The server fills in the built web page for `/g/:slug`** instead of rendering React there. It adds
     the title, preview tags, a readable start and the game data, so the app needs no second request.
     `pnpm dev` serves that page without this step. Use `pnpm preview` to see it.
-29. **We draw preview pictures ourselves, in pixels, as PNG files.** The usual libraries add megabytes to
+37. **We draw preview pictures ourselves, in pixels, as PNG files.** The usual libraries add megabytes to
     the Worker and need a font file. Ours are about 5 kB. The font has only Latin letters, so a name in
     another script is replaced on the picture, but not in the title and description next to it.

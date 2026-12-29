@@ -77,15 +77,18 @@ it('never lets the text of a boss become part of the page', async () => {
   expect(JSON.parse(json ?? '').config.bossName).toBe(NASTY);
 });
 
-it.each(['missing', 'removed', 'unfinished', 'official/x', 'NOT%20A%20SLUG'])('shows nothing about the game "%s"', async (slug) => {
-  const response = await get(`/g/${slug}`);
-  const page = await response.text();
-  expect(response.status).toBe(404);
-  expect(response.headers.get('x-robots-tag')).toBe('noindex');
-  expect(page).toContain('No boss here');
-  expect(page).not.toContain('The Deadline');
-  expect((await get(`/api/games/${slug}/card.png`)).status).toBe(404);
-});
+it.each(['missing', 'removed', 'unfinished', 'official/x', 'NOT%20A%20SLUG'])(
+  'shows nothing about the game "%s"',
+  async (slug) => {
+    const response = await get(`/g/${slug}`);
+    const page = await response.text();
+    expect(response.status).toBe(404);
+    expect(response.headers.get('x-robots-tag')).toBe('noindex');
+    expect(page).toContain('No boss here');
+    expect(page).not.toContain('The Deadline');
+    expect((await get(`/api/games/${slug}/card.png`)).status).toBe(404);
+  },
+);
 
 it('repairs a link that ends in a slash', async () => {
   const response = await get('/g/official/');
@@ -93,7 +96,11 @@ it('repairs a link that ends in a slash', async () => {
 });
 
 it('still loads the web app when the database fails', async () => {
-  const DB = { prepare: () => { throw new Error('Test: the database is down'); } };
+  const DB = {
+    prepare: () => {
+      throw new Error('Test: the database is down');
+    },
+  };
   const env = { ...api.env, DB: DB as unknown as D1Database };
   const response = await api.app.request('http://localhost/g/official', {}, env);
   expect(response.status).toBe(500);
