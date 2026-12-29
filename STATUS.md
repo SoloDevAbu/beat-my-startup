@@ -22,6 +22,11 @@ requests before starting anything.
   service from `apps/api/src/services.ts`. No page uses them yet.
 - The site reader in `packages/ai/src/site`: opens a public website safely and finds the product's
   name, words and brand colors. Tested with a fake network only, and nothing uses it yet.
+- The boss maker in `packages/ai/src/boss`: turns those facts into a checked boss with AI, or with one of
+  32 pre-written bosses when the AI fails or the month's money is used up. Tested with fake AI only.
+- Ten saved sample sites in `packages/ai/fixtures/sites` become ten clearly different, valid bosses, with
+  pre-written content and with hand-written answers in place of the AI. One of them tries to give
+  the AI orders.
 - CI (`.github/workflows/ci.yml`) runs 7 jobs in parallel: types and lint, unit and database tests,
   build and size, browser tests at phone and desktop size with an accessibility check, secret scan,
   dependency scan and code scan. `CI passed` is green only when all of them are.

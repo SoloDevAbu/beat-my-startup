@@ -5,19 +5,23 @@
   "license": "UNLICENSED",
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./testing": "./src/testing.ts"
   },
   "scripts": {
     "typecheck": "tsc -p .",
     "test": "vitest run"
   },
   "dependencies": {
+    "@bms/core": "workspace:*",
     "@bms/shared": "workspace:*",
     "htmlparser2": "^12.0.0",
     "ipaddr.js": "^2.5.0",
+    "obscenity": "^0.4.6",
     "zod": "catalog:"
   },
   "devDependencies": {
+    "@types/node": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
   }
