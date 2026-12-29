@@ -12,6 +12,7 @@ async function win(page: Page, slug: string) {
     route.fulfill({ path: 'packages/game/dist/autoplay.js', contentType: 'text/javascript' }),
   );
   await page.goto(`/g/${slug}`);
+  await expect(page.getByText('Win to get: 30% off your first year')).toBeVisible();
   await button(page, 'Fight!').click({ timeout: 20_000 });
   // The fight runs in slow motion when the computer is busy.
   const won = page.getByRole('heading', { name: 'You won!' });

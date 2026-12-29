@@ -263,6 +263,7 @@ select {
 }
 
 .stage-screen h1,
+.stage-screen > h2,
 .stage-screen p {
   max-width: 30rem;
   margin: 0 0 0.5rem;
@@ -709,6 +710,36 @@ legend {
 
 .cabinet-stop {
   min-height: 2.75rem;
+}
+
+.stage .win {
+  display: block;
+}
+
+/* A winner sees the form in the middle, like everything else on this screen. */
+.stage section form {
+  justify-items: center;
+}
+
+.boss-preview {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.5rem;
+  margin-block: 1.5rem 2rem;
+}
+
+.boss-preview .portrait {
+  flex: none;
+  width: 9rem;
+}
+
+.boss-preview > div {
+  flex: 1 1 14rem;
+}
+
+.boss-preview h2 {
+  margin: 0;
 }
 
 .band {

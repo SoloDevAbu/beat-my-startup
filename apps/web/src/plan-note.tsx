@@ -7,7 +7,7 @@ import { useLoad } from './use-load.ts';
 const date = (time: number) => new Date(time).toLocaleDateString('en', { dateStyle: 'long' });
 
 function describe(pro: Billing['pro']): string {
-  if (!pro) return 'You are on the Free plan.';
+  if (!pro) return "You don't have Pro. A boss with Launch says so on its own page.";
   if (pro.state === 'ending') return `Pro ends on ${date(pro.until)}.`;
   if (pro.state === 'active') return `Pro is on. It renews on ${date(pro.until)}.`;
   return 'Your last payment for Pro failed. Update your card soon to keep it.';

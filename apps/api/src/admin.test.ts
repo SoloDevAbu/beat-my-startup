@@ -287,6 +287,7 @@ it('refuses bad and too many removal requests', async () => {
   const visitor = api.browser();
   expect((await ask(visitor, { email: 'no' })).status).toBe(400);
   expect((await ask(visitor, { url: '' })).status).toBe(400);
+  expect((await ask(visitor, { url: 'blah blah' })).status).toBe(400);
   for (let i = 0; i < 5; i++) expect((await ask(visitor)).status).toBe(201);
   expect((await ask(visitor)).status).toBe(429);
 });

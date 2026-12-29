@@ -5,7 +5,11 @@ import { slugSchema } from './api.ts';
 /** POST /api/removals request, from the "remove my site" page. */
 export const createRemovalSchema = z.strictObject({
   /** A game link or the website that the game is about. */
-  url: z.string().trim().min(4).max(2_048),
+  url: z
+    .string()
+    .trim()
+    .max(2_048)
+    .regex(/\S\.\S|\/g\/\S/),
   email: z.email().max(254),
   reason: z.string().trim().max(1_000),
 });

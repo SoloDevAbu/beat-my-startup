@@ -2,7 +2,7 @@ import type { PlayReceipt, PlayStats, PublicGame } from '@bms/shared';
 import type { GameHandle } from '@bms/shared/game';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { type ClipRecording, recordClip } from './clip.ts';
-import { FightResult } from './fight-result.tsx';
+import { FightResult, PracticeResult } from './fight-result.tsx';
 import { CalmSwitch, SoundButton, useFightSettings } from './fight-settings.tsx';
 import { PlaySaver } from './play-saver.ts';
 import { Title } from './title.tsx';
@@ -21,8 +21,16 @@ const CLIP_TAIL_MS = 1_000;
 /** A slow answer from the server must not keep a player from the fight. */
 const MAX_WAIT_MS = 3_000;
 
-/** The game with its start, pause and end screens. `children` is shown on the start screen. */
-export function Fight({ game: shown, children }: { game: PublicGame; children: ReactNode }) {
+interface FightProps {
+  game: PublicGame;
+  /** Shown on the start screen. */
+  children: ReactNode;
+  /** A maker tries a draft: nothing is saved or shared. Stands inside another page. */
+  practice?: boolean;
+}
+
+/** The game with its start, pause and end screens. */
+export function Fight({ game: shown, children, practice = false }: FightProps) {
   const { config } = shown;
   const saver = useRef<PlaySaver | null>(null);
   /** Undefined while the last result is being saved, null when that failed. */
@@ -40,6 +48,7 @@ export function Fight({ game: shown, children }: { game: PublicGame; children: R
   const [clip, setClip] = useState<Blob | null>(null);
 
   const startClip = () => {
+    if (practice) return;
     recording.current?.cancel();
     recording.current = recordClip(() => game.current?.captureStream() ?? null);
     setClip(null);
@@ -67,7 +76,7 @@ export function Fight({ game: shown, children }: { game: PublicGame; children: R
   useEffect(() => {
     let left = false;
     starting.current = false;
-    saver.current = new PlaySaver(shown);
+    saver.current = new PlaySaver(practice ? null : shown);
     const session = Promise.race([
       saver.current.prepare(),
       new Promise((resolve) => setTimeout(resolve, MAX_WAIT_MS)),
@@ -115,7 +124,7 @@ export function Fight({ game: shown, children }: { game: PublicGame; children: R
       game.current?.destroy();
       game.current = null;
     };
-  }, [shown]);
+  }, [shown, practice]);
 
   useEffect(() => {
     const onHide = () => {
@@ -153,8 +162,10 @@ export function Fight({ game: shown, children }: { game: PublicGame; children: R
     setPhase({ at: 'fighting' });
   };
 
+  // A page may have only one main part.
+  const Stage = practice ? 'section' : 'main';
   return (
-    <main className="stage">
+    <Stage className="stage">
       <div className="stage-game" ref={parent} />
       {phase.at !== 'fighting' && (
         <div className={phase.at === 'ended' ? 'stage-screen result' : 'stage-screen'}>
@@ -179,7 +190,10 @@ export function Fight({ game: shown, children }: { game: PublicGame; children: R
               </button>
             </>
           )}
-          {phase.at === 'ended' && (
+          {phase.at === 'ended' && practice && (
+            <PracticeResult config={config} won={phase.stats.outcome === 'win'} onAgain={start} />
+          )}
+          {phase.at === 'ended' && !practice && (
             <FightResult
               game={shown}
               stats={phase.stats}
@@ -192,15 +206,18 @@ export function Fight({ game: shown, children }: { game: PublicGame; children: R
             <>
               <Title>The boss tripped</Title>
               <p>The game could not run. Please try again.</p>
-              <button className="button" type="button" onClick={() => location.reload()}>
-                Try again
-              </button>
+              {/* Loading the page again would lose what a maker typed. */}
+              {!practice && (
+                <button className="button" type="button" onClick={() => location.reload()}>
+                  Try again
+                </button>
+              )}
             </>
           )}
           {phase.at !== 'failed' && <CalmSwitch calm={calm} onChange={settings.setCalm} />}
         </div>
       )}
       <SoundButton muted={muted} fighting={phase.at === 'fighting'} onChange={settings.setMuted} />
-    </main>
+    </Stage>
   );
 }
