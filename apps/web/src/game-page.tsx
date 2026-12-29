@@ -26,7 +26,7 @@ export function GamePage({ slug }: { slug: string }) {
       <p>{config.bossTitle}</p>
       {prizeLabel && (
         <p>
-          Win to get: <strong className="score">{prizeLabel}</strong>
+          Win to get: <strong className="score win">{prizeLabel}</strong>
         </p>
       )}
       {showBranding && (

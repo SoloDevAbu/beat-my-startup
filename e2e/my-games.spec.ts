@@ -70,7 +70,9 @@ test('a maker tries a boss before anyone else can see it', async ({ page }) => {
   await expect(button(page, 'Try the fight')).toBeFocused();
 
   // A link must not throw away what the maker typed.
-  const pricing = page.getByRole('navigation', { name: 'Main' }).getByRole('link').first();
+  const pricing = page
+    .getByRole('navigation', { name: 'Main' })
+    .getByRole('link', { name: 'Pricing' });
   page.once('dialog', (dialog) => dialog.dismiss());
   await pricing.click();
   await expect(page.getByLabel('Boss name')).toHaveValue('Not Saved Yet');

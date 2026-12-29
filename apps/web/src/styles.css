@@ -712,6 +712,15 @@ legend {
   min-height: 2.75rem;
 }
 
+.stage .win {
+  display: block;
+}
+
+/* A winner sees the form in the middle, like everything else on this screen. */
+.stage section form {
+  justify-items: center;
+}
+
 .boss-preview {
   display: flex;
   flex-wrap: wrap;
