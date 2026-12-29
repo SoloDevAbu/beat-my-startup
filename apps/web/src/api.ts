@@ -1,5 +1,8 @@
 import {
   apiErrorSchema,
+  type Billing,
+  billingSchema,
+  type Checkout,
   type ErrorCode,
   type Me,
   type MyGame,
@@ -8,6 +11,7 @@ import {
   myGameSchema,
   myGamesSchema,
   type PublicGame,
+  paymentPageSchema,
   publicGameSchema,
   type UpdateGame,
 } from '@bms/shared';
@@ -85,3 +89,18 @@ export const setPublished = async (slug: string, published: boolean): Promise<My
   myGameSchema.parse(await send(`${myGame(slug)}/${published ? 'publish' : 'unpublish'}`, {}));
 
 export const deleteMyGame = (slug: string) => send(myGame(slug), {}, 'DELETE');
+
+export const fetchBilling = async (signal: AbortSignal): Promise<Billing> =>
+  billingSchema.parse(await request('/api/my/billing', { signal }));
+
+/** Opens the page of the payment service. */
+export async function openCheckout(checkout: Checkout): Promise<void> {
+  const body = await send('/api/my/billing/checkout', checkout);
+  window.location.assign(paymentPageSchema.parse(body).url);
+}
+
+/** Opens the page where a subscription is canceled or its card is changed. */
+export async function openPortal(): Promise<void> {
+  const body = await send('/api/my/billing/portal', {});
+  window.location.assign(paymentPageSchema.parse(body).url);
+}

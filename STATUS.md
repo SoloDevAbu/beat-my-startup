@@ -18,6 +18,10 @@ requests before starting anything.
   Google sign-in is built but only its redirect was tested, because it needs real keys.
 - Makers edit, publish and delete their games on `/edit/:slug`, and see them on `/dashboard`. Tests
   prove that nobody else can. No page creates a game yet: tests put one in the database.
+- Plans can be bought with the fake payment service: Pro on `/pricing`, and Launch on the edit page of
+  a boss. Webhooks turn on what was paid for: no branding and more live games. The fake payment pages
+  under `/api/dev/payments` (local only) can also renew, cancel, fail and refund.
+- A boss with `sponsored_until` in the future is marked as sponsored in the API. No page sets it yet.
 - Fake AI (`packages/ai/src/fake.ts`), email and payments (`apps/api/src/fakes`). The API gets every
   service from `apps/api/src/services.ts`. No page uses them yet.
 - The site reader in `packages/ai/src/site`: opens a public website safely and finds the product's
@@ -34,7 +38,8 @@ requests before starting anything.
 1. Phase 2 (in progress): the fight. Add a full fight to `e2e/app.spec.ts` with it.
 2. Phase 3 (in progress): website URL to boss.
 3. Phase 6 (in progress): accounts and dashboard.
-4. Staging and production workflows, rollback steps and the backup guide are part of Phase 8.
+4. Phase 7 (in progress): Dodo Payments, prize codes, player emails, CSV export and embed.
+5. Staging and production workflows, rollback steps and the backup guide are part of Phase 8.
 
 ## How to run it
 
@@ -70,3 +75,5 @@ and commit the migration. Never edit a migration that is already on `main`.
 - **Google sign-in:** create an OAuth client in Google Cloud Console. Its redirect address is
   `<APP_ORIGIN>/api/auth/callback/google`. Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
 - **Login itself:** set `APP_ORIGIN` and a random `BETTER_AUTH_SECRET` (`openssl rand -base64 32`).
+- **Sponsor contact:** set `VITE_CONTACT_EMAIL` when building the site. Without it the pricing page says
+  that Sponsor is not open yet.

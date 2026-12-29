@@ -24,15 +24,18 @@ const fromHex = (hex: string) =>
 
 /** Takes no money, but signs and checks webhooks the way a real service does. */
 export class FakePaymentProvider implements PaymentProvider {
-  readonly checkouts: CheckoutRequest[] = [];
+  /** By the id in the address of the fake payment page. */
+  readonly checkouts = new Map<string, CheckoutRequest>();
 
   async createCheckout(request: CheckoutRequest) {
-    this.checkouts.push(request);
-    return { url: request.successUrl };
+    const id = crypto.randomUUID();
+    this.checkouts.set(id, request);
+    return { url: new URL(`/api/dev/payments/checkout/${id}`, request.successUrl).href };
   }
 
-  async createPortal(customerId: string) {
-    return { url: `https://payments.invalid/portal/${encodeURIComponent(customerId)}` };
+  async createPortal(customerId: string, returnUrl: string) {
+    const page = new URL(`/api/dev/payments/portal/${encodeURIComponent(customerId)}`, returnUrl);
+    return { url: page.href };
   }
 
   /** Builds the webhook request that the payment service would send for `event`. */

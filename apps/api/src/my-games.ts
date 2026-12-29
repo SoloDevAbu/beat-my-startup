@@ -1,4 +1,4 @@
-import { PLANS } from '@bms/core';
+import { type Entitlements, maxPublished, plansOfGame } from '@bms/core';
 import { createDb, games } from '@bms/db';
 import {
   type MyGame,
@@ -12,17 +12,17 @@ import { and, desc, eq, ne, sql } from 'drizzle-orm';
 import { type Context, Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { csrf } from 'hono/csrf';
+import { loadEntitlements } from './billing.ts';
 import { type AppEnv, fail, readJson } from './context.ts';
 import { getMaker, ownsGame } from './maker.ts';
 
 type Game = typeof games.$inferSelect;
 
-// Plans do not exist yet, so every account is a free one.
-const MAX_PUBLISHED = PLANS.free.maxGames;
-
 const notFound = (c: Context) => fail(c, 404, 'not-found', 'This game does not exist.');
-const toMyGame = (game: Game): MyGame =>
-  myGameSchema.parse({ ...game, saved: game.ownerId !== null });
+const toMyGame = (game: Game, paid: Entitlements): MyGame =>
+  myGameSchema.parse({ ...game, saved: game.ownerId !== null, plans: plansOfGame(paid, game.id) });
+const paidBy = (c: Context<AppEnv>) =>
+  loadEntitlements(createDb(c.env.DB), c.get('game').ownerId, Date.now());
 
 /** Everything a maker does with their own games. */
 export const myGames = new Hono<AppEnv>()
@@ -36,15 +36,15 @@ export const myGames = new Hono<AppEnv>()
 myGames.get('/', async (c) => {
   const { userId } = await getMaker(c);
   if (!userId) return fail(c, 401, 'not-signed-in', 'Please sign in first.');
-  const rows = await createDb(c.env.DB)
+  const db = createDb(c.env.DB);
+  const rows = await db
     .select()
     .from(games)
     .where(eq(games.ownerId, userId))
     .orderBy(desc(games.createdAt));
   const list = rows.map((game) => ({ ...game, bossName: game.config.bossName }));
-  return c.json(
-    myGamesSchema.parse({ games: list, maxPublished: MAX_PUBLISHED }) satisfies MyGames,
-  );
+  const max = maxPublished(await loadEntitlements(db, userId, Date.now()));
+  return c.json(myGamesSchema.parse({ games: list, maxPublished: max }) satisfies MyGames);
 });
 
 // Every route below gets a game that belongs to the maker. Someone else's game answers exactly like
@@ -59,7 +59,7 @@ myGames.use('/:slug/*', async (c, next) => {
   return next();
 });
 
-myGames.get('/:slug', (c) => c.json(toMyGame(c.get('game'))));
+myGames.get('/:slug', async (c) => c.json(toMyGame(c.get('game'), await paidBy(c))));
 
 myGames.put('/:slug', async (c) => {
   const body = await readJson(c, updateGameSchema);
@@ -72,7 +72,7 @@ myGames.put('/:slug', async (c) => {
   if (!saved) {
     return fail(c, 409, 'conflict', 'This boss was changed somewhere else.');
   }
-  return c.json(toMyGame(saved));
+  return c.json(toMyGame(saved, await paidBy(c)));
 });
 
 myGames.delete('/:slug', async (c) => {
@@ -88,19 +88,19 @@ myGames.post('/:slug/publish', async (c) => {
   const game = c.get('game');
   if (!game.ownerId) return fail(c, 401, 'not-signed-in', 'Sign in to publish your boss.');
   const db = createDb(c.env.DB);
+  const paid = await paidBy(c);
+  const max = maxPublished(paid);
   // Counting inside the update stops two requests at the same moment from passing the limit.
   const others = sql`(SELECT count(*) FROM games AS other WHERE other.owner_id = ${game.ownerId}
     AND other.status = 'published' AND other.id <> ${game.id})`;
   const [saved] = await db
     .update(games)
     .set({ status: 'published', updatedAt: new Date() })
-    .where(
-      and(eq(games.id, game.id), ne(games.status, 'hidden'), sql`${others} < ${MAX_PUBLISHED}`),
-    )
+    .where(and(eq(games.id, game.id), ne(games.status, 'hidden'), sql`${others} < ${max}`))
     .returning();
-  if (saved) return c.json(toMyGame(saved));
+  if (saved) return c.json(toMyGame(saved, paid));
   if (game.status === 'hidden') return hidden(c);
-  const message = `Your plan allows ${MAX_PUBLISHED} published bosses. Unpublish one first.`;
+  const message = `Your plan allows ${max} published bosses. Unpublish one first.`;
   return fail(c, 403, 'plan-required', message);
 });
 
@@ -110,7 +110,7 @@ myGames.post('/:slug/unpublish', async (c) => {
     .set({ status: 'draft', updatedAt: new Date() })
     .where(and(eq(games.id, c.get('game').id), ne(games.status, 'hidden')))
     .returning();
-  return saved ? c.json(toMyGame(saved)) : hidden(c);
+  return saved ? c.json(toMyGame(saved, await paidBy(c))) : hidden(c);
 });
 
 const hidden = (c: Context) =>

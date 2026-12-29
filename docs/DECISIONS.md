@@ -63,3 +63,13 @@ Newest last. Each entry says what was chosen and why.
     which drafts exist.
 27. **A maker cannot delete a game that an admin took down.** The record stops them from starting
     again with the same boss.
+28. **Paid access is worked out from saved payment events, never stored as a status.** Services repeat
+    events and send them late. `payment_events` only grows, and `readEntitlements` in
+    `packages/core` sorts by the time inside each event, so order and repeats cannot matter.
+29. **Pro stays on for 3 extra days after an unpaid renewal**, because confirmations and card retries
+    take time. A canceled Pro ends exactly on its last day and a refunded one at once.
+30. **Live games stay live when Pro ends**, with our branding and without paid features. Breaking
+    links that a maker already shared would punish their players.
+31. **The payment service sends receipts and invoices**, not us. Dodo Payments is the legal seller.
+32. **A visitor returns to `/thanks` after paying, and that page only waits.** The webhook is the one
+    thing that gives access.

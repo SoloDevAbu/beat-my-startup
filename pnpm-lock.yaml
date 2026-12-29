@@ -96,6 +96,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@bms/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@bms/shared':
         specifier: workspace:*
         version: link:../../packages/shared

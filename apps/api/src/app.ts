@@ -1,3 +1,4 @@
+import { gameFeatures, plansOfGame } from '@bms/core';
 import { createDb, games } from '@bms/db';
 import { type Me, publicGameSchema, slugSchema } from '@bms/shared';
 import { and, eq } from 'drizzle-orm';
@@ -5,8 +6,10 @@ import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { secureHeaders } from 'hono/secure-headers';
 import { createAuth, getSession, googleIsSetUp } from './auth.ts';
+import { billing, loadEntitlements, paymentWebhook } from './billing.ts';
 import { type AppEnv, fail } from './context.ts';
 import { devInbox } from './dev-inbox.ts';
+import { devPayments } from './dev-payments.ts';
 import { myGames } from './my-games.ts';
 import type { Env, Services } from './services.ts';
 
@@ -29,7 +32,14 @@ export function createApp(getServices: (env: Env) => Services) {
   app.on(['GET', 'POST'], '/api/auth/*', (c) => c.get('auth').handler(c.req.raw));
   app.route('/api/dev/inbox', devInbox);
 
+  app.route(
+    '/api/dev/payments',
+    devPayments((request, env) => app.fetch(request, env)),
+  );
+
   app.route('/api/my/games', myGames);
+  app.route('/api/my/billing', billing);
+  app.route('/api/webhooks/payments', paymentWebhook);
 
   app.get('/api/me', async (c) => {
     const session = await getSession(c);
@@ -45,15 +55,25 @@ export function createApp(getServices: (env: Env) => Services) {
     const notFound = () => fail(c, 404, 'not-found', 'This game does not exist.');
     if (!slug.success) return notFound();
 
-    const [game] = await createDb(c.env.DB)
+    const db = createDb(c.env.DB);
+    const [game] = await db
       .select()
       .from(games)
       .where(and(eq(games.slug, slug.data), eq(games.status, 'published')));
     if (!game) return notFound();
 
-    // Plans do not exist yet, so every game is shown as a free one.
-    const free = { sponsored: false, showBranding: true, hasPrize: false, collectsEmail: false };
-    return c.json(publicGameSchema.parse({ ...game, ...free }));
+    const now = Date.now();
+    const plans = plansOfGame(await loadEntitlements(db, game.ownerId, now), game.id);
+    return c.json(
+      publicGameSchema.parse({
+        ...game,
+        sponsored: game.sponsoredUntil !== null && game.sponsoredUntil.getTime() > now,
+        showBranding: !gameFeatures(plans).has('no-branding'),
+        // Prizes do not exist yet.
+        hasPrize: false,
+        collectsEmail: false,
+      }),
+    );
   });
 
   app.notFound((c) => fail(c, 404, 'not-found', 'There is nothing here.'));
