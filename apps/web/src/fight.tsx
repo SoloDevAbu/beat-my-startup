@@ -1,10 +1,11 @@
-import type { BossConfig, PlayStats } from '@bms/shared';
+import type { PlayReceipt, PlayStats, PublicGame } from '@bms/shared';
 import type { GameHandle } from '@bms/shared/game';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { Link } from 'wouter';
 import { type ClipRecording, recordClip } from './clip.ts';
+import { FightResult } from './fight-result.tsx';
 import { CalmSwitch, SoundButton, useFightSettings } from './fight-settings.tsx';
-import { ShareButtons } from './share-buttons.tsx';
+import { PlaySaver } from './play-saver.ts';
+import { Title } from './title.tsx';
 
 type Phase =
   | { at: 'loading' }
@@ -17,10 +18,15 @@ type Phase =
 /** The clip goes on for a moment, so that it shows how the fight ended. */
 const CLIP_TAIL_MS = 1_000;
 
-const newSeed = () => crypto.getRandomValues(new Uint32Array(1))[0] ?? 0;
+/** A slow answer from the server must not keep a player from the fight. */
+const MAX_WAIT_MS = 3_000;
 
 /** The game with its start, pause and end screens. `children` is shown on the start screen. */
-export function Fight({ config, children }: { config: BossConfig; children: ReactNode }) {
+export function Fight({ game: shown, children }: { game: PublicGame; children: ReactNode }) {
+  const { config } = shown;
+  const saver = useRef<PlaySaver | null>(null);
+  /** Undefined while the last result is being saved, null when that failed. */
+  const [receipt, setReceipt] = useState<PlayReceipt | null>();
   const parent = useRef<HTMLDivElement>(null);
   const game = useRef<GameHandle | null>(null);
   const recording = useRef<ClipRecording | null>(null);
@@ -47,8 +53,22 @@ export function Fight({ config, children }: { config: BossConfig; children: Reac
     if (recording.current === mine) setClip(video);
   };
 
+  const fights = useRef(0);
+  const saveResult = async (stats: PlayStats) => {
+    const fight = fights.current;
+    setReceipt(undefined);
+    const saved = (await saver.current?.finish(stats)) ?? null;
+    // The player may already be in the next fight.
+    if (fights.current === fight) setReceipt(saved);
+  };
+
   useEffect(() => {
     let left = false;
+    saver.current = new PlaySaver(shown);
+    const session = Promise.race([
+      saver.current.prepare(),
+      new Promise((resolve) => setTimeout(resolve, MAX_WAIT_MS)),
+    ]);
     const mount = async () => {
       if (!parent.current) return;
       const { mountGame } = await import('@bms/game');
@@ -64,6 +84,7 @@ export function Fight({ config, children }: { config: BossConfig; children: Reac
           }
           if (event.type === 'ended') {
             void finishClip();
+            void saveResult(event.stats);
             setPhase({ at: 'ended', stats: event.stats });
           }
           if (event.type === 'failed') {
@@ -76,7 +97,8 @@ export function Fight({ config, children }: { config: BossConfig; children: Reac
       game.current = handle;
       handle.setMuted(latest.current.muted);
       handle.setReducedMotion(latest.current.calm);
-      setPhase({ at: 'ready' });
+      await session;
+      if (!left) setPhase({ at: 'ready' });
     };
     setPhase({ at: 'loading' });
     mount().catch(() => {
@@ -89,11 +111,11 @@ export function Fight({ config, children }: { config: BossConfig; children: Reac
       game.current?.destroy();
       game.current = null;
     };
-  }, [config]);
+  }, [shown]);
 
   useEffect(() => {
     const onHide = () => {
-      if (!document.hidden) return;
+      if (!document.hidden) return saver.current?.refresh();
       game.current?.pause();
       recording.current?.pause();
       setPhase((now) => (now.at === 'fighting' ? { at: 'paused' } : now));
@@ -111,7 +133,12 @@ export function Fight({ config, children }: { config: BossConfig; children: Reac
   useEffect(() => game.current?.setMuted(muted), [muted]);
   useEffect(() => game.current?.setReducedMotion(calm), [calm]);
 
-  const start = () => game.current?.start(newSeed());
+  const start = () => {
+    if (!saver.current || !game.current) return;
+    if (saver.current.outdated) return location.reload();
+    fights.current += 1;
+    game.current.start(saver.current.begin());
+  };
   const resume = () => {
     game.current?.resume();
     recording.current?.resume();
@@ -122,7 +149,7 @@ export function Fight({ config, children }: { config: BossConfig; children: Reac
     <main className="stage">
       <div className="stage-game" ref={parent} />
       {phase.at !== 'fighting' && (
-        <div className="stage-screen">
+        <div className={phase.at === 'ended' ? 'stage-screen result' : 'stage-screen'}>
           {(phase.at === 'loading' || phase.at === 'ready') && (
             <>
               {children}
@@ -145,7 +172,13 @@ export function Fight({ config, children }: { config: BossConfig; children: Reac
             </>
           )}
           {phase.at === 'ended' && (
-            <Result config={config} stats={phase.stats} clip={clip} onAgain={start} />
+            <FightResult
+              game={shown}
+              stats={phase.stats}
+              receipt={receipt}
+              clip={clip}
+              onAgain={start}
+            />
           )}
           {phase.at === 'failed' && (
             <>
@@ -161,61 +194,5 @@ export function Fight({ config, children }: { config: BossConfig; children: Reac
       )}
       <SoundButton muted={muted} fighting={phase.at === 'fighting'} onChange={settings.setMuted} />
     </main>
-  );
-}
-
-/** Takes the focus, because the button that had it is gone and a screen reader must hear the news. */
-function Title({ children }: { children: ReactNode }) {
-  const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => heading.current?.focus(), []);
-  return (
-    <h1 ref={heading} tabIndex={-1}>
-      {children}
-    </h1>
-  );
-}
-
-/** Someone who is still tapping to dash must not skip the result by accident. */
-const IGNORE_TAPS_MS = 400;
-
-function Result(props: {
-  config: BossConfig;
-  stats: PlayStats;
-  clip: Blob | null;
-  onAgain: () => void;
-}) {
-  const { config, stats, clip, onAgain } = props;
-  const [shownAt] = useState(() => performance.now());
-  const won = stats.outcome === 'win';
-  const seconds = (stats.durationMs / 1_000).toFixed(1);
-  const left = Math.max(1, Math.round((1_000 - stats.bossDamagePermille) / 10));
-  return (
-    <>
-      <Title>{won ? 'You won!' : 'You lost'}</Title>
-      <p>“{won ? config.defeatLine : config.victoryLine}”</p>
-      <p>
-        {won
-          ? `${config.bossName} is beaten in ${seconds} seconds.`
-          : `${config.bossName} had ${left}% health left.`}
-      </p>
-      <button
-        className="button"
-        type="button"
-        onClick={() => {
-          if (performance.now() - shownAt > IGNORE_TAPS_MS) onAgain();
-        }}
-      >
-        {won ? 'Play again' : 'One more try'}
-      </button>
-      <ShareButtons
-        text={
-          won
-            ? `I beat ${config.bossName} in ${seconds} seconds. Can you?`
-            : `${config.bossName} beat me with ${left}% health left. Can you do better?`
-        }
-        clip={clip}
-      />
-      <Link href="/">Make a boss for your startup</Link>
-    </>
   );
 }

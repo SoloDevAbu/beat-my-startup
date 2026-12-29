@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { plainText } from './text.ts';
 
 export const outcomeSchema = z.enum(['win', 'lose']);
 export type Outcome = z.infer<typeof outcomeSchema>;
@@ -63,6 +64,7 @@ export const playSessionSchema = z.object({ token: playTokenSchema, seed: seedSc
 export type PlaySession = z.infer<typeof playSessionSchema>;
 
 export const PLAYER_NAME_MAX = 16;
+export const playerNameSchema = plainText(PLAYER_NAME_MAX);
 
 /** POST /api/plays request. The browser never sends a score. */
 export const submitPlaySchema = z.strictObject({ token: playTokenSchema, stats: playStatsSchema });
@@ -80,3 +82,13 @@ export const playReceiptSchema = z.object({
   accepted: z.boolean(),
 });
 export type PlayReceipt = z.infer<typeof playReceiptSchema>;
+
+/** POST /api/plays/name request. `playId` proves that this is the player's own fight. */
+export const namePlaySchema = z.strictObject({ playId: z.uuid(), name: playerNameSchema });
+export type NamePlay = z.infer<typeof namePlaySchema>;
+
+/** GET /api/games/:slug/leaderboard response: the best fight of each name, best first. */
+export const leaderboardSchema = z.object({
+  entries: z.array(z.object({ name: z.string(), score: z.int(), outcome: outcomeSchema })),
+});
+export type Leaderboard = z.infer<typeof leaderboardSchema>;

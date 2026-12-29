@@ -53,11 +53,12 @@ test('a player shares the link and a clip of the fight', async ({ page, baseURL 
     });
   });
   await loseFight(page);
+  await expect(page.getByText(/^[\d,]+ points$/)).toBeVisible();
   await page.getByRole('button', { name: 'Dare a friend' }).click();
-  await expect(page.getByRole('status')).toHaveText('Link copied. Go and paste it!');
+  await expect(page.getByRole('status').first()).toHaveText('Link copied. Go and paste it!');
   const copied = await page.evaluate(() => (window as { copied?: string }).copied);
-  expect(copied).toMatch(/^The Deadline beat me with \d+% health left\. Can you do better\? /);
-  expect(copied).toContain(`${baseURL}/g/demo`);
+  expect(copied).toMatch(/^I scored [\d,]+ against The Deadline\. Can you beat that\? /);
+  expect(copied).toContain(`${baseURL}/g/demo?play=`);
 
   const canRecord = await page.evaluate(recordsClips);
   console.log(`Clips in ${info.project.name}: ${canRecord}`);
@@ -75,7 +76,7 @@ test('a player shares the link and a clip of the fight', async ({ page, baseURL 
   const clip = await download;
   expect(clip.suggestedFilename()).toMatch(/^boss-fight\.(mp4|webm)$/);
   await clip.saveAs(info.outputPath(clip.suggestedFilename()));
-  await expect(page.getByRole('status')).toHaveText('Look in your downloads for the clip!');
+  await expect(page.getByRole('status').first()).toHaveText('Look in your downloads for the file!');
 
   const bytes = await readFile(await clip.path());
   const type = clip.suggestedFilename().endsWith('mp4') ? 'video/mp4' : 'video/webm';
@@ -100,6 +101,42 @@ test('a player shares the link and a clip of the fight', async ({ page, baseURL 
   expect(video.seconds).toBeGreaterThan(4);
 });
 
+test('a player gets on the board, and the shared link shows the score', async ({ page }, info) => {
+  test.setTimeout(120_000);
+  await loseFight(page);
+  const points = await page.getByText(/^[\d,]+ points$/).textContent();
+  const score = points?.split(' ')[0] ?? '';
+  const name = `${info.project.name} ${Date.now() % 100_000}`;
+  await page.getByLabel('Your name for the leaderboard').fill(name);
+  await page.getByRole('button', { name: 'Add me' }).click();
+  await expect(page.getByText(`You are on the board as ${name}.`)).toBeVisible();
+  await checkPage(page, 'on-the-board');
+
+  const card = page.waitForEvent('download');
+  await page.evaluate(() => Object.defineProperty(navigator, 'canShare', { value: undefined }));
+  await page.getByRole('button', { name: 'Share the card' }).click();
+  await (await card).saveAs(info.outputPath('score-card.png'));
+
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'share', {
+      value: async (data: ShareData) => Object.assign(window, { url: data.url }),
+    });
+  });
+  await page.getByRole('button', { name: 'Dare a friend' }).click();
+  const url = await page.evaluate(() => (window as { url?: string }).url);
+  const preview = await (await page.request.get(url ?? '')).text();
+  expect(preview).toContain(`<title>${name} scored ${score} against The Deadline`);
+});
+
+test('a fight still works when it cannot be saved', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.route('**/api/games/demo/sessions', (route) => route.abort());
+  await loseFight(page);
+  await expect(page.getByText('We could not save this fight')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Dare a friend' })).toBeVisible();
+  await expect(page.getByLabel('Your name for the leaderboard')).toBeHidden();
+});
+
 test('the share menu gets the clip, and closing it saves nothing', async ({ page }) => {
   test.setTimeout(120_000);
   await page.addInitScript(() => {
@@ -122,7 +159,7 @@ test('the share menu gets the clip, and closing it saves nothing', async ({ page
   await page.waitForTimeout(1_000);
   const shared = await page.evaluate(() => (window as { shared?: string[] }).shared);
   expect(shared).toHaveLength(1);
-  expect(shared?.[0]).toMatch(canRecord ? /^boss-fight\.\w+ .*\/g\/demo$/ : /^link /);
+  expect(shared?.[0]).toMatch(canRecord ? /^boss-fight\.\w+ .*\/g\/demo\?play=/ : /^link /);
   expect(downloads).toBe(0);
 });
 

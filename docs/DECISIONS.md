@@ -149,15 +149,21 @@ Newest last. Each entry says what was chosen and why.
 63. **Players manage their data with a link, without an account.** It holds a random id and works for
     one-click unsubscribe in mail apps. Addresses that nobody proves are deleted every night once their
     link is a day old.
-64. **All art is drawn by our own code** (`packages/game/src/art`), not loaded from picture files. Any
+64. **Points are counted after the fight, and playing never waits for them.** The page fetches the next
+    session early. If the server cannot be reached, the fight works and simply has no points.
+65. **One name appears once on a leaderboard, and anyone may use any name.** Names are not accounts. They
+    pass the same word filter as boss text, which is only a first filter.
+66. **The tests cannot prove clips in Safari.** Playwright's WebKit on Linux has no video recorder, so CI
+    only shows that the page works without clips there.
+67. **All art is drawn by our own code** (`packages/game/src/art`), not loaded from picture files. Any
     brand colors work, the download stays small and nothing has a third-party license. Bosses are 72 by
     72 pixels, and one art pixel is 2 by 2 world units everywhere.
-65. **Warnings are drawn into a layer of 180 by 320 pixels** that is scaled up with hard edges. They get the
+68. **Warnings are drawn into a layer of 180 by 320 pixels** that is scaled up with hard edges. They get the
     pixel look, and it costs less than drawing them at full size.
-66. **The pixel font writes only letters that it has.** A boss with a Japanese name, for example, uses
+69. **The pixel font writes only letters that it has.** A boss with a Japanese name, for example, uses
     the system font instead of showing gaps.
-67. **Marked shots follow the laser sweep.** Before, an average simulated player was almost never hit,
+70. **Marked shots follow the laser sweep.** Before, an average simulated player was almost never hit,
     because one side of the screen was always safe.
-68. **All sound is made while playing, with the browser's own audio.** No sound files, no licenses and
+71. **All sound is made while playing, with the browser's own audio.** No sound files, no licenses and
     nothing to download. A boss always gets the same song, from its body, name and arena.
-69. **A clip has the sound that the player hears.** Someone who muted the fight gets a silent clip.
+72. **A clip has the sound that the player hears.** Someone who muted the fight gets a silent clip.

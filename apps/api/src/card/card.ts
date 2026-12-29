@@ -1,5 +1,5 @@
-import { drawPortrait, EMPTY, GLYPH, toPixelText } from '@bms/game/art';
-import type { BossConfig, PublicGame } from '@bms/shared';
+import { BOSS_SIZE, drawPortrait, EMPTY, GLYPH, toPixelText } from '@bms/game/art';
+import type { BossConfig, Outcome, PublicGame } from '@bms/shared';
 import { fit, lineHeight, PixelCanvas, textWidth } from './canvas.ts';
 import { encodePng } from './png.ts';
 
@@ -24,8 +24,19 @@ const BACKDROP = 4;
 /** The colors of the boss come after these. */
 const COLORS = [0x1b1a17, 0xf4e9cd, 0xb8321a, 0xd9c79c, 0x24313a];
 
-/** The picture that a shared link shows. Text the pixel font cannot write is replaced. */
-export function drawCard(game: PublicGame): Promise<Uint8Array<ArrayBuffer>> {
+/** One finished fight, as anyone may see it. */
+export interface CardPlay {
+  outcome: Outcome;
+  score: number;
+  durationMs: number;
+  playerName: string | null;
+}
+
+/**
+ * The picture that a shared link shows, for the game or for one fight. Text the pixel font cannot
+ * write is replaced.
+ */
+export function drawCard(game: PublicGame, play?: CardPlay): Promise<Uint8Array<ArrayBuffer>> {
   const { config } = game;
   const canvas = new PixelCanvas(WIDTH, HEIGHT);
 
@@ -41,20 +52,32 @@ export function drawCard(game: PublicGame): Promise<Uint8Array<ArrayBuffer>> {
     y += 22;
   }
   const column = WINDOW - MARGIN * 2;
-  y = write(canvas, toPixelText(config.bossName) ?? 'MYSTERY BOSS', [5, 4, 3, 2], {
-    x: MARGIN,
-    y,
-    width: column,
-    height: 82,
-  });
-  const title = { x: MARGIN, y: y + 4, width: column, height: BRANDING_Y - y - 6 };
-  write(canvas, toPixelText(config.bossTitle) ?? '', [2, 1], title);
+  const boss = toPixelText(config.bossName) ?? 'MYSTERY BOSS';
+  const box = { x: MARGIN, y, width: column, height: 82 };
+  if (play) {
+    y = write(canvas, play.score.toLocaleString('en-US'), [6, 5, 4, 3], box);
+    const player = toPixelText(play.playerName ?? '') ?? 'I';
+    const won = play.outcome === 'win';
+    const story = won ? `${player} BEAT ${boss}` : `${boss} BEAT ${player === 'I' ? 'ME' : player}`;
+    write(canvas, story, [2, 1], { ...box, y: y + 4, height: BRANDING_Y - y - 6 });
+    if (won) {
+      const time = `K.O. ${(play.durationMs / 1_000).toFixed(1)}S`;
+      const width = textWidth(time, 2) + 12;
+      const left = BOSS.x + (BOSS_SIZE * BOSS.cell - width) / 2;
+      canvas.rect(left, FLOOR - 32, width, 26, INK);
+      canvas.text(time, left + 6, FLOOR - 26, 2, PAPER);
+    }
+  } else {
+    y = write(canvas, boss, [5, 4, 3, 2], box);
+    const title = { ...box, y: y + 4, height: BRANDING_Y - y - 6 };
+    write(canvas, toPixelText(config.bossTitle) ?? '', [2, 1], title);
+  }
   if (game.showBranding) canvas.text('BEAT MY STARTUP', MARGIN, BRANDING_Y, 1, SHADE);
 
   canvas.rect(0, FLOOR, WIDTH, HEIGHT - FLOOR, FLAME);
   const product = toPixelText(config.productName) ?? toPixelText(new URL(game.siteUrl).hostname);
   const call = { x: MARGIN, y: FLOOR + 9, width: WIDTH - MARGIN * 2, height: 36 };
-  write(canvas, `CAN YOU BEAT ${product ?? 'THIS STARTUP'}?`, [3, 2, 1], call);
+  write(canvas, `CAN YOU BEAT ${play ? 'THAT' : (product ?? 'THIS STARTUP')}?`, [3, 2, 1], call);
 
   return encodePng(canvas, palette, ZOOM);
 }
