@@ -83,7 +83,8 @@ describe('createAnthropicProvider', () => {
     const { ai } = setup(() => Response.json(reply(JSON.stringify(answer))));
     const ledger = new MemoryLedger(1_000_000);
     expect(await generateDraft(sampleFacts, { ai, ledger })).toEqual({
-      draft: answer,
+      // The name comes from the page, not from the AI.
+      draft: { ...answer, productName: sampleFacts.productName },
       source: 'ai',
     });
   });
