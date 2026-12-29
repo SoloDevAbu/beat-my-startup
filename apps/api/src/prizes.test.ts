@@ -289,6 +289,19 @@ describe('player emails', () => {
     expect((await api.app.request(unsubscribeUrl, {}, api.env)).status).toBe(404);
   });
 
+  it('are deleted together with the game', async () => {
+    const { maker, game } = await shop('shut-down');
+    const player = api.browser();
+    await claim(player, await play(game.id), 'proven@example.com');
+    await unlock(player, tokenFor('proven@example.com'));
+    await claim(player, await play(game.id), 'waiting@example.com');
+    expect((await maker.request('/api/my/games/shut-down', { method: 'DELETE' })).ok).toBe(true);
+    expect(await api.db.select().from(winners).where(eq(winners.gameId, game.id))).toEqual([]);
+    expect(await api.db.select().from(prizeClaims).where(eq(prizeClaims.gameId, game.id))).toEqual(
+      [],
+    );
+  });
+
   it('are forgotten after a day when nobody opens the link', async () => {
     const { game } = await shop('unopened');
     await claim(api.browser(), await play(game.id), 'old@example.com');
