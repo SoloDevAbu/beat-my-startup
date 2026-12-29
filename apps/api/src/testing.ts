@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { FakeAiProvider } from '@bms/ai';
+import { createSampleAi } from '@bms/ai';
 import { createDb, games } from '@bms/db';
 import { createTestD1 } from '@bms/db/testing';
 import { sampleBoss } from '@bms/shared/testing';
@@ -7,8 +7,10 @@ import { expect } from 'vitest';
 import { createApp } from './app.ts';
 import { FakeEmailProvider } from './fakes/email.ts';
 import { FakePaymentProvider } from './fakes/payments.ts';
+import { withSampleSites } from './fakes/sites.ts';
 import { sha256 } from './hash.ts';
 import type { Env, Services } from './services.ts';
+import { createSiteAccess } from './site-access.ts';
 
 const ORIGIN = 'http://localhost';
 
@@ -18,9 +20,15 @@ export async function createTestApi(extraEnv: Partial<Env> = {}) {
   const db = createDb(d1);
   const email = new FakeEmailProvider();
   const services: Services = {
-    ai: new FakeAiProvider('{}'),
+    ai: createSampleAi(),
     email,
     payments: new FakePaymentProvider(),
+    site: createSiteAccess(
+      withSampleSites({
+        fetch: () => Promise.reject(new Error('Tests do not use the internet')),
+        resolveHost: async () => [],
+      }),
+    ),
   };
   const app = createApp(() => services);
   // The page before the build, which has the same marks as the built one.
@@ -30,10 +38,10 @@ export async function createTestApi(extraEnv: Partial<Env> = {}) {
   let visitors = 0;
 
   /** A browser of its own: it keeps cookies and has its own IP address. */
-  function browser() {
+  function browser(network?: string) {
     const cookies = new Map<string, string>();
     visitors += 1;
-    const ip = `192.0.2.${visitors}`;
+    const ip = network ?? `192.0.2.${visitors}`;
 
     const request = async (path: string, init: { method?: string; json?: unknown } = {}) => {
       const headers = new Headers({ origin: ORIGIN, 'cf-connecting-ip': ip });
@@ -96,7 +104,7 @@ export async function createTestApi(extraEnv: Partial<Env> = {}) {
     return token;
   }
 
-  return { app, env, db, email, browser, makeDraft, loginToken, dispose };
+  return { app, env, db, services, email, browser, makeDraft, loginToken, dispose };
 }
 
 export const verifyPath = (token: string) =>

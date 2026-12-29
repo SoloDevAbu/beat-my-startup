@@ -1,9 +1,12 @@
 import type { Me } from '@bms/shared';
 import { Hono } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
+import { csrf } from 'hono/csrf';
 import { HTTPException } from 'hono/http-exception';
 import { secureHeaders } from 'hono/secure-headers';
 import { createAuth, getSession, googleIsSetUp } from './auth.ts';
 import { type AppEnv, fail } from './context.ts';
+import { createGame } from './create-game.ts';
 import { devInbox } from './dev-inbox.ts';
 import { myGames } from './my-games.ts';
 import { gamePages, publicGames } from './public-games.ts';
@@ -47,6 +50,7 @@ export function createApp(getServices: (env: Env) => Services) {
     } satisfies Me);
   });
 
+  app.post('/api/games', csrf(), bodyLimit({ maxSize: 8_000 }), createGame);
   app.route('/api/games', publicGames);
   app.route('/g', gamePages);
 
