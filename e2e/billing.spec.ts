@@ -1,3 +1,5 @@
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { expect, type Page, test } from '@playwright/test';
 import { checkPage } from './check-page.ts';
 import { openDraft, signInByEmail } from './maker.ts';
@@ -35,37 +37,41 @@ test('a maker with Pro puts a boss on another site', async ({ page, baseURL }) =
   expect(code).toContain(`${baseURL}/embed/${slug}`);
   await checkPage(page, 'editor-with-embed-code');
 
-  const site = 'http://shop.example/';
-  await page.route(site, (route) =>
-    route.fulfill({
-      contentType: 'text/html',
-      body: `<!doctype html><html lang="en"><title>Shop</title><h1>My shop</h1>${code}
-        <iframe id="direct" title="Direct" src="${baseURL}/g/${slug}"></iframe></html>`,
-    }),
-  );
-  await page.goto(site);
+  // A real server at another address, because browsers do not let a made-up site open localhost.
+  const shop = createServer((_request, response) => {
+    response.setHeader('content-type', 'text/html');
+    response.end(`<!doctype html><html lang="en"><title>Shop</title><h1>My shop</h1>${code}
+      <iframe title="Direct" src="${baseURL}/g/${slug}"></iframe></html>`);
+  });
+  await new Promise<void>((resolve) => shop.listen(0, '127.0.0.1', resolve));
+  await page.goto(`http://127.0.0.1:${(shop.address() as AddressInfo).port}/`);
   const boss = page.frameLocator('iframe[title="Boss fight"]');
   await expect(boss.getByRole('heading', { name: 'The Deadline' })).toBeVisible();
   await page.screenshot({ path: test.info().outputPath('embedded.png'), fullPage: true });
 
   // The frame can neither read the shop nor send its visitors somewhere else.
   const frame = page.frame({ url: `${baseURL}/embed/${slug}` });
-  const tryTo = (code: string) =>
-    frame?.evaluate((text) => {
+  const attack = await frame?.evaluate(() => {
+    const names: string[] = [];
+    for (const act of [
+      () => window.parent.document.title,
+      () => window.top?.location.assign('about:blank'),
+    ]) {
       try {
-        // biome-ignore lint/security/noGlobalEval: a short attack that belongs in this test.
-        (0, eval)(text);
-        return 'worked';
+        act();
+        names.push('worked');
       } catch (error) {
-        return (error as Error).name;
+        names.push((error as Error).name);
       }
-    }, code);
-  expect(await tryTo('parent.document.title')).toBe('SecurityError');
-  expect(await tryTo('top.location.href = "about:blank"')).toBe('SecurityError');
+    }
+    return names;
+  });
+  expect(attack).toEqual(['SecurityError', 'SecurityError']);
   await expect(page.getByRole('heading', { name: 'My shop' })).toBeVisible();
   // The normal page refuses to be framed.
-  const direct = page.frameLocator('#direct');
+  const direct = page.frameLocator('iframe[title="Direct"]');
   await expect(direct.getByRole('heading', { name: 'The Deadline' })).toHaveCount(0);
+  shop.close();
 });
 
 test('a maker subscribes to Pro, cancels it and gets a refund', async ({ page }, info) => {
