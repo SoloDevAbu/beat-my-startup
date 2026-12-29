@@ -24,8 +24,17 @@ requests before starting anything.
 - A boss with `sponsored_until` in the future is marked as sponsored in the API. No page sets it yet.
 - Fake AI (`packages/ai/src/fake.ts`), email and payments (`apps/api/src/fakes`). The API gets every
   service from `apps/api/src/services.ts`. No page uses them yet.
+- The boss fight in `packages/game`, drawn with plain shapes: 12 attacks, 3 stages, touch, mouse and
+  keyboard. No page mounts it yet. In that folder, `pnpm playground` opens it alone at
+  http://localhost:5180 (`dev/main.ts` lists the options) and `pnpm balance` shows how simulated
+  players do.
 - The site reader in `packages/ai/src/site`: opens a public website safely and finds the product's
   name, words and brand colors. Tested with a fake network only, and nothing uses it yet.
+- The boss maker in `packages/ai/src/boss`: turns those facts into a checked boss with AI, or with one of
+  32 pre-written bosses when the AI fails or the month's money is used up. Tested with fake AI only.
+- Ten saved sample sites in `packages/ai/fixtures/sites` become ten clearly different, valid bosses, with
+  pre-written content and with hand-written answers in place of the AI. One of them tries to give
+  the AI orders.
 - CI (`.github/workflows/ci.yml`) runs 7 jobs in parallel: types and lint, unit and database tests,
   build and size, browser tests at phone and desktop size with an accessibility check, secret scan,
   dependency scan and code scan. `CI passed` is green only when all of them are.
@@ -61,7 +70,7 @@ and commit the migration. Never edit a migration that is already on `main`.
 
 - Pages have no Content-Security-Policy or frame rules yet. Phase 8 (security review) needs one.
 - Real AI, email and payment services are not built. `SERVICES` accepts only `fake`.
-
+- The fight's balance is a first guess: the average simulated player wins too often. There is no sound.
 - The browser tests do not play a fight yet. Phase 2 must add that.
 - The code scan (CodeQL) and GitHub's own secret scanning are free only while the repo is public.
   Before making it private, buy GitHub Advanced Security or replace the `code` job. The gitleaks
