@@ -2,26 +2,32 @@ import type { UnlockedPrize } from '@bms/shared';
 import { useState } from 'react';
 import { Link } from 'wouter';
 import { agreeToNews, unlockPrize } from './api.ts';
+import { focusNew } from './focus.ts';
 import { useAction } from './use-action.ts';
 
 /** The email leads here. The button is needed because mail scanners open every link they see. */
 export function PrizePage() {
   const token = window.location.hash.slice(1);
   const [prize, setPrize] = useState<UnlockedPrize | null>(null);
+  const [agreed, setAgreed] = useState(false);
   const { busy, error, run } = useAction();
 
   if (prize) {
     return (
       <main className="page">
-        <h1>{prize.label}</h1>
+        <h1 ref={focusNew} tabIndex={-1}>
+          {prize.label}
+        </h1>
         <p>Your code for {prize.productName}:</p>
         <code className="prize-code">{prize.code}</code>
         <a className="button" href={prize.siteUrl}>
           Use it at {new URL(prize.siteUrl).hostname}
         </a>
         <h2>Want more from {prize.productName}?</h2>
-        {prize.getsNews ? (
-          <p role="status">You get their news by email.</p>
+        {prize.getsNews || agreed ? (
+          <p ref={agreed ? focusNew : undefined} tabIndex={-1}>
+            You get their news by email.
+          </p>
         ) : (
           <>
             <p>They get your email address only if you say yes. The prize is yours either way.</p>
@@ -32,7 +38,7 @@ export function PrizePage() {
               onClick={() =>
                 run(async () => {
                   await agreeToNews(token);
-                  setPrize({ ...prize, getsNews: true });
+                  setAgreed(true);
                 })
               }
             >

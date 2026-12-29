@@ -7,6 +7,9 @@ export default defineConfig({
     port: 5173,
     strictPort: true,
     // The API must see the address in the browser, because login checks and links use it.
-    proxy: { '/api': { target: 'http://localhost:8787', changeOrigin: false } },
+    proxy: {
+      '/api': { target: 'http://localhost:8787', changeOrigin: false },
+      '/my-data': { target: 'http://localhost:8787', changeOrigin: false },
+    },
   },
 });

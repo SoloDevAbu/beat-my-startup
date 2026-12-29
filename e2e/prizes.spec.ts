@@ -74,9 +74,10 @@ test('a maker with Launch gives a prize, and a winner gets it', async ({ page, b
   await checkPage(player, 'prize-closed');
   await button(player, 'Open my prize').click();
   await expect(player.getByText('BOSS30')).toBeVisible();
+  await expect(player.getByRole('heading', { name: '30% off your first year' })).toBeFocused();
   await checkPage(player, 'prize-open');
   await player.getByRole('button', { name: /may send me news/ }).click();
-  await expect(player.getByText('You get their news by email.')).toBeVisible();
+  await expect(player.getByText('You get their news by email.')).toBeFocused();
 
   await page.reload();
   await expect(page.getByText('1 winner so far, and 1 said yes to your news.')).toBeVisible();

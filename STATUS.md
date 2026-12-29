@@ -30,6 +30,7 @@ requests before starting anything.
   code only after the server accepted the win and the link in an email was opened (`/prize`). Winners who
   say yes to news are in a CSV for the maker. `/my-data/:id` stops the news or deletes the data. A job
   in `apps/api/src/worker.ts` deletes unproven addresses every night.
+  No page shows the claim form (`apps/web/src/claim-prize.tsx`) yet: it goes on the end screen of the fight.
 - A boss with `sponsored_until` in the future is marked as sponsored in the API. No page sets it yet.
 - A maker proves that a site is theirs with a meta tag or a DNS TXT record, in the editor. Their games
   of that page then lose the "Unofficial" label. Tested with made-up sites, not with a real one.

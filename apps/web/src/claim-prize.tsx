@@ -1,5 +1,6 @@
 import { type FormEvent, useId, useState } from 'react';
 import { claimPrize } from './api.ts';
+import { focusNew } from './focus.ts';
 import { useAction } from './use-action.ts';
 
 interface ClaimPrizeProps {
@@ -19,7 +20,7 @@ export function ClaimPrizeForm({ playId, label, productName }: ClaimPrizeProps) 
   if (sentTo) {
     return (
       <section>
-        <p role="status">
+        <p ref={focusNew} tabIndex={-1}>
           We sent a link to <strong>{sentTo}</strong>. Open it to get your prize.
         </p>
         <button type="button" className="link" onClick={() => setSentTo(null)}>

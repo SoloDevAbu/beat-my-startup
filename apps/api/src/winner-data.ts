@@ -69,7 +69,13 @@ export const winnerData = new Hono<AppEnv>()
           .where(and(eq(prizeClaims.gameId, gameId), eq(prizeClaims.email, email))),
       ]);
       return c.html(
-        simplePage('Deleted', html`<p>Your email address is gone from our records.</p>`),
+        simplePage(
+          'Deleted',
+          html`<p>
+            We deleted your email address and your prize from ${found.config.productName}. If you won
+            prizes in other games, each of them has its own link in its email.
+          </p>`,
+        ),
       );
     }
     await db.update(winners).set({ newsConsentAt: null }).where(eq(winners.id, id));
