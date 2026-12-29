@@ -5,6 +5,7 @@ import {
   GENERAL_THEMES,
   GENTLE_THEME,
   SENSITIVE,
+  SENSITIVE_DOMAIN,
   THEMES,
 } from './fallback-content.ts';
 import { findOwnNames } from './safe-text.ts';
@@ -33,6 +34,8 @@ export function fallbackDraft(facts: SiteFacts): BossDraft {
 
 /** Some visitors of these sites are in a hard place, so no jokes about their topic. */
 export const isSensitive = (facts: SiteFacts): boolean =>
+  SENSITIVE_DOMAIN.test(siteDomain(facts.key)) ||
+  SENSITIVE.test(facts.productName) ||
   topicParts(facts).some(([text, weight]) => weight > 1 && SENSITIVE.test(text));
 
 /** Words near the top of a page say more about it than words further down. */

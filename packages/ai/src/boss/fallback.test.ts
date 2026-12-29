@@ -2,7 +2,7 @@ import { bossDraftSchema, TEXT_LIMITS } from '@bms/shared';
 import { describe, expect, it } from 'vitest';
 import { sampleFacts } from '../testing.ts';
 import { draftTexts } from './draft.ts';
-import { fallbackDraft } from './fallback.ts';
+import { fallbackDraft, isSensitive } from './fallback.ts';
 import { GENERAL_THEMES, GENTLE_THEME, THEMES } from './fallback-content.ts';
 import { isSafeText } from './safe-text.ts';
 
@@ -79,11 +79,29 @@ describe('fallbackDraft', () => {
     'Eating disorder support team',
     'Domestic violence support',
     'Funeral planner',
+    'Living with bipolar',
+    'Stop overdose deaths',
   ])('stays gentle for "%s"', (title) => {
     const gentle = GENTLE_THEME.bosses.map((boss) => boss.name);
     for (const key of ['a.example', 'b.example', 'c.example']) {
       expect(gentle).toContain(about(title, key).bossName);
     }
+  });
+
+  it.each([
+    'Disable ads in one click',
+    'Be patient, great emails take time',
+    'Reduce code debt',
+    'Addictive puzzle games',
+  ])('does not treat "%s" as a hard topic', (title) => {
+    expect(isSensitive({ ...sampleFacts, title, description: '' })).toBe(false);
+  });
+
+  it('also looks at the name and the address', () => {
+    const quiet = { ...sampleFacts, title: 'Home', description: '', headings: [], text: '' };
+    expect(isSensitive({ ...quiet, productName: 'Cancer Support Community' })).toBe(true);
+    expect(isSensitive({ ...quiet, key: 'breastcancer.example' })).toBe(true);
+    expect(isSensitive(quiet)).toBe(false);
   });
 
   it('is the same for one site and differs between sites', () => {

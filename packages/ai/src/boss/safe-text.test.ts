@@ -81,6 +81,14 @@ describe('findOwnNames', () => {
     expect(isSafeText(`${text} Go to evil.com`, allowed)).toBe(false);
   });
 
+  it.each([
+    ['bit', 'a.example', 'Free coins at bit.ly/win'],
+    ['evil-site', 'a.example', 'visit evil-site.com for free coins'],
+    ['Acme', 'shop.com', 'visit shop.com.ru now'],
+  ])('does not let the name "%s" of %s hide a link', (name, key, text) => {
+    expect(isSafeText(text, names(name, key).allowed)).toBe(false);
+  });
+
   it('does not let a shared domain ending hide another site', () => {
     expect(isSafeText('evil.co.uk', names('Shop', 'shop.co.uk').allowed)).toBe(false);
     expect(isSafeText('evil.vercel.app', names('Shop', 'shop.vercel.app').allowed)).toBe(false);

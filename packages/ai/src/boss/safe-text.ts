@@ -123,12 +123,12 @@ export function findOwnNames({
 
 const hasContact = (text: string) => CONTACT.some((pattern) => pattern.test(text));
 
-/** Only whole mentions: removing "co.uk" must not hide "evil.co.uk". */
+/** Only whole mentions: a product called "bit" must not hide "bit.ly", nor "co.uk" hide "evil.co.uk". */
 function removeName(text: string, name: string): string {
   // Only these: with the "u" flag, a needless escape such as "\\-" is an error.
   const escaped = name.replace(/[\\^$.*+?()[\]{}|/]/g, '\\$&');
   return text.replace(
-    new RegExp(`(?<![\\p{L}\\p{N}_.-])${escaped}(?![\\p{L}\\p{N}_/-])`, 'giu'),
+    new RegExp(`(?<![\\p{L}\\p{N}_.-])${escaped}(?![\\p{L}\\p{N}_/-]|\\.[\\p{L}\\p{N}])`, 'giu'),
     ' ',
   );
 }

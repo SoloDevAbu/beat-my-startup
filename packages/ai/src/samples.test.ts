@@ -33,14 +33,19 @@ beforeAll(async () => {
 
 const makeAll = async (ai = createSampleAi(sampleBoss)) => {
   const bosses: BossConfig[] = [];
+  const sources = new Set<string>();
   for (const site of facts) {
-    const { draft } = await generateDraft(site, { ai, ledger: new MemoryLedger(1_000_000) });
+    const { draft, source } = await generateDraft(site, {
+      ai,
+      ledger: new MemoryLedger(1_000_000),
+    });
     bosses.push(toBossConfig(draft, site));
+    sources.add(source);
   }
-  return bosses;
+  return { bosses, sources: [...sources] };
 };
 
-/** How many of the things a player can see are different, out of 6. */
+/** How many of the four parts that change the fight's look and feel are different. */
 function differences(a: BossConfig, b: BossConfig) {
   const attacks = (boss: BossConfig) =>
     boss.attacks
@@ -48,11 +53,9 @@ function differences(a: BossConfig, b: BossConfig) {
       .sort()
       .join();
   return [
-    a.bossName !== b.bossName,
     a.body !== b.body,
     a.arena !== b.arena,
     a.prop !== b.prop,
-    a.palette.primary !== b.palette.primary,
     attacks(a) !== attacks(b),
   ].filter(Boolean).length;
 }
@@ -76,14 +79,17 @@ describe('the ten saved sites', () => {
   });
 
   it.each([
-    ['with AI answers', () => makeAll()],
-    ['with pre-written content only', () => makeAll(new FakeAiProvider('not json'))],
-  ])('become valid and clearly different bosses %s', async (_name, make) => {
-    const bosses = await make();
+    ['with AI answers', 'ai', () => makeAll()],
+    ['with pre-written content only', 'fallback', () => makeAll(new FakeAiProvider('not json'))],
+  ])('become valid and clearly different bosses %s', async (_name, source, make) => {
+    const { bosses, sources } = await make();
+    expect(sources).toEqual([source]);
+    expect(new Set(bosses.map((boss) => boss.bossName)).size).toBe(10);
+    expect(new Set(bosses.map((boss) => boss.palette.primary)).size).toBe(10);
     for (const boss of bosses) expect(bossConfigSchema.parse(boss)).toEqual(boss);
     for (const [i, a] of bosses.entries()) {
       for (const b of bosses.slice(i + 1)) {
-        expect(differences(a, b), `${a.bossName} and ${b.bossName}`).toBeGreaterThanOrEqual(4);
+        expect(differences(a, b), `${a.bossName} and ${b.bossName}`).toBeGreaterThanOrEqual(3);
       }
     }
   });

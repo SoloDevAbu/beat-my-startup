@@ -692,7 +692,11 @@ export const THEMES: FallbackTheme[] = [
 
 /** Topics where a joke could hurt someone. */
 export const SENSITIVE =
-  /\b(mental health|suicid|self.harm|depress|anxiety|trauma|therap|counsel|cancer|disorder|disease|illness|patient|hospital|hospice|clinic|medical|dementia|disab|addict|rehab|alcoholi|alcohol treatment|sober|ptsd|anorexi|bulimi|palliative|obituar|stillb|ivf\b|violence|abuse|assault|victim|refugee|homeless|poverty|charity|grie[fv]|bereave|funeral|memorial|miscarriage|fertility|pregnan|(?<!technical |tech )debt|bankrupt|divorce|emergency|crisis|weight loss|lose weight|diet)/i;
+  /\b(mental health|suicid|self.harm|depress|anxiety|trauma|therap|counsel|cancer|disorder|disease|illness|patients|hospital|hospice|clinic|medical|dementia|disabilit|disabled people|addiction|alzheimer|diabet|bipolar|hiv\b|overdose|gambling (?:help|problem)|payday loan|rehab|alcoholi|alcohol treatment|sober|ptsd|anorexi|bulimi|palliative|obituar|stillb|ivf\b|violence|abuse(?! detect)|assault|victim|refugee|homeless|poverty|charity|grie[fv]|bereave|funeral|memorial|miscarriage|fertility|pregnan|(?<!technical |tech |code )debt|bankrupt|divorce|emergency (?:room|shelter|care)|crisis|weight loss|lose weight|diet)/i;
+
+/** Words that are clear even inside a joined name, such as "breastcancer.org". */
+export const SENSITIVE_DOMAIN =
+  /suicid|cancer|depress|dementia|alzheimer|hospice|funeral|miscarr|addiction|domesticviolence/i;
 
 /** A boss about paperwork, which bothers everyone and hurts no one. */
 export const GENTLE_THEME: FallbackTheme = {
