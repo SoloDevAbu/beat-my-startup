@@ -3,6 +3,8 @@
   "name": "beat-my-startup",
   "main": "src/worker.ts",
   "compatibility_date": "2026-12-01",
+  // The site reader opens addresses from strangers, so our own domain gets no special route.
+  "compatibility_flags": ["global_fetch_strictly_public"],
   // The web app is served by the same Worker, so pages and API share one origin.
   "assets": {
     "directory": "../web/dist",

@@ -21,7 +21,7 @@ Update this file after every merge. A new session must be able to continue from 
 
 ## Next
 
-1. Protect `main`, then open test PRs that prove broken changes are blocked.
+1. Open test PRs that prove broken changes are blocked.
 2. Phase 2 (the fight) and Phase 3 (URL to boss) can run in parallel.
 
 ## How to run it
@@ -52,4 +52,6 @@ and commit the migration. Never edit a migration that is already on `main`.
 
 ## Only the owner can do
 
-Nothing yet.
+- Protect `main`: in Settings, Rules, Rulesets, choose New ruleset, Import a ruleset, and pick
+  `.github/protect-main.json`. It requires a PR, a green `CI passed` on an up-to-date branch and no
+  serious code scan findings. Until then GitHub does not stop a merge on red, so check it by hand.
