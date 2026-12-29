@@ -126,3 +126,8 @@ Newest last. Each entry says what was chosen and why.
     gets lost, and a second, better result for the same session changes nothing.
 54. **A play has two ids.** `playId` proves a win and goes only to the player. `shareId` is for score
     cards and links that anyone may see.
+55. **Difficulty is tuned for a player who improves.** "Wins within 3 to 6 tries" is measured with a
+    simulated player that starts as a beginner and is average on the sixth try. A bot that is average
+    from the start wins a normal boss in about 2 tries.
+56. **Green shows only the next safe place in full.** With several walls or rings on the way, a full mark
+    for a later one led players into the first one.
