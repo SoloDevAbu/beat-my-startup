@@ -20,7 +20,8 @@ export class Sound {
   /** True when the browser cannot play sound, and after `destroy`. */
   private off = false;
   private musicOn = false;
-  private waited = false;
+  /** True when sound did not come on in time once. */
+  private late = false;
   /** True while the page has paused the game. */
   private paused = false;
   private stage: 1 | 2 | 3 = 1;
@@ -46,23 +47,25 @@ export class Sound {
   }
 
   /**
-   * Calls `then` once sound has come on, which takes a moment the first time. A device without sound
-   * delays only its first fight.
+   * Calls `then` once sound has come on, which takes a moment the first time and after a pause. A
+   * device without sound delays only its first fight.
    */
   whenOn(then: () => void): void {
     const { context } = this;
-    if (!context || context.state === 'running' || this.waited) {
+    if (!context || context.state === 'running' || this.late) {
       then();
       return;
     }
     const go = () => {
       context.removeEventListener('statechange', check);
       clearTimeout(timer);
-      this.waited = true;
       then();
     };
     const check = () => context.state === 'running' && go();
-    const timer = setTimeout(go, START_WAIT);
+    const timer = setTimeout(() => {
+      this.late = true;
+      go();
+    }, START_WAIT);
     context.addEventListener('statechange', check);
   }
 

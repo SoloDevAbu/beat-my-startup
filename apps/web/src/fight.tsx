@@ -54,6 +54,8 @@ export function Fight({ game: shown, children }: { game: PublicGame; children: R
   };
 
   const fights = useRef(0);
+  /** True from the tap until the fight begins, which takes a moment while sound comes on. */
+  const starting = useRef(false);
   const saveResult = async (stats: PlayStats) => {
     const fight = fights.current;
     setReceipt(undefined);
@@ -64,6 +66,7 @@ export function Fight({ game: shown, children }: { game: PublicGame; children: R
 
   useEffect(() => {
     let left = false;
+    starting.current = false;
     saver.current = new PlaySaver(shown);
     const session = Promise.race([
       saver.current.prepare(),
@@ -79,6 +82,7 @@ export function Fight({ game: shown, children }: { game: PublicGame; children: R
         onEvent: (event) => {
           if (left) return;
           if (event.type === 'started') {
+            starting.current = false;
             setPhase({ at: 'fighting' });
             startClip();
           }
@@ -115,7 +119,10 @@ export function Fight({ game: shown, children }: { game: PublicGame; children: R
 
   useEffect(() => {
     const onHide = () => {
-      if (!document.hidden) return saver.current?.refresh();
+      if (!document.hidden) {
+        if (starting.current) game.current?.resume();
+        return saver.current?.refresh();
+      }
       game.current?.pause();
       recording.current?.pause();
       setPhase((now) => (now.at === 'fighting' ? { at: 'paused' } : now));
@@ -134,8 +141,9 @@ export function Fight({ game: shown, children }: { game: PublicGame; children: R
   useEffect(() => game.current?.setReducedMotion(calm), [calm]);
 
   const start = () => {
-    if (!saver.current || !game.current) return;
+    if (!saver.current || !game.current || starting.current) return;
     if (saver.current.outdated) return location.reload();
+    starting.current = true;
     fights.current += 1;
     game.current.start(saver.current.begin());
   };
