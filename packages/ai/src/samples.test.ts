@@ -1,6 +1,5 @@
 import { readFile } from 'node:fs/promises';
 import { type BossConfig, bossConfigSchema } from '@bms/shared';
-import { sampleBoss } from '@bms/shared/testing';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { toBossConfig } from './boss/config.ts';
 import { draftTexts } from './boss/draft.ts';
@@ -9,6 +8,7 @@ import { isSafeText } from './boss/safe-text.ts';
 import { FakeAiProvider } from './fake.ts';
 import { createSampleAi, SAMPLE_ANSWERS } from './samples.ts';
 import { readSite, type SiteFacts } from './site/facts.ts';
+import { createSiteReader } from './site/read.ts';
 import { parseSiteUrl } from './site/url.ts';
 import { MemoryLedger } from './testing.ts';
 
@@ -26,12 +26,15 @@ const savedPages = async (input: string | URL | Request) => {
 const facts: SiteFacts[] = [];
 beforeAll(async () => {
   for (const host of HOSTS) {
-    const options = { fetch: savedPages, resolveHost: async () => ['93.184.215.14'] };
-    facts.push(await readSite(parseSiteUrl(host), options));
+    const read = createSiteReader({
+      fetch: savedPages,
+      resolveHost: async () => ['93.184.215.14'],
+    });
+    facts.push(await readSite(parseSiteUrl(host), read));
   }
 });
 
-const makeAll = async (ai = createSampleAi(sampleBoss)) => {
+const makeAll = async (ai = createSampleAi()) => {
   const bosses: BossConfig[] = [];
   const sources = new Set<string>();
   for (const site of facts) {

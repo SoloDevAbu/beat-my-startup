@@ -1,5 +1,6 @@
 import { type Db, rateLimits } from '@bms/db';
 import { lte, sql } from 'drizzle-orm';
+import type { Context } from 'hono';
 import { sha256 } from './hash.ts';
 
 export interface Limit {
@@ -31,4 +32,14 @@ export async function useLimit(db: Db, key: string, { max, windowSeconds }: Limi
   const allowed = row.count <= max;
   const secondsLeft = Math.max(1, Math.ceil((row.expiresAt.getTime() - now) / 1_000));
   return { allowed, retryAfter: allowed ? null : secondsLeft };
+}
+
+/** The visitor's address. One home or server has a huge range of IPv6, so those are cut to it. */
+export function visitorNetwork(c: Context): string {
+  const ip = c.req.header('cf-connecting-ip') ?? 'unknown';
+  if (!ip.includes(':')) return ip;
+  // "::" stands for as many zero groups as are missing.
+  const [start = [], end] = ip.split('::').map((part) => part.split(':').filter(Boolean));
+  const missing = end ? 8 - start.length - end.length : 0;
+  return [...start, ...Array(Math.max(0, missing)).fill('0'), ...(end ?? [])].slice(0, 4).join(':');
 }

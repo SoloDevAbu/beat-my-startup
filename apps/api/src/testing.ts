@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { FakeAiProvider, siteCacheKey } from '@bms/ai';
+import { createSampleAi, siteCacheKey } from '@bms/ai';
 import { createDb, games } from '@bms/db';
 import { createTestD1 } from '@bms/db/testing';
 import { sampleBoss } from '@bms/shared/testing';
@@ -7,8 +7,10 @@ import { expect } from 'vitest';
 import { createApp } from './app.ts';
 import { FakeEmailProvider } from './fakes/email.ts';
 import { FakePaymentProvider } from './fakes/payments.ts';
+import { withSampleSites } from './fakes/sites.ts';
 import { sha256 } from './hash.ts';
 import type { Env, Services } from './services.ts';
+import { createSiteAccess } from './site-access.ts';
 
 const ORIGIN = 'http://localhost';
 
@@ -20,14 +22,21 @@ export async function createTestApi(extraEnv: Partial<Env> = {}) {
   /** Websites and DNS records that tests put here are all that exists. */
   const pages = new Map<string, string>();
   const txtRecords = new Map<string, string[]>();
+  const sites = withSampleSites({
+    fetch: () => Promise.reject(new Error('Tests do not use the internet')),
+    resolveHost: async (host) => (host === 'example.com' ? ['93.184.215.14'] : []),
+    lookupTxt: async (name) => txtRecords.get(name) ?? [],
+  });
+  const openPage: typeof fetch = async (input, init) => {
+    const page = pages.get(input instanceof Request ? input.url : String(input));
+    if (page === undefined) return sites.fetch(input, init);
+    return new Response(page, { headers: { 'content-type': 'text/html' } });
+  };
   const services: Services = {
-    ai: new FakeAiProvider('{}'),
+    ai: createSampleAi(),
     email,
     payments: new FakePaymentProvider(),
-    site: {
-      open: () => async (url) => ({ url, text: pages.get(url.href) ?? '' }),
-      lookupTxt: async (name) => txtRecords.get(name) ?? [],
-    },
+    site: createSiteAccess({ ...sites, fetch: openPage }),
   };
   const app = createApp(() => services);
   // The page before the build, which has the same marks as the built one.
@@ -37,10 +46,10 @@ export async function createTestApi(extraEnv: Partial<Env> = {}) {
   let visitors = 0;
 
   /** A browser of its own: it keeps cookies and has its own IP address. */
-  function browser() {
+  function browser(network?: string) {
     const cookies = new Map<string, string>();
     visitors += 1;
-    const ip = `192.0.2.${visitors}`;
+    const ip = network ?? `192.0.2.${visitors}`;
 
     const request = async (path: string, init: { method?: string; json?: unknown } = {}) => {
       const headers = new Headers({ origin: ORIGIN, 'cf-connecting-ip': ip });
@@ -107,7 +116,19 @@ export async function createTestApi(extraEnv: Partial<Env> = {}) {
     return token;
   }
 
-  return { app, env, db, pages, txtRecords, email, browser, makeDraft, loginToken, dispose };
+  return {
+    app,
+    env,
+    db,
+    services,
+    pages,
+    txtRecords,
+    email,
+    browser,
+    makeDraft,
+    loginToken,
+    dispose,
+  };
 }
 
 export const verifyPath = (token: string) =>

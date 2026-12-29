@@ -88,8 +88,18 @@ Newest last. Each entry says what was chosen and why.
 37. **We draw preview pictures ourselves, in pixels, as PNG files.** The usual libraries add megabytes to
     the Worker and need a font file. Ours are about 5 kB. The font has only Latin letters, so a name in
     another script is replaced on the picture, but not in the title and description next to it.
-38. **The proof that a site is yours is not stored.** It is an HMAC of the account and the host, so it
+38. **A person's daily limit counts games, a network's limit counts tries.** A mistyped address
+    should not cost a game. Clearing cookies gives new games, so the network limit is the real
+    guard. It is higher because an office shares one address.
+39. **Only AI bosses about pages we could read are saved for reuse**, for 30 days, in `site_bosses`.
+    Otherwise a short outage of the AI or the site would decide what everyone gets. What a maker
+    edits is never reused for others.
+40. **With fake services, real websites are still opened.** Reading a site needs no key. Names ending
+    in `.example` never exist, so those give made-up sites for tests.
+41. **One day may use at most a fifth of the monthly AI money.** Limits per network can be passed by
+    someone with many addresses. This keeps such a day from ending AI bosses for the month.
+42. **The proof that a site is yours is not stored.** It is an HMAC of the account and the host, so it
     needs no table, and a tag that one maker added does not work for another account. The tag counts
     only in the page's head, on the same host, and without the query of the address.
-39. **A proven site stays official.** We do not check again later. An admin can hide a game when a
+43. **A proven site stays official.** We do not check again later. An admin can hide a game when a
     site changes hands.

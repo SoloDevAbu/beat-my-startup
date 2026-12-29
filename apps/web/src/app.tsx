@@ -1,4 +1,5 @@
 import { Link, Route, Switch } from 'wouter';
+import { CreateForm } from './create-form.tsx';
 import { DashboardPage } from './dashboard-page.tsx';
 import { EditPage } from './edit-page.tsx';
 import { GamePage } from './game-page.tsx';
@@ -9,9 +10,10 @@ function Home() {
     <main className="page">
       <h1>Beat My Startup</h1>
       <p>Paste your website. Get a boss fight about it.</p>
-      <Link className="button" href="/g/demo">
-        Meet the demo boss
-      </Link>
+      <CreateForm />
+      <p>
+        <Link href="/g/demo">Meet the demo boss</Link>
+      </p>
       <p>
         <Link href="/dashboard">Your bosses</Link>
       </p>

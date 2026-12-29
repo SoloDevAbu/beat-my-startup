@@ -1,5 +1,7 @@
 import {
   apiErrorSchema,
+  type CreatedGame,
+  createdGameSchema,
   type DomainProof,
   domainProofSchema,
   type ErrorCode,
@@ -102,6 +104,9 @@ export const setPublished = async (slug: string, published: boolean): Promise<My
 
 export const deleteMyGame = (slug: string) => send(myGame(slug), {}, 'DELETE');
 
+/** Reads the website and makes a boss. This can take up to 20 seconds. */
+export const createGame = async (url: string): Promise<CreatedGame> =>
+  createdGameSchema.parse(await send('/api/games', { url }));
 export const fetchDomainProof = async (slug: string, signal: AbortSignal): Promise<DomainProof> =>
   domainProofSchema.parse(await request(`${myGame(slug)}/domain`, { signal }));
 

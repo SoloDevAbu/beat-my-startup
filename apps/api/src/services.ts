@@ -1,15 +1,9 @@
-import {
-  createDnsResolver,
-  createSiteReader,
-  createTxtLookup,
-  FakeAiProvider,
-  type LookupTxt,
-  type ReadText,
-} from '@bms/ai';
+import { createSampleAi, type LookupTxt, type ReadText } from '@bms/ai';
 import type { AiProvider, EmailProvider, PaymentProvider } from '@bms/shared';
-import { sampleBoss } from '@bms/shared/testing';
 import { FakeEmailProvider } from './fakes/email.ts';
 import { FakePaymentProvider } from './fakes/payments.ts';
+import { withSampleSites } from './fakes/sites.ts';
+import { createSiteAccess, internet } from './site-access.ts';
 
 /** Every outside service the API uses. Routes get these and never create their own. */
 export interface Services {
@@ -21,8 +15,8 @@ export interface Services {
 
 /** How the API reads other people's websites. */
 export interface SiteAccess {
-  /** Makes a reader for one site. Its time limit starts now. */
-  open(signal?: AbortSignal): ReadText;
+  /** Makes a reader for one website. Its time limit starts now. */
+  open: (signal?: AbortSignal) => ReadText;
   lookupTxt: LookupTxt;
 }
 
@@ -40,25 +34,14 @@ export interface Env {
   GOOGLE_CLIENT_SECRET?: string;
 }
 
-/** Needs no key, so it is the same with fake services. */
-const publicSites: SiteAccess = {
-  open: (signal) =>
-    createSiteReader({
-      fetch: (...args) => fetch(...args),
-      resolveHost: createDnsResolver((...args) => fetch(...args)),
-      ...(signal && { signal }),
-    }),
-  lookupTxt: createTxtLookup((...args) => fetch(...args)),
-};
-
 export function createServices(env: Env): Services {
   // Fakes must be asked for by name, so a missing setting can never turn them on in production.
   if (env.SERVICES !== 'fake') throw new Error('Real services are not set up yet');
-  const { version: _v, palette: _p, difficulty: _d, ...draft } = sampleBoss;
   return {
-    ai: new FakeAiProvider(JSON.stringify(draft)),
+    ai: createSampleAi(),
     email: new FakeEmailProvider(),
     payments: new FakePaymentProvider(),
-    site: publicSites,
+    // Reading a website needs no key, so real addresses work here too.
+    site: createSiteAccess(withSampleSites(internet), env.APP_ORIGIN),
   };
 }
