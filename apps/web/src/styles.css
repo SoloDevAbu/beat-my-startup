@@ -234,6 +234,26 @@ legend {
   overflow-wrap: anywhere;
 }
 
+.numbers {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.numbers caption {
+  text-align: left;
+}
+
+.numbers th,
+.numbers td {
+  padding: 0.5rem 0;
+  border-bottom: 2px solid var(--ink);
+  text-align: right;
+}
+
+.numbers th:first-child {
+  text-align: left;
+}
+
 .copy {
   display: block;
   padding: 0.75rem;
