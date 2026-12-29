@@ -34,5 +34,5 @@ export const refuseText = (c: Context, text: string) =>
     c,
     400,
     'invalid-request',
-    `Please change “${text}”. Boss text is about the product, without insults, politics or links.`,
+    `Please change “${text}”. Texts are about the product, without insults, politics or links. A name with a dot must be the address of your site.`,
   );

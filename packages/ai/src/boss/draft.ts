@@ -1,5 +1,5 @@
 import { type BossConfig, type BossDraft, bossDraftSchema } from '@bms/shared';
-import { findOwnNames, isSafeText, type OwnNames } from './safe-text.ts';
+import { findOwnNames, isHostile, isSafeText, type OwnNames } from './safe-text.ts';
 
 export type ParsedDraft =
   | { ok: true; draft: BossDraft }
@@ -47,7 +47,7 @@ export function findUnsafeText(
   const names = findOwnNames({ productName: draft.productName, key: siteKey });
   if (names.productName !== draft.productName) return draft.productName;
   const texts = [...Object.values(draftTexts(draft)), ...more];
-  return texts.find((text) => !isSafeText(text, names.allowed)) ?? null;
+  return texts.find((text) => isHostile(text) || !isSafeText(text, names.allowed)) ?? null;
 }
 
 /** Every text a player can see, by its place in the draft. */
