@@ -14,6 +14,10 @@ Update this file after every merge. A new session must be able to continue from 
 - Tables for games and AI calls in `packages/db`, with migrations tested on a local D1.
 - Fake AI (`packages/ai/src/fake.ts`), email and payments (`apps/api/src/fakes`). The API gets every
   service from `apps/api/src/services.ts`. No page uses them yet.
+- The boss fight in `packages/game`, drawn with plain shapes: 12 attacks, 3 stages, touch, mouse and
+  keyboard. No page mounts it yet. In that folder, `pnpm playground` opens it alone at
+  http://localhost:5180 (`dev/main.ts` lists the options) and `pnpm balance` shows how simulated
+  players do.
 
 ## Next
 
@@ -39,6 +43,7 @@ and commit the migration. Never edit a migration that is already on `main`.
 
 - Pages have no Content-Security-Policy or frame rules yet. Phase 8 (security review) needs one.
 - Real AI, email and payment services are not built. `SERVICES` accepts only `fake`.
+- The fight's balance is a first guess: the average simulated player wins too often. There is no sound.
 
 ## Only the owner can do
 

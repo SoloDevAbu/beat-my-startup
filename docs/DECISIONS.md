@@ -32,3 +32,13 @@ Newest last. Each entry says what was chosen and why.
     error, so a bad deployment can never quietly run on fakes.
 15. **Database tests use Miniflare directly.** Cloudflare's Vitest plugin does not support Vitest 5
     yet. Miniflare runs the same D1 engine.
+16. **The fight is plain code without Phaser** (`packages/game/src/sim`). Phaser only draws it. Tests
+    and simulated players can then run thousands of fights in seconds, and new art cannot change the
+    balance. The same seed gives the same fight in one browser. Different browsers may round angles
+    differently, so the server must not replay fights to check them.
+17. **Danger, warnings and the player keep fixed colors.** Yellow means danger is coming, red hurts,
+    green is you or a safe place. Brand colors go to the boss and the arena, so any palette is readable.
+18. **Dashing through danger gives triple fire for a moment.** It makes the one extra button a skill to
+    learn, and rewards playing close to danger.
+19. **A boss that is being hit glows steadily instead of flashing.** Shots land ten times a second, and
+    flashing that fast can trigger seizures.

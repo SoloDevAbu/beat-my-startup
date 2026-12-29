@@ -102,7 +102,7 @@ const aimedShot: Attack = (a, level) => {
       for (let n = 0; n < 3; n++) {
         a.at(i * every + warn + n * 0.07, () => {
           a.fire();
-          a.shoot(a.boss.x, a.boss.y, angle, 400);
+          a.shoot(a.boss.x, a.boss.y, angle, 420);
           if (level === 1) return;
           a.shoot(a.boss.x, a.boss.y, angle - 0.24, 400);
           a.shoot(a.boss.x, a.boss.y, angle + 0.24, 400);
@@ -110,12 +110,12 @@ const aimedShot: Attack = (a, level) => {
       }
     });
   }
-  return volleys * every + 0.5;
+  return volleys * every + 0.3;
 };
 
 const spreadFan: Attack = (a, level) => {
   const volleys = 1 + level;
-  const count = 5 + level * 2;
+  const count = 6 + level * 2;
   const warn = a.warning(0.55);
   const every = warn + 0.3;
   const half = 0.85;
@@ -132,7 +132,7 @@ const spreadFan: Attack = (a, level) => {
       });
     });
   }
-  return volleys * every + 1;
+  return volleys * every + 0.5;
 };
 
 const ringBurst: Attack = (a, level) => {
@@ -152,7 +152,7 @@ const ringBurst: Attack = (a, level) => {
       }
     });
   }
-  return warn + rings * every + 1.1;
+  return warn + rings * every + 0.6;
 };
 
 const spiral: Attack = (a, level) => {
@@ -173,14 +173,14 @@ const spiral: Attack = (a, level) => {
       }
     });
   }
-  return 0.25 + warn + length + 1.2;
+  return 0.25 + warn + length + 0.7;
 };
 
 const rain: Attack = (a, level) => {
   const lanes = 9;
   const width = WORLD.width / lanes;
   const waves = 3 + level;
-  const filled = 3 + level;
+  const filled = 2 + level;
   const warn = a.warning(0.65);
   const every = 0.72;
   for (let i = 0; i < waves; i++) {
@@ -189,10 +189,11 @@ const rain: Attack = (a, level) => {
       const near = clamp(Math.floor(a.player.x / width), 0, lanes - 1);
       // One lane is always above the player, so standing still is never the answer.
       const chosen = [near, ...order.filter((n) => n !== near)].slice(0, filled);
+      a.at(i * every + warn, () => a.fire());
       for (const lane of chosen) {
         const x = (lane + 0.5) * width;
         a.zone({ shape: 'lane', x, half: width / 2 - 3 }, warn);
-        a.at(i * every + warn, () => a.shoot(x, 150, DOWN, 330, { radius: 11 }));
+        a.at(i * every + warn, () => a.shoot(x, 150, DOWN, 430, { radius: 11 }));
       }
     });
   }
@@ -256,15 +257,15 @@ const bouncer: Attack = (a, level) => {
       });
     });
   }
-  return warn + count * 0.4 + 3.4;
+  return warn + count * 0.4 + 2.6;
 };
 
 const minefield: Attack = (a, level) => {
-  const waves = 1 + level;
-  const count = 5 + level;
-  const warn = a.warning(0.95);
-  const every = 1.05;
-  const radius = 46;
+  const waves = 2 + level;
+  const count = 6 + level * 2;
+  const warn = a.warning(0.9);
+  const every = 0.85;
+  const radius = 48;
   for (let i = 0; i < waves; i++) {
     a.at(i * every, () => {
       const spots = [{ x: a.player.x, y: a.player.y }];
@@ -280,7 +281,7 @@ const minefield: Attack = (a, level) => {
       }
     });
   }
-  return waves * every + 0.4;
+  return waves * every + 0.3;
 };
 
 const charge: Attack = (a, level) => {
@@ -329,7 +330,7 @@ const shockwave: Attack = (a, level) => {
       const side = angle > DOWN ? -1 : 1;
       const gaps = [clamp(angle + side * step, DOWN - 0.4, DOWN + 0.4)];
       const ring = { shape: 'ring', x, y, radius: BOSS.radius, speed, half: 6 } as const;
-      a.zone({ ...ring, gaps, gapHalf: 0.17 }, warn, 620 / speed);
+      a.zone({ ...ring, gaps, gapHalf: 0.19 }, warn, 620 / speed);
       a.at(0.2 + i * every + warn, () => a.fire());
     });
   }
@@ -346,12 +347,13 @@ const wallGap: Attack = (a, level) => {
   for (let i = 0; i < rows; i++) {
     a.at(i * every, () => {
       // Far enough to need a move, close enough to reach in time.
-      const shift = a.rng.range(70, 130);
+      const shift = a.rng.range(60, 115);
       const side = gap > WORLD.width / 2 ? -1 : 1;
       gap = clamp(gap + side * shift, half + 12, WORLD.width - half - 12);
       const x = gap;
       a.zone({ shape: 'gap', x, half }, warn);
       a.at(i * every + warn, () => {
+        a.fire();
         for (let bx = spacing / 2; bx < WORLD.width; bx += spacing) {
           if (Math.abs(bx - x) > half) a.shoot(bx, 170, DOWN, 225);
         }

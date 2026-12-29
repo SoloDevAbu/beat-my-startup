@@ -113,7 +113,8 @@ function summary(plays: SimulatedPlay[]) {
     (n, p) => n + Object.values(p.attacksSeen).reduce((a, b) => a + b, 0),
     0,
   );
-  const seconds = (list: SimulatedPlay[]) => Math.round(median(list.map((p) => p.durationMs)) / 1e3);
+  const seconds = (list: SimulatedPlay[]) =>
+    Math.round(median(list.map((p) => p.durationMs)) / 1e3);
   return {
     'wins %': Math.round(winRate * 100),
     'tries to win': winRate > 0 ? Number((1 / winRate).toFixed(1)) : null,

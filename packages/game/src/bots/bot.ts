@@ -77,10 +77,12 @@ const DIRECTIONS = Array.from({ length: 12 }, (_, i) => {
   const angle = (i / 12) * Math.PI * 2;
   return { x: Math.cos(angle), y: Math.sin(angle) };
 });
-const DISTANCES = [28, 70, 140];
+const DISTANCES = [28, 70, 130, 200];
 const CHECK_EVERY = 0.05;
 /** The room that everyone tries to leave around a threat. */
 const MARGIN = 5;
+const LANE_TOP = 150;
+const LANE_SPEED = 600;
 /** Where bots like to stay when nothing is happening. */
 const COMFORT_Y = 510;
 
@@ -124,7 +126,10 @@ export class Bot {
   private plan(f: Fight, seen: Glimpse): boolean {
     const { x, y } = f.player;
     const threats = this.threats(seen, x, y);
-    const options = [{ x, y }, { x: seen.boss.x, y: COMFORT_Y }];
+    const options = [
+      { x, y },
+      { x: seen.boss.x, y: COMFORT_Y },
+    ];
     for (const d of DIRECTIONS) {
       for (const distance of DISTANCES) {
         options.push({ x: x + d.x * distance, y: y + d.y * distance });
@@ -185,7 +190,8 @@ export class Bot {
     safeFor: number,
   ): number {
     const distance = Math.hypot(to.x - x, to.y - y);
-    for (let t = Math.max(CHECK_EVERY, safeFor); t < this.skill.horizon; t += CHECK_EVERY) {
+    // Small steps at first: a fast bullet that touches the ship now is gone in 0.05 seconds.
+    for (let t = safeFor; t < this.skill.horizon; t += t < 0.1 ? CHECK_EVERY / 3 : CHECK_EVERY) {
       const share = distance === 0 ? 0 : Math.min(1, (speed * t) / distance);
       const px = x + (to.x - x) * share;
       const py = y + (to.y - y) * share;
@@ -210,7 +216,7 @@ export class Bot {
       const ex = this.noise() * this.skill.misjudge;
       const ey = this.noise() * this.skill.misjudge;
       return (px, py, t) =>
-        warnedLane(z, px + ex, t + late) || zoneHits(z, px + ex, py + ey, t + late, MARGIN);
+        warnedLane(z, px + ex, py, t + late) || zoneHits(z, px + ex, py + ey, t + late, MARGIN);
     });
     const { boss } = seen;
     const reach = BOSS.radius + MARGIN;
@@ -243,9 +249,8 @@ export class Bot {
   }
 }
 
-/** People read "something will come down here" and "everything but this gap" straight away. */
-function warnedLane(z: Zone, x: number, ahead: number): boolean {
-  if (ahead < z.warn) return false;
-  if (z.shape === 'lane') return Math.abs(z.x - x) < z.half + PLAYER.radius;
-  return false;
+/** People see that something will come down a marked lane, and roughly when it reaches them. */
+function warnedLane(z: Zone, x: number, y: number, ahead: number): boolean {
+  if (z.shape !== 'lane' || ahead < z.warn + (y - LANE_TOP) / LANE_SPEED - 0.1) return false;
+  return Math.abs(z.x - x) < z.half + PLAYER.radius;
 }

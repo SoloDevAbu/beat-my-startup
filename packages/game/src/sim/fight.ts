@@ -1,4 +1,4 @@
-import type { BossConfig, PlayStats } from '@bms/shared';
+import type { AttackId, BossConfig, PlayStats } from '@bms/shared';
 import { ATTACKS, AttackTools } from './attacks.ts';
 import { BOSS, DT, FIELD, PLAYER, STEPS_PER_SECOND, TIMING, WORLD } from './constants.ts';
 import { angleDiff, BOUNCE_AREA, bossHits, bounce, bulletHits, zoneHits } from './hazards.ts';
@@ -6,6 +6,15 @@ import { Rng } from './rng.ts';
 import { TUNING } from './tuning.ts';
 import type { Bullet, Fight, FightInput } from './types.ts';
 
+/** Attacks that leave room for extra shots. The others already tell the player where to go. */
+const PESTER_DURING: ReadonlySet<AttackId> = new Set([
+  'aimed-shot',
+  'spread-fan',
+  'ring-burst',
+  'spiral',
+  'laser-sweep',
+  'bouncer',
+]);
 const HOMING_TURN = 1.5;
 const steps = (seconds: number) => Math.round(seconds * STEPS_PER_SECOND);
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
@@ -132,7 +141,7 @@ function movePlayer(f: Fight, input: FightInput): void {
 function startDash(f: Fight): void {
   const p = f.player;
   let x = p.faceX;
-  let y = p.faceY;
+  const y = p.faceY;
   if (x === 0 && y === 0) x = p.x < WORLD.width / 2 ? 1 : -1;
   // A dash into a side wall would go nowhere, so turn it around.
   const landing = p.x + x * PLAYER.dashDistance;
@@ -196,10 +205,11 @@ function runAttacks(f: Fight): void {
   for (const q of now) q.run();
 }
 
-/** From stage 2 the boss also takes single shots at the player, so that no spot is safe for long. */
+/** From stage 2 the boss adds single aimed shots, so that no spot is safe for long. */
 function pester(f: Fight): void {
   const every = steps(f.tuning.pester[f.boss.stage - 1] ?? 0);
-  if (every === 0 || !f.attack || f.boss.ramming || f.step % every !== 0) return;
+  if (every === 0 || f.step % every !== 0) return;
+  if (!f.attack || !PESTER_DURING.has(f.attack.id)) return;
   const tools = new AttackTools(f, f.attack.id);
   const { x, y } = f.boss;
   const angle = tools.aim();

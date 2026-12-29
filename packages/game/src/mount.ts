@@ -1,0 +1,96 @@
+import type { GameHandle, MountGameOptions } from '@bms/shared/game';
+import * as Phaser from 'phaser';
+import { WORLD } from './sim/constants.ts';
+import { Controls } from './view/controls.ts';
+import { FightScene, type SceneOptions } from './view/scene.ts';
+
+/** Drawing more pixels than this costs frames on phones and is hard to see. */
+const MAX_PIXEL_RATIO = 2;
+
+type Internals = Pick<SceneOptions, 'driver' | 'manualClock'>;
+
+export interface InternalHandle extends GameHandle {
+  /** Runs steps by hand. Only with `manualClock`. */
+  advance(steps: number): void;
+}
+
+/** `mountGame` plus the hooks that recordings and tests need. */
+export async function mountFight(
+  options: MountGameOptions,
+  internals: Internals = {},
+): Promise<InternalHandle> {
+  const { parent, config } = options;
+  let destroyed = false;
+  const scene = new FightScene({
+    config,
+    onEvent: (event) => {
+      if (!destroyed) options.onEvent(event);
+    },
+    reducedMotion: options.reducedMotion ?? false,
+    ...internals,
+  });
+
+  const ratio = () => Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO);
+  const size = () => ({
+    width: Math.max(1, Math.round(parent.clientWidth * ratio())),
+    height: Math.max(1, Math.round(parent.clientHeight * ratio())),
+  });
+  const game = new Phaser.Game({
+    type: Phaser.AUTO,
+    parent,
+    ...size(),
+    scale: { mode: Phaser.Scale.NONE, zoom: 1 / ratio() },
+    banner: false,
+    audio: { noAudio: true },
+    input: { mouse: false, touch: false, keyboard: false, gamepad: false },
+    autoFocus: false,
+  });
+  await new Promise<void>((resolve) => game.events.once(Phaser.Core.Events.READY, resolve));
+
+  const { canvas } = game;
+  canvas.style.display = 'block';
+  const controls = new Controls(canvas, (clientX, clientY) => {
+    const box = canvas.getBoundingClientRect();
+    const zoom = Math.min(box.width / WORLD.width, box.height / WORLD.height);
+    return {
+      x: (clientX - box.left - box.width / 2) / zoom + WORLD.width / 2,
+      y: (clientY - box.top - box.height / 2) / zoom + WORLD.height / 2,
+    };
+  });
+  scene.controls = controls;
+  const created = new Promise<void>((resolve) => {
+    game.events.once(Phaser.Core.Events.POST_RENDER, () => resolve());
+  });
+  game.scene.add('fight', scene, true);
+  await created;
+
+  const observer = new ResizeObserver(() => {
+    const { width, height } = size();
+    game.scale.setZoom(1 / ratio());
+    game.scale.resize(width, height);
+  });
+  observer.observe(parent);
+
+  return {
+    start(seed) {
+      game.resume();
+      scene.begin(seed);
+    },
+    pause: () => game.pause(),
+    resume: () => game.resume(),
+    // Sound arrives in Phase 4.
+    setMuted: () => {},
+    setReducedMotion(reduced) {
+      scene.reducedMotion = reduced;
+    },
+    captureStream: () => canvas.captureStream?.(30) ?? null,
+    destroy() {
+      if (destroyed) return;
+      destroyed = true;
+      observer.disconnect();
+      controls.destroy();
+      game.destroy(true);
+    },
+    advance: (steps) => scene.advance(steps),
+  };
+}
