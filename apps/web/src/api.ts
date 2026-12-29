@@ -91,6 +91,7 @@ export async function startGoogleLogin(next: string): Promise<string> {
 }
 
 export const signOut = () => send('/api/auth/sign-out', {});
+export const deleteAccount = () => send('/api/my/account', {}, 'DELETE');
 
 const myGame = (slug: string) => `/api/my/games/${encodeURIComponent(slug)}`;
 

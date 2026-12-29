@@ -1,9 +1,9 @@
 import type { MyGames } from '@bms/shared';
-import { useState } from 'react';
 import { Link, Redirect, useLocation } from 'wouter';
-import { fetchMe, fetchMyGames, messageOf, signOut } from './api.ts';
+import { deleteAccount, fetchMe, fetchMyGames, messageOf, signOut } from './api.ts';
 import { PlanNote } from './plan-note.tsx';
 import { StatusTag } from './status-tag.tsx';
+import { useAction } from './use-action.ts';
 import { useLoad } from './use-load.ts';
 
 export function DashboardPage() {
@@ -30,7 +30,12 @@ function Counts({ plays, wins, shares }: MyGames['games'][number]['total']) {
 function Dashboard({ email }: { email: string }) {
   const list = useLoad('my-games', fetchMyGames);
   const [, navigate] = useLocation();
-  const [error, setError] = useState<string | null>(null);
+  const { busy, error, run } = useAction();
+  const leave = (action: () => Promise<unknown>) =>
+    run(async () => {
+      await action();
+      navigate('/');
+    });
 
   return (
     <main className="page">
@@ -65,17 +70,20 @@ function Dashboard({ email }: { email: string }) {
       <PlanNote />
       <p>Signed in as {email}</p>
       {error && <p role="alert">{error}</p>}
+      <button type="button" className="link" aria-disabled={busy} onClick={() => leave(signOut)}>
+        Sign out
+      </button>{' '}
       <button
         type="button"
         className="link"
-        onClick={() =>
-          signOut().then(
-            () => navigate('/'),
-            (problem: unknown) => setError(messageOf(problem)),
-          )
-        }
+        aria-disabled={busy}
+        onClick={() => {
+          const question =
+            'Delete your account, all your bosses and their stats? This cannot be undone.';
+          if (window.confirm(question)) void leave(deleteAccount);
+        }}
       >
-        Sign out
+        Delete my account
       </button>
     </main>
   );
