@@ -16,6 +16,7 @@ const game: PublicGame = {
   sponsored: false,
   showBranding: true,
   hasPrize: false,
+  prizeLabel: null,
   collectsEmail: false,
 };
 const draw = async (change: Partial<PublicGame>, config: Partial<PublicGame['config']> = {}) =>
