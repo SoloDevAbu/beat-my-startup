@@ -67,3 +67,9 @@ Newest last. Each entry says what was chosen and why.
     would otherwise install a second copy of Drizzle whose types do not match the first.
 28. **Check `ON DELETE` in generated migrations.** drizzle-kit drops it when it adds a column with a
     foreign key, so migration 0001 was corrected by hand before it was merged.
+25. **A plan limits published games, not drafts.** Drafts cost nothing to keep, and refusing to save
+    one would lose a maker's work. Creating games has its own daily limit.
+26. **A game that is not yours answers exactly like one that does not exist**, so nobody can find out
+    which drafts exist.
+27. **A maker cannot delete a game that an admin took down.** The record stops them from starting
+    again with the same boss.

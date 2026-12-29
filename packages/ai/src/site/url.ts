@@ -3,8 +3,10 @@ import ipaddr from 'ipaddr.js';
 export type SiteErrorReason =
   /** The address is not one we are willing to open. */
   | 'not-allowed'
-  /** The address is fine, but nothing useful came back. */
-  | 'unreachable';
+  /** There is no website with this name. */
+  | 'not-found'
+  /** The name exists, but no page came back. Many sites refuse robots. */
+  | 'unreadable';
 
 export class SiteError extends Error {
   override name = 'SiteError';
@@ -89,7 +91,8 @@ const TRACKING_PARAM = /^(utm_.*|ref|ref_src|fbclid|gclid|msclkid|igshid|mc_cid|
 /** Two addresses with the same key show the same page, so they can share one saved boss. */
 export function siteCacheKey(url: URL): string {
   const host = url.hostname.replace(/\.$/, '').replace(/^www\./, '');
-  const path = url.pathname.replace(/\/+$/, '');
+  let path = url.pathname;
+  while (path.endsWith('/')) path = path.slice(0, -1);
   const params = new URLSearchParams(
     [...url.searchParams].filter(([name]) => !TRACKING_PARAM.test(name)),
   );

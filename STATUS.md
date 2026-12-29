@@ -16,13 +16,16 @@ requests before starting anything.
 - Tables for games and AI calls in `packages/db`, with migrations tested on a local D1.
 - Sign-in by email link, on `/login`. With fakes, the email is on `/api/dev/inbox` (local only).
   Google sign-in is built but only its redirect was tested, because it needs real keys.
+- Makers edit, publish and delete their games on `/edit/:slug`, and see them on `/dashboard`. Tests
+  prove that nobody else can. No page creates a game yet: tests put one in the database.
 - Fake AI (`packages/ai/src/fake.ts`), email and payments (`apps/api/src/fakes`). The API gets every
   service from `apps/api/src/services.ts`. No page uses them yet.
 - The boss fight in `packages/game`, drawn with plain shapes: 12 attacks, 3 stages, touch, mouse and
   keyboard. No page mounts it yet. In that folder, `pnpm playground` opens it alone at
   http://localhost:5180 (`dev/main.ts` lists the options) and `pnpm balance` shows how simulated
   players do.
-- Safe website reader in `packages/ai/src/site`. The API does not use it yet.
+- The site reader in `packages/ai/src/site`: opens a public website safely and finds the product's
+  name, words and brand colors. Tested with a fake network only, and nothing uses it yet.
 - CI (`.github/workflows/ci.yml`) runs 7 jobs in parallel: types and lint, unit and database tests,
   build and size, browser tests at phone and desktop size with an accessibility check, secret scan,
   dependency scan and code scan. `CI passed` is green only when all of them are.

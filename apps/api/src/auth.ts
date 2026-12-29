@@ -60,6 +60,10 @@ export function createAuth(env: Env, services: Services, requestUrl: string) {
       magicLink({
         expiresIn: LIMITS.loginLinkMinutes * 60,
         storeToken: 'hashed',
+        rateLimit: {
+          max: LIMITS.loginTriesPerVisitor.max,
+          window: LIMITS.loginTriesPerVisitor.windowSeconds,
+        },
         sendMagicLink: async ({ email, token, url }, context) => {
           const address = email.toLowerCase();
           const ip = context?.headers?.get('cf-connecting-ip') ?? 'unknown';

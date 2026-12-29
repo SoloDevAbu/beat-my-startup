@@ -1,10 +1,12 @@
 import { FakeAiProvider } from '@bms/ai';
-import { createDb } from '@bms/db';
+import { createDb, games } from '@bms/db';
 import { createTestD1 } from '@bms/db/testing';
+import { sampleBoss } from '@bms/shared/testing';
 import { expect } from 'vitest';
 import { createApp } from './app.ts';
 import { FakeEmailProvider } from './fakes/email.ts';
 import { FakePaymentProvider } from './fakes/payments.ts';
+import { sha256 } from './hash.ts';
 import type { Env, Services } from './services.ts';
 
 const ORIGIN = 'http://localhost';
@@ -12,6 +14,7 @@ const ORIGIN = 'http://localhost';
 /** The whole API on an empty local database, with fake services that tests can look into. */
 export async function createTestApi(extraEnv: Partial<Env> = {}) {
   const { d1, dispose } = await createTestD1();
+  const db = createDb(d1);
   const email = new FakeEmailProvider();
   const services: Services = {
     ai: new FakeAiProvider('{}'),
@@ -64,6 +67,22 @@ export async function createTestApi(extraEnv: Partial<Env> = {}) {
     return { request, signIn, cookies };
   }
 
+  /** Adds a draft made in this browser before signing in. */
+  async function makeDraft({ cookies }: ReturnType<typeof browser>, slug: string) {
+    const key = cookies.get('bms_maker') ?? (await sha256(crypto.randomUUID()));
+    cookies.set('bms_maker', key);
+    await db.insert(games).values({
+      id: crypto.randomUUID(),
+      slug,
+      makerKeyHash: await sha256(key),
+      siteUrl: 'https://example.com/',
+      siteKey: 'example.com',
+      config: sampleBoss,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+  }
+
   /** The secret part of the newest login link sent to this address. */
   function loginToken(address: string): string {
     const message = email.outbox.findLast((m) => m.kind === 'magic-link' && m.to === address);
@@ -73,7 +92,7 @@ export async function createTestApi(extraEnv: Partial<Env> = {}) {
     return token;
   }
 
-  return { app, env, db: createDb(d1), email, browser, loginToken, dispose };
+  return { app, env, db, email, browser, makeDraft, loginToken, dispose };
 }
 
 export const verifyPath = (token: string) =>

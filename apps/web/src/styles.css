@@ -43,7 +43,8 @@ a {
   cursor: pointer;
 }
 
-.button:disabled {
+.button:disabled,
+.button[aria-disabled="true"] {
   opacity: 0.6;
   cursor: progress;
 }
@@ -65,7 +66,8 @@ form {
   margin: 1.5rem 0;
 }
 
-input {
+input,
+select {
   box-sizing: border-box;
   width: 100%;
   padding: 0.75rem;
@@ -85,4 +87,58 @@ input {
 :focus-visible {
   outline: 3px solid var(--ink);
   outline-offset: 3px;
+}
+
+.field,
+.group {
+  display: grid;
+  justify-items: start;
+  gap: 0.25rem;
+  width: 100%;
+}
+
+fieldset {
+  display: grid;
+  justify-items: start;
+  gap: 1rem;
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  padding: 1rem;
+  border: 2px solid var(--ink);
+}
+
+legend {
+  padding: 0 0.5rem;
+  font-weight: bold;
+}
+
+.color {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.color input {
+  width: 3.5rem;
+  height: 2.75rem;
+  padding: 0.25rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.25rem;
+}
+
+.bosses {
+  padding: 0;
+  list-style: none;
+}
+
+.bosses li {
+  padding: 0.75rem 0;
+  border-bottom: 2px solid var(--ink);
+  overflow-wrap: anywhere;
 }

@@ -88,7 +88,7 @@ export function createSiteReader({
         if (!response.ok || !types.includes(type)) {
           await response.body?.cancel();
           throw new SiteError(
-            'unreachable',
+            'unreadable',
             response.ok ? 'The address is not a web page' : `The site answered ${response.status}`,
           );
         }
@@ -98,11 +98,11 @@ export function createSiteReader({
     } catch (error) {
       if (error instanceof SiteError) throw error;
       throw new SiteError(
-        'unreachable',
+        'unreadable',
         signal.aborted ? 'The site took too long to answer' : 'The site could not be opened',
       );
     }
-    throw new SiteError('unreachable', 'The site redirects too many times');
+    throw new SiteError('unreadable', 'The site redirects too many times');
   };
 }
 
@@ -110,7 +110,7 @@ export type ReadText = ReturnType<typeof createSiteReader>;
 
 async function assertPublicHost(host: string, resolveHost: ResolveHost, signal: AbortSignal) {
   const addresses = await resolveHost(host, signal);
-  if (addresses.length === 0) throw new SiteError('unreachable', 'This website does not exist');
+  if (addresses.length === 0) throw new SiteError('not-found', 'This website does not exist');
   // One private address is enough to refuse: we can't choose which one `fetch` will use.
   if (!addresses.every(isPublicIp)) {
     throw new SiteError('not-allowed', 'The address is not a public website');

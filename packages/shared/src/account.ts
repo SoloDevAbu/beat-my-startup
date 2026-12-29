@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { slugSchema } from './api.ts';
+import { bossConfigSchema } from './boss.ts';
 
 /** GET /api/me response. */
 export const meSchema = z.object({
@@ -7,3 +9,45 @@ export const meSchema = z.object({
   googleSignIn: z.boolean(),
 });
 export type Me = z.infer<typeof meSchema>;
+
+/** `hidden` means an admin took it down. Only an admin can bring it back. */
+export const gameStatusSchema = z.enum(['draft', 'published', 'hidden']);
+
+/** GET /api/my/games response, newest first. */
+export const myGamesSchema = z.object({
+  games: z.array(
+    z.object({
+      slug: slugSchema,
+      bossName: z.string(),
+      siteUrl: z.string(),
+      status: gameStatusSchema,
+      official: z.boolean(),
+    }),
+  ),
+  /** How many games this account may have published at once. */
+  maxPublished: z.int(),
+});
+export type MyGames = z.infer<typeof myGamesSchema>;
+
+/** GET and PUT /api/my/games/:slug response, for the maker of the game only. */
+export const myGameSchema = z.object({
+  slug: slugSchema,
+  revision: z.int().min(1),
+  status: gameStatusSchema,
+  official: z.boolean(),
+  siteUrl: z.string(),
+  config: bossConfigSchema,
+  /** False for a draft made before signing in. Publishing needs an account. */
+  saved: z.boolean(),
+});
+export type MyGame = z.infer<typeof myGameSchema>;
+
+/**
+ * PUT /api/my/games/:slug request. `revision` is the one the page has loaded. If the game was
+ * changed since, for example in another tab, the server answers `conflict` and saves nothing.
+ */
+export const updateGameSchema = z.strictObject({
+  revision: z.int().min(1),
+  config: bossConfigSchema,
+});
+export type UpdateGame = z.infer<typeof updateGameSchema>;

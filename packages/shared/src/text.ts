@@ -24,7 +24,7 @@ export const plainText = (max: number) =>
   z
     .string()
     .trim()
-    .min(1)
+    .min(1, 'Write something here')
     .max(max)
     .regex(/^[^\p{C}\p{Zl}\p{Zp}]*$/u, 'Contains invisible or control characters')
     .refine((text) => !BLANK_LETTERS.test(text), 'Contains blank characters')
