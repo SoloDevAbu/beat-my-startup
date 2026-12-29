@@ -10,7 +10,7 @@
     "directory": "../web/dist",
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*", "/g/*"]
+    "run_worker_first": ["/api/*", "/g/*", "/embed/*"]
   },
   "d1_databases": [
     {

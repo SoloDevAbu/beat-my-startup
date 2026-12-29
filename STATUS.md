@@ -24,7 +24,11 @@ requests before starting anything.
 - Plans can be bought with the fake payment service: Pro on `/pricing`, and Launch on the edit page of
   a boss. Webhooks turn on what was paid for: no branding and more live games. The fake payment pages
   under `/api/dev/payments` (local only) can also renew, cancel, fail and refund.
+- Makers with Pro can put a boss on their own site with the code on its edit page. It opens
+  `/embed/:slug` in a sandboxed frame. A browser test proves that the frame cannot reach the page around it.
 - A boss with `sponsored_until` in the future is marked as sponsored in the API. No page sets it yet.
+- A maker proves that a site is theirs with a meta tag or a DNS TXT record, in the editor. Their games
+  of that page then lose the "Unofficial" label. Tested with made-up sites, not with a real one.
 - Fake AI (`packages/ai/src/fake.ts`), email and payments (`apps/api/src/fakes`). The API gets every
   service from `apps/api/src/services.ts`. No page uses them yet.
 - The boss fight in `packages/game`, drawn with plain shapes: 12 attacks, 3 stages, touch, mouse and

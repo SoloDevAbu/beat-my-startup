@@ -10,7 +10,12 @@ import { CARD_SIZE, drawCard } from './card/card.ts';
 import { type AppEnv, fail } from './context.ts';
 
 /** A published game as anyone may see it. Drafts and hidden games answer null. */
-async function findPublicGame(c: Context<AppEnv>, slugText: string): Promise<PublicGame | null> {
+async function findPublicGame(c: Context<AppEnv>, slug: string): Promise<PublicGame | null> {
+  return (await findGameAndFeatures(c, slug))?.shown ?? null;
+}
+
+/** The same, with what the plan of its maker allows. */
+export async function findGameAndFeatures(c: Context<AppEnv>, slugText: string) {
   const slug = slugSchema.safeParse(slugText);
   if (!slug.success) return null;
   const db = createDb(c.env.DB);
@@ -20,15 +25,17 @@ async function findPublicGame(c: Context<AppEnv>, slugText: string): Promise<Pub
     .where(and(eq(games.slug, slug.data), eq(games.status, 'published')));
   if (!game) return null;
   const now = Date.now();
-  const plans = plansOfGame(await loadEntitlements(db, game.ownerId, now), game.id);
-  return publicGameSchema.parse({
+  const paid = await loadEntitlements(db, game.ownerId, now);
+  const features = gameFeatures(plansOfGame(paid, game.id));
+  const shown = publicGameSchema.parse({
     ...game,
     sponsored: game.sponsoredUntil !== null && game.sponsoredUntil.getTime() > now,
-    showBranding: !gameFeatures(plans).has('no-branding'),
+    showBranding: !features.has('no-branding'),
     // Prizes do not exist yet.
     hasPrize: false,
     collectsEmail: false,
   });
+  return { shown, features };
 }
 
 const notFound = (c: Context) => fail(c, 404, 'not-found', 'This game does not exist.');
@@ -73,7 +80,7 @@ export const gamePages = new Hono<AppEnv>()
     return c.html(await webApp(c), 500);
   });
 
-async function webApp(c: Context<AppEnv>): Promise<string> {
+export async function webApp(c: Context<AppEnv>): Promise<string> {
   const response = await c.env.ASSETS.fetch(new URL('/', c.req.url));
   if (!response.ok) throw new Error(`The web app is missing: status ${response.status}`);
   return response.text();
@@ -110,7 +117,7 @@ function gameHead({ config, revision, official, slug }: PublicGame, url: string)
 }
 
 /** Shown until the web app has loaded. The app reads the game from here instead of fetching it. */
-function gameStart(game: PublicGame) {
+export function gameStart(game: PublicGame) {
   const { config, official } = game;
   // Without "<" the text cannot close the script element.
   const json = JSON.stringify(game).replaceAll('<', '\\u003c');
@@ -124,7 +131,7 @@ function gameStart(game: PublicGame) {
 }
 
 /** `apps/web/index.html` marks the two places. */
-function fillPage(page: string, head: unknown, body: unknown): string {
+export function fillPage(page: string, head: unknown, body: unknown): string {
   const parts = /^(.*)<!--head-->.*<!--\/head-->(.*)<!--app-->(.*)$/s.exec(page);
   if (!parts) throw new Error('The web app has no marks for the server to fill');
   const [, start, middle, end] = parts;

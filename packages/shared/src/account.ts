@@ -54,3 +54,15 @@ export const updateGameSchema = z.strictObject({
   config: bossConfigSchema,
 });
 export type UpdateGame = z.infer<typeof updateGameSchema>;
+
+/** GET and POST /api/my/games/:slug/domain response: how to prove that the site is yours. */
+export const domainProofSchema = z.object({
+  /** True once the site was checked. */
+  official: z.boolean(),
+  /** Goes in the <head> of the page. */
+  metaTag: z.string(),
+  /** Or a TXT record with this name and value. */
+  dnsName: z.string(),
+  dnsValue: z.string(),
+});
+export type DomainProof = z.infer<typeof domainProofSchema>;

@@ -1,4 +1,4 @@
-import { createSampleAi, type ReadText } from '@bms/ai';
+import { createSampleAi, type LookupTxt, type ReadText } from '@bms/ai';
 import type { AiProvider, EmailProvider, PaymentProvider } from '@bms/shared';
 import { FakeEmailProvider } from './fakes/email.ts';
 import { FakePaymentProvider } from './fakes/payments.ts';
@@ -13,9 +13,11 @@ export interface Services {
   site: SiteAccess;
 }
 
+/** How the API reads other people's websites. */
 export interface SiteAccess {
   /** Makes a reader for one website. Its time limit starts now. */
   open: (signal?: AbortSignal) => ReadText;
+  lookupTxt: LookupTxt;
 }
 
 export interface Env {
