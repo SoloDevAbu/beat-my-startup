@@ -6,6 +6,7 @@ export * from './api.ts';
 export * from './billing.ts';
 export * from './boss.ts';
 export * from './merge.ts';
+export * from './merge-art.ts';
 export * from './pages.ts';
 export * from './plans.ts';
 export * from './play.ts';

@@ -87,6 +87,8 @@ export class MergeSim {
   private lastId = 0;
   /** Merges in a row without another drop. */
   private chain = 0;
+  /** Equal things that touched in this step, also when they were pushed apart again. */
+  private met: [Thing, Thing][] = [];
   private readonly rng: Rng;
   readonly line: number;
   /** Everything the player did. With the seed, this is the whole game. */
@@ -102,7 +104,12 @@ export class MergeSim {
   /** The same game at the same moment, for looking ahead. */
   copy(): MergeSim {
     const copy = new MergeSim(0, 'normal');
-    Object.assign(copy, this, { events: [], moves: [], things: this.things.map((thing) => ({ ...thing })) });
+    Object.assign(copy, this, {
+      rng: this.rng.copy(),
+      events: [],
+      moves: [],
+      things: this.things.map((thing) => ({ ...thing })),
+    });
     return copy;
   }
 
@@ -128,6 +135,7 @@ export class MergeSim {
 
   step({ aim, drop }: MergeInput): void {
     this.events = [];
+    this.met = [];
     if (this.outcome) return;
     this.time++;
     this.wait = Math.max(0, this.wait - DT);
@@ -203,6 +211,7 @@ export class MergeSim {
         b.x += nx * push * weightA;
         b.y += ny * push * weightA;
         touching.push([a, b]);
+        if (canMerge(a, b)) this.met.push([a, b]);
         this.land(a);
         this.land(b);
       }
@@ -241,10 +250,8 @@ export class MergeSim {
   private merge(): void {
     const gone = new Set<Thing>();
     const made: Thing[] = [];
-    for (const [i, a] of this.things.entries()) {
-      if (gone.has(a)) continue;
-      const partner = this.things.slice(i + 1).find((b) => !gone.has(b) && canMerge(a, b));
-      if (!partner) continue;
+    for (const [a, partner] of this.met) {
+      if (gone.has(a) || gone.has(partner)) continue;
       gone.add(a).add(partner);
       const level = a.level + 1;
       const thing = this.create(level, (a.x + partner.x) / 2, (a.y + partner.y) / 2);
@@ -267,7 +274,7 @@ export class MergeSim {
     for (const thing of this.things) {
       const over = thing.landed && thing.y - sizeOf(thing) < this.line;
       thing.over = over ? thing.over + DT : 0;
-      if (thing.over >= RULES.patience) return this.end('lose');
+      if (thing.over >= RULES.patience) this.end('lose');
     }
   }
 
@@ -278,14 +285,12 @@ export class MergeSim {
   }
 }
 
-/** A little more than touching, because things that lie still may be a hair apart. */
-function canMerge(a: Thing, b: Thing): boolean {
-  if (a.level !== b.level || a.level >= MERGE_LEVELS) return false;
-  // Each new thing is seen for a moment before it goes on, so that a chain can be followed.
-  if (a.age < RULES.growTime || b.age < RULES.growTime) return false;
-  const reach = sizeOf(a) + sizeOf(b) + 1;
-  return (a.x - b.x) ** 2 + (a.y - b.y) ** 2 <= reach * reach;
-}
+/** Each new thing is seen for a moment before it goes on, so that a chain can be followed. */
+const canMerge = (a: Thing, b: Thing): boolean =>
+  a.level === b.level &&
+  a.level < MERGE_LEVELS &&
+  a.age >= RULES.growTime &&
+  b.age >= RULES.growTime;
 
 const limit = (speed: number) => Math.min(MAX_SPEED, Math.max(-MAX_SPEED, speed));
 
@@ -303,7 +308,8 @@ export function replayMerge(
 ): MergeStats | null {
   const sim = new MergeSim(seed, difficulty);
   for (const [step, x] of moves) {
-    if (step <= sim.time) return null;
+    // Also refuses NaN and parts of steps.
+    if (!Number.isInteger(step) || step <= sim.time) return null;
     while (!sim.outcome && sim.time < step - 1) sim.step(IDLE);
     if (sim.outcome) return null;
     const before = sim.drops;

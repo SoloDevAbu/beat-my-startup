@@ -11,6 +11,7 @@ export const DEMO_MERGES: Readonly<Record<MergeSetId, DemoMerge>> = {
   tasks: {
     about: 'A to-do app',
     config: {
+      kind: 'merge',
       version: 1,
       productName: 'Duedoodle',
       set: 'tasks',
@@ -28,12 +29,14 @@ export const DEMO_MERGES: Readonly<Record<MergeSetId, DemoMerge>> = {
       loseLine: 'Buried in sticky notes. Again.',
       palette: { primary: '#e4572e', secondary: '#29335c', accent: '#f5f03d' },
       arena: 'office',
+      difficulty: 'normal',
       song: 'clock',
     },
   },
   ai: {
     about: 'An AI helper',
     config: {
+      kind: 'merge',
       version: 1,
       productName: 'Promptoodle',
       set: 'ai',
@@ -51,12 +54,14 @@ export const DEMO_MERGES: Readonly<Record<MergeSetId, DemoMerge>> = {
       loseLine: 'Out of memory. Have you tried a bigger box?',
       palette: { primary: '#18b89a', secondary: '#1b3a4b', accent: '#ffb347' },
       arena: 'server-room',
+      difficulty: 'normal',
       song: 'robot',
     },
   },
   music: {
     about: 'A song maker',
     config: {
+      kind: 'merge',
       version: 1,
       productName: 'Hummingbox',
       set: 'music',
@@ -74,12 +79,14 @@ export const DEMO_MERGES: Readonly<Record<MergeSetId, DemoMerge>> = {
       loseLine: 'Too loud. The neighbors called.',
       palette: { primary: '#f04e78', secondary: '#4a1f3d', accent: '#ffd166' },
       arena: 'rooftop',
+      difficulty: 'normal',
       song: 'blob',
     },
   },
   video: {
     about: 'A video generator',
     config: {
+      kind: 'merge',
       version: 1,
       productName: 'Clipsicle',
       set: 'video',
@@ -97,12 +104,14 @@ export const DEMO_MERGES: Readonly<Record<MergeSetId, DemoMerge>> = {
       loseLine: 'Rendering failed at 99%.',
       palette: { primary: '#3d9be9', secondary: '#232b52', accent: '#ff7b54' },
       arena: 'void',
+      difficulty: 'normal',
       song: 'ghost',
     },
   },
   shop: {
     about: 'An online shop builder',
     config: {
+      kind: 'merge',
       version: 1,
       productName: 'Cartwheelie',
       set: 'shop',
@@ -120,12 +129,14 @@ export const DEMO_MERGES: Readonly<Record<MergeSetId, DemoMerge>> = {
       loseLine: 'Out of shelf space. Everything must go!',
       palette: { primary: '#f2a541', secondary: '#1f4d3a', accent: '#fff07c' },
       arena: 'market',
+      difficulty: 'normal',
       song: 'kraken',
     },
   },
   general: {
     about: 'Any other startup',
     config: {
+      kind: 'merge',
       version: 1,
       productName: 'Garagely',
       set: 'general',
@@ -143,6 +154,7 @@ export const DEMO_MERGES: Readonly<Record<MergeSetId, DemoMerge>> = {
       loseLine: 'Too many ideas, not enough garage.',
       palette: { primary: '#ff6b4a', secondary: '#3b3054', accent: '#7fe7dc' },
       arena: 'workshop',
+      difficulty: 'normal',
       song: 'golem',
     },
   },

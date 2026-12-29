@@ -92,6 +92,13 @@ played the maker and player steps. The frame rate on a phone and the fun of the 
 - Proof that CI catches broken changes: PR 5 (type error), PR 6 (failing test) and PR 7 (fake secret)
   each failed in the expected job, which turned `CI passed` red. They are closed and were never merged.
 
+- **In progress, a second game:** things fall into a box, two equal ones become the next better thing, and
+  the seventh wins (`packages/game/src/merge`). It can be played alone: `pnpm playground` in
+  `packages/game`, then http://localhost:5180/merge.html?set=music (`dev/merge.ts` lists the options).
+  `pnpm merge-balance` shows how simulated players do: a new player first wins around try 3. There are
+  6 of about 48 picture sets. No page of the site uses it yet. Next: a game in the database can be a
+  merge game, then the editor, sharing and prizes, then the other sets.
+
 ## Next
 
 1. The owner looks at the screenshots and the local app, and says what to change.

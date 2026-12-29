@@ -1,5 +1,4 @@
 import type { Difficulty, MergeMove, MergeStats } from '@bms/shared';
-import { STEPS_PER_SECOND } from '../sim/constants.ts';
 import { Rng } from '../sim/rng.ts';
 import { BOX, keepInside, MergeSim, radiusOf, sizeOf } from './sim.ts';
 
@@ -99,7 +98,11 @@ function imagine(sim: MergeSim, x: number): number {
 }
 
 /** A player who starts as a beginner and is average from the sixth try on. */
-export function mergeTriesToWin(seed: number, difficulty: Difficulty = 'normal', most = 30): number {
+export function mergeTriesToWin(
+  seed: number,
+  difficulty: Difficulty = 'normal',
+  most = 30,
+): number {
   const { beginner, average } = MERGE_SKILLS;
   for (let attempt = 1; attempt <= most; attempt++) {
     const share = Math.min(1, (attempt - 1) / 5);

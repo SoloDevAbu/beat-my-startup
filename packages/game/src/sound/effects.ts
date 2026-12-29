@@ -11,7 +11,12 @@ export type EffectName =
   | 'stage'
   | 'last-stand'
   | 'win'
-  | 'lose';
+  | 'lose'
+  | 'drop'
+  | 'land'
+  | 'merge'
+  | 'big-merge'
+  | 'too-full';
 
 /** One sound: a tone that slides from one pitch to another, or a burst of noise. */
 export interface Blip {
@@ -74,4 +79,15 @@ export const EFFECTS: Readonly<Record<EffectName, readonly Blip[]>> = {
     ...run('pulse', [392, 370, 349, 262], 0.17, 0.22),
     ...run('triangle', [98, 92, 87, 65], 0.17, 0.36),
   ],
+  // The merge game.
+  drop: [blip('thin', 520, 260, 0.09, 0.14)],
+  land: [blip('triangle', 150, 70, 0.08, 0.3)],
+  // Played higher for each level.
+  merge: [blip('pulse', 330, 495, 0.09, 0.2), blip('thin', 660, 990, 0.12, 0.14, 0.05)],
+  'big-merge': [
+    ...run('pulse', [262, 330, 392], 0.06, 0.2),
+    blip('noise', 1_600, 200, 0.22, 0.2),
+    blip('triangle', 130, 65, 0.24, 0.34),
+  ],
+  'too-full': [blip('pulse', 440, 440, 0.07, 0.15), blip('pulse', 330, 330, 0.1, 0.15, 0.1)],
 };

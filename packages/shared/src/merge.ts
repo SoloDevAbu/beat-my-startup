@@ -11,6 +11,16 @@ export const MERGE_SET_IDS = ['tasks', 'ai', 'music', 'video', 'shop', 'general'
 export const mergeSetIdSchema = z.enum(MERGE_SET_IDS);
 export type MergeSetId = z.infer<typeof mergeSetIdSchema>;
 
+/** For the editor. */
+export const MERGE_SET_LABELS: Readonly<Record<MergeSetId, string>> = {
+  tasks: 'Productivity',
+  ai: 'AI assistants',
+  music: 'Music',
+  video: 'Video',
+  shop: 'Online shops',
+  general: 'Anything else',
+};
+
 export const MERGE_LEVELS = 7;
 /** Short enough for one line on the screen of a phone. */
 export const MERGE_NAME_MAX = 20;
@@ -18,6 +28,8 @@ export const MERGE_NAME_MAX = 20;
 const line = plainText(TEXT_LIMITS.line);
 
 export const mergeConfigSchema = z.strictObject({
+  /** Boss fights have no `kind`, because they came first. */
+  kind: z.literal('merge'),
   version: z.literal(1),
   productName: plainText(TEXT_LIMITS.productName),
   set: mergeSetIdSchema,

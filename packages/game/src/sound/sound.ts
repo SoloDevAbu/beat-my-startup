@@ -79,14 +79,21 @@ export class Sound {
     this.synth?.dropMusic();
   }
 
-  play(name: EffectName): void {
+  /** `pitch` 2 is one octave higher. */
+  play(name: EffectName, pitch = 1): void {
     const { context } = this;
     // A sleeping context would save up all effects and play them at once later.
     if (context?.state !== 'running') return;
     const now = context.currentTime;
     if (now - (this.lastPlayed.get(name) ?? -1) < TOO_SOON) return;
     this.lastPlayed.set(name, now);
-    this.synth?.playEffect(EFFECTS[name], now);
+    const blips = EFFECTS[name];
+    this.synth?.playEffect(
+      pitch === 1
+        ? blips
+        : blips.map((blip) => ({ ...blip, from: blip.from * pitch, to: blip.to * pitch })),
+      now,
+    );
   }
 
   setMuted(muted: boolean): void {
