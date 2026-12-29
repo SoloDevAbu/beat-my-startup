@@ -5,15 +5,25 @@
   "license": "UNLICENSED",
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./testing": "./src/testing.ts"
   },
   "scripts": {
-    "typecheck": "tsc -p ."
+    "typecheck": "tsc -p .",
+    "test": "vitest run",
+    "generate": "drizzle-kit generate",
+    "check-migrations": "node scripts/check-migrations.mjs"
   },
   "dependencies": {
-    "@bms/shared": "workspace:*"
+    "@bms/shared": "workspace:*",
+    "drizzle-orm": "catalog:"
   },
   "devDependencies": {
-    "typescript": "catalog:"
+    "@cloudflare/workers-types": "catalog:",
+    "@types/node": "catalog:",
+    "drizzle-kit": "0.31.11",
+    "miniflare": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
   }
 }

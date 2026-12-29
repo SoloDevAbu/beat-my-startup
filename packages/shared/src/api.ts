@@ -31,7 +31,10 @@ export const slugSchema = z.string().regex(/^[a-z0-9](?:[a-z0-9-]{0,46}[a-z0-9])
 export const createGameSchema = z.strictObject({ url: z.string().trim().min(4).max(2_048) });
 export type CreateGame = z.infer<typeof createGameSchema>;
 
-/** POST /api/games response. The game is a private draft until its maker signs in and publishes. */
+/**
+ * POST /api/games response. The game is a private draft, so GET /api/games/:slug does not show it,
+ * until its maker signs in and publishes. Whoever builds this also builds the maker's own preview.
+ */
 export const createdGameSchema = z.object({ slug: slugSchema });
 export type CreatedGame = z.infer<typeof createdGameSchema>;
 

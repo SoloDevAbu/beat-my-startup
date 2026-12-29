@@ -2,7 +2,29 @@
   "$schema": "https://turborepo.com/schema.json",
   "globalDependencies": ["tsconfig.base.json"],
   "tasks": {
-    "typecheck": { "dependsOn": ["^typecheck"] },
-    "test": { "dependsOn": ["^typecheck"] }
+    "typecheck": {
+      "dependsOn": ["^typecheck"]
+    },
+    "test": {
+      "dependsOn": ["^typecheck"]
+    },
+    "build": {
+      "dependsOn": ["^build"],
+      "outputs": ["dist/**"]
+    },
+    "@bms/api#build": {
+      "dependsOn": ["^build", "@bms/web#build"],
+      "outputs": ["dist/**"]
+    },
+    "check-migrations": {},
+    "dev": {
+      "cache": false,
+      "persistent": true
+    },
+    "@bms/api#dev": {
+      "dependsOn": ["@bms/web#build"],
+      "cache": false,
+      "persistent": true
+    }
   }
 }
