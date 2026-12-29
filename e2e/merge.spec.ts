@@ -39,6 +39,10 @@ test('a maker makes a merge game from a link, publishes it, and a player plays i
   // What the maker wrote stays.
   await expect(page.getByLabel('Name of thing 1')).toHaveValue('First hum');
   await page.getByLabel('Pictures').selectOption('music');
+  await expect(page.getByLabel('Name of thing 2')).toHaveValue('Headphones');
+  await button(page, 'Use the standard words of these pictures').click();
+  await expect(page.getByLabel('Name of thing 1')).toHaveValue('Music note');
+  await page.getByLabel('Name of thing 1').fill('First hum');
   await page.getByLabel('Name of thing 7').fill('  ');
   await button(page, 'Save').click();
   await expect(page.getByRole('alert')).toHaveText('Name of thing 7: Write something here');
@@ -55,6 +59,12 @@ test('a maker makes a merge game from a link, publishes it, and a player plays i
   await signInByEmail(page, `${slug}@example.com`);
   await button(page, 'Publish').click();
   await expect(page.getByRole('status')).toHaveText('Your game is live. Go and share it!');
+
+  // Later, other pictures still leave the maker's words alone.
+  await page.reload();
+  await page.getByLabel('Pictures').selectOption('podcast');
+  await expect(page.getByLabel('Name of thing 2')).toHaveValue('Microphone');
+  await expect(page.getByLabel('Name of thing 1')).toHaveValue('First hum');
 
   await page.goto(`/g/${slug}`);
   await expect(page.getByRole('heading', { name: 'Tuneloop Merge' })).toBeVisible();

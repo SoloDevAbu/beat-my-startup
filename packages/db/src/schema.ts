@@ -1,4 +1,4 @@
-import type { AiCallRecord, BossConfig, GameConfig, PaymentEvent } from '@bms/shared';
+import type { AiCallRecord, GameConfig, PaymentEvent } from '@bms/shared';
 import { sql } from 'drizzle-orm';
 import {
   index,
@@ -120,10 +120,11 @@ export const games = sqliteTable(
 
 /** Bosses made by AI, so that a second game about the same site costs nothing. */
 export const siteBosses = sqliteTable('site_bosses', {
+  /** The address of the site. Merge games have `merge:` and their set in front, see `createGame`. */
   siteKey: text().primaryKey(),
   /** Results of an older prompt are not used again. */
   promptVersion: integer().notNull(),
-  config: text({ mode: 'json' }).$type<BossConfig>().notNull(),
+  config: text({ mode: 'json' }).$type<GameConfig>().notNull(),
   createdAt: timestamp(),
 });
 /** One finished fight. Its id is that of the play session, so a session is saved only once. */

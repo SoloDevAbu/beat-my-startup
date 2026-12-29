@@ -61,10 +61,14 @@ function pickTheme(facts: SiteFacts): FallbackTheme {
   return GENERAL_THEMES[index] as FallbackTheme;
 }
 
-/** The topic whose keywords appear most, or null when hardly any do. */
+/**
+ * The topic whose keywords appear most, or null when hardly any do. `worth` can let some keywords
+ * count more than others.
+ */
 export function findTopic<T extends { keywords: readonly string[] }>(
   topics: readonly T[],
   parts: readonly TopicPart[],
+  worth: (keyword: string) => number = () => 1,
 ): T | null {
   let best: { topic: T; score: number } | null = null;
   for (const topic of topics) {
@@ -73,7 +77,7 @@ export function findTopic<T extends { keywords: readonly string[] }>(
     for (const [text, weight] of parts) {
       // Counting each word once stops one repeated word from deciding everything.
       const found = new Set(text.match(words)?.map((word) => word.toLowerCase()));
-      score += found.size * weight;
+      for (const word of found) score += worth(word) * weight;
     }
     if (score > (best?.score ?? 0)) best = { topic, score };
   }
@@ -82,6 +86,8 @@ export function findTopic<T extends { keywords: readonly string[] }>(
 
 /** Matches whole words and their plurals. A "*" at the end allows any ending. */
 function wordPattern(keywords: readonly string[]): RegExp {
-  const words = keywords.map((word) => (word.endsWith('*') ? word.slice(0, -1) : `${word}s?\\b`));
+  // The longest first, or "email" would hide "email api".
+  const longest = [...keywords].sort((a, b) => b.length - a.length);
+  const words = longest.map((word) => (word.endsWith('*') ? word.slice(0, -1) : `${word}s?\\b`));
   return new RegExp(`\\b(?:${words.join('|')})`, 'gi');
 }

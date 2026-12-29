@@ -1,7 +1,7 @@
 import Anthropic, { APIError } from '@anthropic-ai/sdk';
 import { jsonSchemaOutputFormat } from '@anthropic-ai/sdk/helpers/json-schema';
 import type { AiProvider, AiResponse } from '@bms/shared';
-import { NotChargedError } from './boss/generate.ts';
+import { NotChargedError } from './ask.ts';
 
 interface AnthropicOptions {
   apiKey: string;

@@ -41,18 +41,33 @@ const SONG_LABELS: Readonly<Record<BodyId, string>> = {
   kraken: 'Deep',
 };
 
+type Words = Pick<
+  MergeConfig,
+  'set' | 'names' | 'introLine' | 'winLine' | 'loseLine' | 'arena' | 'song'
+>;
+
+const wordsOf = ({ id, items, introLine, winLine, loseLine, arena, song }: MergeSet): Words => ({
+  ...{ set: id, names: items.map(({ name }) => name) },
+  ...{ introLine, winLine, loseLine, arena, song },
+});
+
+const LINE_KEYS = ['introLine', 'winLine', 'loseLine'] as const;
+
+const wordsOnly = (set: MergeSet) => {
+  const { names, introLine, winLine, loseLine } = wordsOf(set);
+  return { names, introLine, winLine, loseLine };
+};
+
 /**
  * Other pictures bring their own names and jokes, place and music. What the maker wrote or chose
- * stays as it is.
+ * since `old` stays as it is.
  */
-export function withSet(config: MergeConfig, old: MergeSet, next: MergeSet): MergeConfig {
+export function withWords(config: MergeConfig, old: Words, next: Words): MergeConfig {
   const keep = <T,>(mine: T, before: T, after: T) => (mine === before ? after : mine);
   return {
     ...config,
-    set: next.id,
-    names: config.names.map((name, i) =>
-      keep(name, old.items[i]?.name ?? '', next.items[i]?.name ?? name),
-    ),
+    set: next.set,
+    names: config.names.map((name, i) => keep(name, old.names[i] ?? '', next.names[i] ?? name)),
     introLine: keep(config.introLine, old.introLine, next.introLine),
     winLine: keep(config.winLine, old.winLine, next.winLine),
     loseLine: keep(config.loseLine, old.loseLine, next.loseLine),
@@ -63,17 +78,23 @@ export function withSet(config: MergeConfig, old: MergeSet, next: MergeSet): Mer
 
 interface MergeFieldsProps {
   config: MergeConfig;
+  /** Nobody changed the game yet, so its words are from us and not from the maker. */
+  isNew: boolean;
   onChange: (part: Partial<MergeConfig>) => void;
 }
 
 /** Everything a maker can change about a merge game. */
-export function MergeFields({ config, onChange }: MergeFieldsProps) {
+export function MergeFields({ config, isNew, onChange }: MergeFieldsProps) {
   const set = useMergeSet(config.set);
   /** Shown at once, while its words still load. */
   const [pending, setPending] = useState<MergeSetId | null>(null);
   const [failed, setFailed] = useState(false);
   const latest = useRef(config);
   latest.current = config;
+  // Words from the AI belong to these pictures, and come back with them.
+  const [opened] = useState<Words | null>(isNew ? config : null);
+  const wordsFor = async (id: MergeSetId) =>
+    id === opened?.set ? opened : wordsOf(await loadMergeSet(id));
   const wanted = useRef<MergeSetId>(config.set);
 
   const choose = async (id: MergeSetId) => {
@@ -81,14 +102,20 @@ export function MergeFields({ config, onChange }: MergeFieldsProps) {
     setPending(id);
     setFailed(false);
     try {
-      const [old, next] = await Promise.all([loadMergeSet(latest.current.set), loadMergeSet(id)]);
+      const [old, next] = await Promise.all([wordsFor(latest.current.set), wordsFor(id)]);
       // Only the last choice counts, and it must not undo what was typed since.
-      if (wanted.current === id) onChange(withSet(latest.current, old, next));
+      if (wanted.current === id) onChange(withWords(latest.current, old, next));
     } catch {
       if (wanted.current === id) setFailed(true);
     }
     if (wanted.current === id) setPending(null);
   };
+
+  const own = set && wordsOnly(set);
+  const isOwn =
+    own &&
+    LINE_KEYS.every((key) => config[key] === own[key]) &&
+    config.names.every((name, i) => name === own.names[i]);
 
   return (
     <>
@@ -105,6 +132,11 @@ export function MergeFields({ config, onChange }: MergeFieldsProps) {
         labels={MERGE_SET_LABELS}
         onChange={(id) => void choose(id)}
       />
+      {own && !isOwn && (
+        <button type="button" className="link" onClick={() => onChange(own)}>
+          Use the standard words of these pictures
+        </button>
+      )}
       {failed && <p role="alert">These pictures did not load. Please try again.</p>}
       <fieldset>
         <legend>The seven things, from the smallest to the goal</legend>

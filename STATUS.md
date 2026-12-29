@@ -95,9 +95,10 @@ played the maker and player steps. The frame rate on a phone and the fun of the 
 - **In progress, a second game:** things fall into a box, two equal ones become the next better thing, and
   the seventh wins (`packages/game/src/merge`). It can be played alone: `pnpm playground` in
   `packages/game`, then http://localhost:5180/merge.html?set=music (`dev/merge.ts` lists the options).
-  `pnpm merge-balance` shows how simulated players do: a new player first wins around try 3. There are
-  6 of about 48 picture sets. Makers choose it on the home page, edit it, publish and share it. Next:
-  names and jokes from the AI, then the other sets, then the home page and a demo.
+  `pnpm merge-balance` shows how simulated players do: a new player first wins around try 3. There is a
+  picture set for each of the 57 categories of Launch Nest, for music and for anything else. The AI picks
+  one and writes names and jokes. Makers choose the game on the home page, edit it, publish and share it.
+  Next: prizes, clips and embeds looked at once more for this game, then the home page and a demo.
 
 ## Next
 

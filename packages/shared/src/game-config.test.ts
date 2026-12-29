@@ -4,7 +4,7 @@ import { gameConfigSchema, gameWords, isMerge } from './game-config.ts';
 import { mergeMovesSchema } from './merge.ts';
 import { sampleBoss } from './testing.ts';
 
-const merge = DEMO_MERGES.tasks.config;
+const merge = DEMO_MERGES.productivity.config;
 
 it('reads both kinds of games, and nothing in between', () => {
   expect(isMerge(gameConfigSchema.parse(merge))).toBe(true);

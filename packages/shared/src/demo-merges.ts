@@ -1,20 +1,20 @@
 import type { MergeConfig, MergeSetId } from './merge.ts';
 
-/** One made-up product for each set of pictures. Import from `@bms/shared/demo-merges`. */
+/** Made-up products for a few of the sets of pictures. Import from `@bms/shared/demo-merges`. */
 export interface DemoMerge {
   /** What the made-up product is. */
   about: string;
   config: MergeConfig;
 }
 
-export const DEMO_MERGES: Readonly<Record<MergeSetId, DemoMerge>> = {
-  tasks: {
+export const DEMO_MERGES = {
+  productivity: {
     about: 'A to-do app',
     config: {
       kind: 'merge',
       version: 1,
       productName: 'Duedoodle',
-      set: 'tasks',
+      set: 'productivity',
       names: [
         'Sticky note',
         'Checklist',
@@ -108,13 +108,13 @@ export const DEMO_MERGES: Readonly<Record<MergeSetId, DemoMerge>> = {
       song: 'ghost',
     },
   },
-  shop: {
+  'e-commerce': {
     about: 'An online shop builder',
     config: {
       kind: 'merge',
       version: 1,
       productName: 'Cartwheelie',
-      set: 'shop',
+      set: 'e-commerce',
       names: [
         'Price tag',
         'Shopping bag',
@@ -158,4 +158,4 @@ export const DEMO_MERGES: Readonly<Record<MergeSetId, DemoMerge>> = {
       song: 'golem',
     },
   },
-};
+} satisfies Readonly<Partial<Record<MergeSetId, DemoMerge>>>;

@@ -72,7 +72,7 @@ describe('the preview picture', () => {
   });
 
   it.each(MERGE_SET_IDS)('shows the things of the %s puzzle', async (id) => {
-    const merge = { ...game, config: DEMO_MERGES[id].config };
+    const merge = { ...game, config: { ...DEMO_MERGES.general.config, set: id } };
     const png = Buffer.from(await drawCard(merge, ADDRESS));
     // The format allows 256 colors of three bytes.
     expect(png.readUInt32BE(png.indexOf('PLTE') - 4)).toBeLessThanOrEqual(768);

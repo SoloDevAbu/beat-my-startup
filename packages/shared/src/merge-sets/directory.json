@@ -1,0 +1,100 @@
+{
+  "id": "directory",
+  "introLine": "One listing. It has to start somewhere.",
+  "winLine": "Everything has an address now. Even the lost socks.",
+  "loseLine": "Lost. Please turn around when possible.",
+  "arena": "market",
+  "song": "golem",
+  "items": [
+    {
+      "name": "Map pin",
+      "draw": [
+        ["poly", [-6.5, -2, 6.5, -2, 0, 11], "red"],
+        ["ball", 0, -4, 7, 7, "red"],
+        ["dot", 0, -4, 2.8, 2.8, "white", 3]
+      ]
+    },
+    {
+      "name": "Index card",
+      "draw": [
+        ["block", -10, -7, 20, 14, "white"],
+        ["line", -10, -3.5, 9, -3.5, "red", 2],
+        ["line", -7, -1, 7, -1, "blue", 3],
+        ["line", -7, 1.5, 7, 1.5, "blue", 3],
+        ["line", -7, 4, 7, 4, "blue", 3],
+        ["block", -8, -10, 7, 3.5, "yellow"]
+      ]
+    },
+    {
+      "name": "Contact book",
+      "draw": [
+        ["block", -8, -10, 16, 20, "red"],
+        ["box", -8, -10, 3, 20, "red", 1],
+        ["dot", 2, -3, 2.6, 2.6, "white", 3],
+        ["fill", [-3, 5, -2, 1.5, 2, 0.5, 6, 1.5, 7, 5], "white", 3],
+        ["box", 8, -8, 2, 4, "yellow", 2],
+        ["box", 8, -3, 2, 4, "green", 2],
+        ["box", 8, 2, 2, 4, "blue", 2]
+      ]
+    },
+    {
+      "name": "Category folder",
+      "draw": [
+        ["poly", [-10, -8, -3, -8, -1, -5.5, 10, -5.5, 10, 8, -10, 8], "yellow"],
+        ["block", -7, -6, 14, 8, "white"],
+        ["block", -10, -2.5, 20, 11, "yellow"]
+      ]
+    },
+    {
+      "name": "Signpost",
+      "draw": [
+        ["block", -1.2, -11, 2.5, 22, "brown"],
+        ["poly", [-9, -9, 6, -9, 9, -6.5, 6, -4, -9, -4], "green"],
+        ["poly", [9, -2, -6, -2, -9, 0.5, -6, 3, 9, 3], "yellow"],
+        ["line", -6, -6.5, 3, -6.5, "white", 4],
+        ["line", -3, 0.5, 6, 0.5, "ink", 2]
+      ]
+    },
+    {
+      "name": "City map",
+      "draw": [
+        ["poly", [-11, -7, -4, -9, -4, 7, -11, 9], "green"],
+        ["poly", [-4, -9, 4, -7, 4, 9, -4, 7], "yellow"],
+        ["poly", [4, -7, 11, -9, 11, 7, 4, 9], "green"],
+        ["line", -9, 4, -5, 0, "red", 2],
+        ["line", -3, 0, 1, 2, "red", 2],
+        ["line", 3, 1, 7, -3, "red", 2],
+        ["line", 6, -5, 9, -2, "red", 1],
+        ["line", 9, -5, 6, -2, "red", 1],
+        ["line", -8, -4, -6, -5, "blue", 2]
+      ]
+    },
+    {
+      "name": "Whole city",
+      "draw": [
+        ["block", -11, -3, 6, 13, "blue"],
+        ["block", -5, -10, 7, 20, "main"],
+        ["block", 2, -5, 5, 15, "orange"],
+        ["block", 6.5, 0, 5, 10, "purple"],
+        ["box", -9.7, -1, 1.5, 1.7, "yellow", 3],
+        ["box", -9.7, 3, 1.5, 1.7, "yellow", 3],
+        ["box", -7.3, -1, 1.5, 1.7, "yellow", 3],
+        ["box", -7.3, 3, 1.5, 1.7, "yellow", 3],
+        ["box", -7.3, 6, 1.5, 1.7, "yellow", 3],
+        ["box", -3.4, -8, 1.5, 1.7, "yellow", 3],
+        ["box", -3.4, -4, 1.5, 1.7, "yellow", 3],
+        ["box", -3.4, 0, 1.5, 1.7, "yellow", 3],
+        ["box", -3.4, 4, 1.5, 1.7, "yellow", 3],
+        ["box", -0.4, -8, 1.5, 1.7, "yellow", 3],
+        ["box", -0.4, -4, 1.5, 1.7, "yellow", 3],
+        ["box", -0.4, 4, 1.5, 1.7, "yellow", 3],
+        ["box", 3.7, -2, 1.5, 1.7, "yellow", 3],
+        ["box", 3.7, 2, 1.5, 1.7, "yellow", 3],
+        ["box", 3.7, 6, 1.5, 1.7, "yellow", 3],
+        ["box", 8.2, 2, 1.5, 1.7, "yellow", 3],
+        ["box", 8.2, 5, 1.5, 1.7, "yellow", 3],
+        ["limb", -1.5, -10, -1.5, -13, 0.5, 0.5, "gray"]
+      ]
+    }
+  ]
+}
