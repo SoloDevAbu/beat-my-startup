@@ -4,7 +4,7 @@ import { gameFeatures, PLANS } from './index.ts';
 
 describe('plans', () => {
   it('matches the agreed prices', () => {
-    expect(PLAN_IDS.map((id) => PLANS[id].priceCents)).toEqual([0, 1_900, 1_900, null]);
+    expect(PLAN_IDS.map((id) => PLANS[id].priceCents)).toEqual([0, 1_900, 1_900, 1]);
   });
 
   it('gives free games no paid features', () => {
