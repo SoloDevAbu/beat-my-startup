@@ -85,6 +85,7 @@ export class FightScene extends Phaser.Scene {
   /** Drawn at the size of the art pixels, so that warnings have the same look as the rest. */
   private zones!: Phaser.Textures.DynamicTexture;
   private zonePen!: Pen;
+  private zoneLayer!: Image;
   private arena!: Image;
   private lamps: Light[] = [];
   private lightPen!: Pen;
@@ -129,7 +130,11 @@ export class FightScene extends Phaser.Scene {
       .setDepth(-2);
     this.lightPen = pen(-1);
     this.zonePen = this.make.graphics({}, false).setScale(1 / PIXEL);
-    this.add.image(0, 0, 'zones').setOrigin(0).setScale(PIXEL).setDepth(DEPTH.zones);
+    this.zoneLayer = this.add
+      .image(0, 0, 'zones')
+      .setOrigin(0)
+      .setScale(PIXEL)
+      .setDepth(DEPTH.zones);
     this.bossFrames = new BossFrames(this.textures, config.body, theme.colors);
     const { key } = this.bossFrames.get(1, false, 0);
     const picture = () => this.add.image(0, 0, key).setScale(PIXEL).setDepth(DEPTH.boss);
@@ -398,9 +403,13 @@ export class FightScene extends Phaser.Scene {
     const { fight, theme } = this;
     const moving = this.freeze > 0 || this.ending > 0 ? 0 : ahead;
     const still = this.reducedMotion;
-    this.zones.clear();
-    drawZones(this.zonePen, fight);
-    this.zones.draw(this.zonePen).render();
+    // This layer covers the whole screen, which costs a weak device a lot.
+    this.zoneLayer.setVisible(fight.zones.length > 0);
+    if (fight.zones.length > 0) {
+      this.zones.clear();
+      drawZones(this.zonePen, fight);
+      this.zones.draw(this.zonePen).render();
+    }
     drawLights(this.lightPen, this.lamps, still ? 0 : this.seconds + 0.01);
     this.drawBoss();
     this.drawShip(moving);

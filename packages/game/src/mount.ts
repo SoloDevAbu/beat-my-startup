@@ -44,6 +44,8 @@ export async function mountFight(
     parent,
     ...size(),
     scale: { mode: Phaser.Scale.NONE },
+    // Pixel art has hard edges. Smoothing them made drawing without a graphics card 1.6 times slower.
+    render: { antialiasGL: false },
     banner: false,
     // Phaser's own sound needs files. Ours is in `sound`.
     audio: { noAudio: true },
