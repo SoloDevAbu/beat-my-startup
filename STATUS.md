@@ -132,6 +132,8 @@ and commit the migration. Never edit a migration that is already on `main`.
 - The code scan (CodeQL) and GitHub's own secret scanning are free only while the repo is public.
   In a private one the code scan switches to Semgrep, and the gitleaks secret scan keeps working. See
   `docs/DEPLOY.md` before you switch.
+- The editor asks before a link or a reload throws away unsaved changes, but not before the browser's
+  Back button does.
 - A winner who reloads the page before typing an email must win again to get the prize.
 - Every request for a preview picture draws it again. With 20 visitors at once, one computer drew 91 a
   second (half of them within 0.22 s) and served 257 home pages a second, without errors. That was the

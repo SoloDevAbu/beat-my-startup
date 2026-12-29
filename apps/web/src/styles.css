@@ -263,6 +263,7 @@ select {
 }
 
 .stage-screen h1,
+.stage-screen > h2,
 .stage-screen p {
   max-width: 30rem;
   margin: 0 0 0.5rem;

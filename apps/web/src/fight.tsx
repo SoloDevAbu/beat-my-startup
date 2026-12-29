@@ -2,7 +2,7 @@ import type { PlayReceipt, PlayStats, PublicGame } from '@bms/shared';
 import type { GameHandle } from '@bms/shared/game';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { type ClipRecording, recordClip } from './clip.ts';
-import { FightResult } from './fight-result.tsx';
+import { FightResult, PracticeResult } from './fight-result.tsx';
 import { CalmSwitch, SoundButton, useFightSettings } from './fight-settings.tsx';
 import { PlaySaver } from './play-saver.ts';
 import { Title } from './title.tsx';
@@ -191,13 +191,7 @@ export function Fight({ game: shown, children, practice = false }: FightProps) {
             </>
           )}
           {phase.at === 'ended' && practice && (
-            <>
-              <Title>{phase.stats.outcome === 'win' ? 'You won!' : 'You lost'}</Title>
-              <p>“{phase.stats.outcome === 'win' ? config.defeatLine : config.victoryLine}”</p>
-              <button className="button" type="button" onClick={start}>
-                Fight again
-              </button>
-            </>
+            <PracticeResult config={config} won={phase.stats.outcome === 'win'} onAgain={start} />
           )}
           {phase.at === 'ended' && !practice && (
             <FightResult
@@ -212,9 +206,12 @@ export function Fight({ game: shown, children, practice = false }: FightProps) {
             <>
               <Title>The boss tripped</Title>
               <p>The game could not run. Please try again.</p>
-              <button className="button" type="button" onClick={() => location.reload()}>
-                Try again
-              </button>
+              {/* Loading the page again would lose what a maker typed. */}
+              {!practice && (
+                <button className="button" type="button" onClick={() => location.reload()}>
+                  Try again
+                </button>
+              )}
             </>
           )}
           {phase.at !== 'failed' && <CalmSwitch calm={calm} onChange={settings.setCalm} />}

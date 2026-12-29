@@ -21,7 +21,6 @@ interface Props {
 /** The screen after a fight: the score card, sharing and the leaderboard. */
 export function FightResult({ game, stats, receipt, clip, onAgain }: Props) {
   const { config, slug } = game;
-  const [shownAt] = useState(() => performance.now());
   const [name, setName] = useState('');
   const saved = receipt?.accepted ? receipt : null;
   const card = useScoreCard(slug, saved?.shareId, name);
@@ -58,15 +57,7 @@ export function FightResult({ game, stats, receipt, clip, onAgain }: Props) {
       {prize && (saved || receipt === undefined) && (
         <ClaimPrizeForm playId={saved?.playId} label={prize} productName={config.productName} />
       )}
-      <button
-        className="button"
-        type="button"
-        onClick={() => {
-          if (performance.now() - shownAt > IGNORE_TAPS_MS) onAgain();
-        }}
-      >
-        {won ? 'Play again' : 'One more try'}
-      </button>
+      <AgainButton onAgain={onAgain}>{won ? 'Play again' : 'One more try'}</AgainButton>
       <ShareButtons slug={slug} text={text} receipt={receipt ?? null} card={card} clip={clip} />
       {saved && <NameForm playId={saved.playId} onSaved={setName} />}
       {saved && <Board slug={slug} name={name} />}
@@ -82,6 +73,38 @@ export function FightResult({ game, stats, receipt, clip, onAgain }: Props) {
         </a>
       )}
     </>
+  );
+}
+
+interface PracticeProps {
+  config: PublicGame['config'];
+  won: boolean;
+  onAgain: () => void;
+}
+
+/** After a test fight, which has no score and nothing to share. */
+export function PracticeResult({ config, won, onAgain }: PracticeProps) {
+  return (
+    <>
+      <Title>{won ? 'You won!' : 'You lost'}</Title>
+      <p>“{won ? config.defeatLine : config.victoryLine}”</p>
+      <AgainButton onAgain={onAgain}>Fight again</AgainButton>
+    </>
+  );
+}
+
+function AgainButton({ onAgain, children }: { onAgain: () => void; children: string }) {
+  const [shownAt] = useState(() => performance.now());
+  return (
+    <button
+      className="button"
+      type="button"
+      onClick={() => {
+        if (performance.now() - shownAt > IGNORE_TAPS_MS) onAgain();
+      }}
+    >
+      {children}
+    </button>
   );
 }
 
