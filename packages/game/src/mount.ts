@@ -25,6 +25,8 @@ export async function mountFight(
   let destroyed = false;
   /** Set while a fight waits for the sound to come on. */
   let nextSeed: number | null = null;
+  /** True when the page paused the game during that wait. */
+  let held = false;
   const sound = new Sound(composeSong(config), options.muted ?? false);
   const scene = new FightScene({
     config,
@@ -100,29 +102,33 @@ export async function mountFight(
     });
     observer.observe(parent);
 
+    const begin = () => {
+      // A second call while waiting for the sound wins, and there is still only one fight.
+      if (destroyed || held || nextSeed === null) return;
+      const seed = nextSeed;
+      nextSeed = null;
+      scene.begin(seed);
+    };
     return {
       start(seed) {
         if (destroyed) return;
         // First, so that a recording which begins with the fight has a sound track to take.
         sound.start();
         nextSeed = seed;
-        const begin = () => {
-          // A second call while waiting for the sound wins, and there is still only one fight.
-          if (destroyed || nextSeed === null) return;
-          const chosen = nextSeed;
-          nextSeed = null;
-          scene.begin(chosen);
-        };
+        held = false;
         if (internals.manualClock) begin();
         else sound.whenOn(begin);
       },
       pause() {
+        held = nextSeed !== null;
         scene.setPaused(true);
         sound.pause();
       },
       resume() {
+        held = false;
         scene.setPaused(false);
         sound.resume();
+        if (nextSeed !== null) sound.whenOn(begin);
       },
       setMuted: (muted) => sound.setMuted(muted),
       setReducedMotion(reduced) {
