@@ -30,7 +30,7 @@ describe('the preview picture', () => {
     expect(png.length).toBeLessThan(50_000);
     const data = png.indexOf('IDAT');
     const pixels = inflateSync(png.subarray(data + 4, data + 4 + png.readUInt32BE(data - 4)));
-    expect(pixels).toHaveLength((1200 / 2 + 1) * 630);
+    expect(pixels).toHaveLength((1200 + 1) * 630);
   });
 
   it('changes with everything that a player must see', async () => {
@@ -53,12 +53,9 @@ describe('the preview picture', () => {
 });
 
 describe('the pixel font', () => {
-  it('has a complete picture for every letter and boss', () => {
+  it('has a complete picture for every letter', () => {
     for (const rows of GLYPHS.values()) {
       expect(rows.join('\n')).toMatch(/^(?:[.#]{5}\n){6}[.#]{5}$/);
-    }
-    for (const rows of Object.values(SPRITES)) {
-      expect(rows.join('\n')).toMatch(/^(?:[.psakw]{8}\n){15}[.psakw]{8}$/);
     }
   });
 

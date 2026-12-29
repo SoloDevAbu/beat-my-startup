@@ -1,6 +1,5 @@
-import { GLYPH, toPixelText } from '@bms/game/art';
-import type { PublicGame } from '@bms/shared';
-import { SPRITES } from '@bms/shared/sprites';
+import { drawPortrait, EMPTY, GLYPH, toPixelText } from '@bms/game/art';
+import type { BossConfig, PublicGame } from '@bms/shared';
 import { fit, lineHeight, PixelCanvas, textWidth } from './canvas.ts';
 import { encodePng } from './png.ts';
 
@@ -13,31 +12,26 @@ const HEIGHT = CARD_SIZE.height / ZOOM;
 const MARGIN = 16;
 const FLOOR = 162;
 const BRANDING_Y = FLOOR - 14;
-const SPRITE = { x: 238, y: 18, cell: 9 } as const;
+/** The boss stands in a window on the right, with two card pixels for each of its own. */
+const WINDOW = 230;
+const BOSS = { x: 243, y: 12, cell: 2 } as const;
 
 const INK = 0;
 const PAPER = 1;
 const FLAME = 2;
 const SHADE = 3;
-const PRIMARY = 4;
-const SECONDARY = 5;
-const ACCENT = 6;
-const SPRITE_COLORS: Readonly<Record<string, number>> = {
-  p: PRIMARY,
-  s: SECONDARY,
-  a: ACCENT,
-  k: INK,
-  w: PAPER,
-};
+const BACKDROP = 4;
+/** The colors of the boss come after these. */
+const COLORS = [0x1b1a17, 0xf4e9cd, 0xb8321a, 0xd9c79c, 0x24313a];
 
 /** The picture that a shared link shows. Text the pixel font cannot write is replaced. */
 export function drawCard(game: PublicGame): Promise<Uint8Array<ArrayBuffer>> {
   const { config } = game;
   const canvas = new PixelCanvas(WIDTH, HEIGHT);
 
-  // Colors that are alike would hide the boss, so it stands in a light window with an ink outline.
-  canvas.rect(SPRITE.x - 8, 0, WIDTH, FLOOR, SHADE);
-  drawBoss(canvas, SPRITES[config.body]);
+  const palette = [...COLORS];
+  canvas.rect(WINDOW, 0, WIDTH, FLOOR, BACKDROP);
+  drawBoss(canvas, palette, config);
 
   let y = MARGIN;
   if (!game.official || game.sponsored) {
@@ -46,7 +40,7 @@ export function drawCard(game: PublicGame): Promise<Uint8Array<ArrayBuffer>> {
     canvas.text(label, MARGIN + 4, y + 3, 1, INK);
     y += 22;
   }
-  const column = SPRITE.x - 8 - MARGIN * 2;
+  const column = WINDOW - MARGIN * 2;
   y = write(canvas, toPixelText(config.bossName) ?? 'MYSTERY BOSS', [5, 4, 3, 2], {
     x: MARGIN,
     y,
@@ -62,8 +56,6 @@ export function drawCard(game: PublicGame): Promise<Uint8Array<ArrayBuffer>> {
   const call = { x: MARGIN, y: FLOOR + 9, width: WIDTH - MARGIN * 2, height: 36 };
   write(canvas, `CAN YOU BEAT ${product ?? 'THIS STARTUP'}?`, [3, 2, 1], call);
 
-  const { primary, secondary, accent } = config.palette;
-  const palette = ['#1b1a17', '#f4e9cd', '#b8321a', '#d9c79c', primary, secondary, accent];
   return encodePng(canvas, palette, ZOOM);
 }
 
@@ -83,14 +75,14 @@ function write(canvas: PixelCanvas, text: string, scales: readonly number[], box
   return box.y + lines.length * lineHeight(scale);
 }
 
-function drawBoss(canvas: PixelCanvas, half: readonly string[]): void {
-  const { x, y, cell } = SPRITE;
-  const cells = half.flatMap((row, cy) =>
-    [...row, ...[...row].reverse()].flatMap((letter, cx) => {
-      const color = SPRITE_COLORS[letter];
-      return color === undefined ? [] : [{ left: x + cx * cell, top: y + cy * cell, color }];
-    }),
-  );
-  for (const { left, top } of cells) canvas.rect(left - 2, top - 2, cell + 4, cell + 4, INK);
-  for (const { left, top, color } of cells) canvas.rect(left, top, cell, cell, color);
+/** The same boss as in the fight. Adds its colors to the palette. */
+function drawBoss(canvas: PixelCanvas, palette: number[], { body, palette: brand }: BossConfig) {
+  const { width, pixels } = drawPortrait(body, brand);
+  const { x, y, cell } = BOSS;
+  pixels.forEach((color, i) => {
+    if (color === EMPTY) return;
+    let at = palette.indexOf(color);
+    if (at < 0) at = palette.push(color) - 1;
+    canvas.rect(x + (i % width) * cell, y + Math.floor(i / width) * cell, cell, cell, at);
+  });
 }
