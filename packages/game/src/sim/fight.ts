@@ -141,7 +141,7 @@ function movePlayer(f: Fight, input: FightInput): void {
 function startDash(f: Fight): void {
   const p = f.player;
   let x = p.faceX;
-  const y = p.faceY;
+  let y = p.faceY;
   if (x === 0 && y === 0) x = p.x < WORLD.width / 2 ? 1 : -1;
   // A dash into a wall would go nowhere, so turn it around.
   const landing = p.x + x * PLAYER.dashDistance;

@@ -8,8 +8,7 @@ Newest last. Each entry says what was chosen and why.
    before it accepts a new release (`minimumReleaseAge`), as a guard against malicious packages.
 3. **Packages export TypeScript source.** Vite, Vitest and Wrangler all read it, so internal
    packages need no build step.
-4. **Turborepo** runs tasks and skips packages whose inputs did not change. CI will save its cache
-   between runs once the checks are slow enough to need it.
+4. **Turborepo** runs tasks and skips packages whose inputs did not change, also between CI runs.
 5. **The game measures and the server scores.** The game reports facts (time, damage, hits). The
    server calculates the score with `packages/core`, so a browser can never send a score.
 6. **The page owns the start and end screens.** The game package has only the fight, the HUD and
@@ -50,3 +49,21 @@ Newest last. Each entry says what was chosen and why.
     IP addresses and unusual ports are refused outright. The API sets the
     `global_fetch_strictly_public` flag and must refuse our own domain, because Workers otherwise skip
     Cloudflare's protection when they call their own zone.
+22. **CI installs gitleaks as a checked binary and uses `pnpm audit`.** This needs fewer third-party
+    actions. High and critical dependency problems block a PR, lower ones do not.
+23. **`CI passed` stands for every CI job.** It fails unless all of them succeeded, so jobs can be
+    added or renamed without changing the repository settings. Code scan findings are the exception:
+    that job only reports them, so a separate rule on `main` blocks high and critical ones.
+24. **Login links open a page with a button.** Mail scanners open links, and a link that signs in
+    directly would be used up before the person sees it. The token sits after `#`, so it stays out
+    of server logs.
+25. **A browser owns its drafts through a random cookie until its maker signs in.** The database
+    keeps only a hash of it. At login the drafts move to the account, and then only the account
+    opens them. A login link moves drafts only in the browser that asked for it. Otherwise a
+    stranger could send their own link to a maker and take the maker's drafts.
+26. **Every rate limit uses `useLimit`** in `apps/api/src/rate-limit.ts`, including those of Better
+    Auth. It counts in one database statement. The keys are hashed because they hold IPs and emails.
+27. **`packages/db` lists `kysely` although it does not use it.** Better Auth brings it in, and pnpm
+    would otherwise install a second copy of Drizzle whose types do not match the first.
+28. **Check `ON DELETE` in generated migrations.** drizzle-kit drops it when it adds a column with a
+    foreign key, so migration 0001 was corrected by hand before it was merged.

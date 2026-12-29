@@ -22,6 +22,7 @@
     "@cloudflare/workers-types": "catalog:",
     "@types/node": "catalog:",
     "drizzle-kit": "0.31.11",
+    "kysely": "0.29.10",
     "miniflare": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
