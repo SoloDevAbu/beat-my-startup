@@ -8,12 +8,18 @@
     ".": "./src/index.ts"
   },
   "scripts": {
-    "typecheck": "tsc -p ."
+    "typecheck": "tsc -p . && tsc -p scripts",
+    "test": "vitest run",
+    "balance": "node scripts/balance.ts"
   },
   "dependencies": {
-    "@bms/shared": "workspace:*"
+    "@bms/shared": "workspace:*",
+    "phaser": "4.3.0"
   },
   "devDependencies": {
-    "typescript": "catalog:"
+    "@types/node": "^22.20.8",
+    "typescript": "catalog:",
+    "vite": "^8.4.6",
+    "vitest": "catalog:"
   }
 }
