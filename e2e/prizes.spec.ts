@@ -60,7 +60,8 @@ test('a maker with Launch gives a prize, and a winner gets it', async ({ page, b
   const seen: Promise<string>[] = [];
   player.on('response', (response) => seen.push(response.text().catch(() => '')));
   await win(player, slug);
-  await expect(player.getByRole('heading', { name: 'You won: 30% off' })).toBeVisible();
+  await expect(player.getByRole('heading', { name: 'Your prize: 30% off' })).toBeVisible();
+  await expect(player.getByRole('link', { name: 'Make a boss for your startup' })).toBeHidden();
   await checkPage(player, 'prize-form');
   await player.getByLabel('Where should we send it?').fill(email);
   await button(player, 'Send my prize').click();

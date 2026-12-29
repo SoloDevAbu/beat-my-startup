@@ -69,10 +69,12 @@ export function FightResult({ game, stats, receipt, clip, onAgain }: Props) {
       <ShareButtons slug={slug} text={text} receipt={receipt ?? null} card={card} clip={clip} />
       {saved && <NameForm playId={saved.playId} onSaved={setName} />}
       {saved && <Board slug={slug} name={name} />}
-      {/* A new tab, because this can be a frame on a maker's site. */}
-      <a href="/" target="_blank" rel="noopener">
-        Make a boss for your startup
-      </a>
+      {game.showBranding && (
+        // A new tab, because this can be a frame on a maker's site.
+        <a href="/" target="_blank" rel="noopener">
+          Make a boss for your startup
+        </a>
+      )}
     </>
   );
 }

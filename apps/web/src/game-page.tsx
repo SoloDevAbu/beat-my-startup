@@ -17,12 +17,21 @@ export function GamePage({ slug }: { slug: string }) {
     );
   }
 
-  const { config, official } = state.data;
+  const { config, official, sponsored, showBranding } = state.data;
   return (
     <Fight game={state.data}>
       {!official && <p className="tag">Unofficial</p>}
+      {sponsored && <p className="tag">Sponsored</p>}
       <h1>{config.bossName}</h1>
       <p>{config.bossTitle}</p>
+      {showBranding && (
+        <p>
+          {/* A new tab, because this can be a frame on a maker's site. */}
+          <a href="/" target="_blank" rel="noopener">
+            Made with Beat My Startup
+          </a>
+        </p>
+      )}
     </Fight>
   );
 }

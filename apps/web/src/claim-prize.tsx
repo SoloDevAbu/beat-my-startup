@@ -41,7 +41,7 @@ export function ClaimPrizeForm({ playId, label, productName }: ClaimPrizeProps) 
 
   return (
     <section>
-      <h2>You won: {label}</h2>
+      <h2>Your prize: {label}</h2>
       <form onSubmit={submit}>
         <div className="field">
           <label htmlFor={`${id}-email`}>Where should we send it?</label>

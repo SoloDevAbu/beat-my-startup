@@ -32,8 +32,11 @@ requests before starting anything.
   code only after the server accepted the win and the link in an email was opened (`/prize`). Winners who
   say yes to news are in a CSV for the maker. `/my-data/:id` stops the news or deletes the data. A job
   in `apps/api/src/worker.ts` deletes unproven addresses every night.
-  The claim form (`apps/web/src/claim-prize.tsx`) is on the end screen of a won fight.
-- A boss with `sponsored_until` in the future is marked as sponsored in the API. No page sets it yet.
+  The claim form (`apps/web/src/claim-prize.tsx`) is on the end screen of a won fight. A browser test wins
+  a whole fight with a simulated player (`packages/game/dev/autoplay.ts`) and opens the prize. Only the
+  controls differ from the real game.
+- A boss with `sponsored_until` in the future is marked as sponsored on its page and card. No page sets it yet.
+- Free bosses link to us before and after the fight. Launch and Pro take both links away.
 - A maker proves that a site is theirs with a meta tag or a DNS TXT record, in the editor. Their games
   of that page then lose the "Unofficial" label. Tested with made-up sites, not with a real one.
 - Ten made-up demo bosses can be played, such as `/g/demo` and `/g/noise-hydra`.
