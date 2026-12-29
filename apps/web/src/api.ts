@@ -11,6 +11,8 @@ import {
   type ErrorCode,
   type GameStats,
   gameStatsSchema,
+  type Leaderboard,
+  leaderboardSchema,
   type Me,
   type MyGame,
   type MyGames,
@@ -19,10 +21,16 @@ import {
   myGameSchema,
   myGamesSchema,
   myPrizeSchema,
+  type NamePlay,
+  type PlayReceipt,
+  type PlaySession,
   type Prize,
   type PublicGame,
   paymentPageSchema,
+  playReceiptSchema,
+  playSessionSchema,
   publicGameSchema,
+  type SubmitPlay,
   type UnlockedPrize,
   type UpdateGame,
   unlockedPrizeSchema,
@@ -142,6 +150,40 @@ export const fetchDomainProof = async (slug: string, signal: AbortSignal): Promi
 
 export const checkDomain = async (slug: string): Promise<DomainProof> =>
   domainProofSchema.parse(await send(`${myGame(slug)}/domain`, {}));
+
+const publicGame = (slug: string) => `/api/games/${encodeURIComponent(slug)}`;
+
+export const createSession = async (slug: string, revision: number): Promise<PlaySession> =>
+  playSessionSchema.parse(await send(`${publicGame(slug)}/sessions`, { revision }));
+
+export const submitPlay = async (play: SubmitPlay): Promise<PlayReceipt> =>
+  playReceiptSchema.parse(
+    await request('/api/plays', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(play),
+      // A lost connection can hang for minutes. Sending again is safe.
+      signal: AbortSignal.timeout(10_000),
+    }),
+  );
+
+export const namePlay = (play: NamePlay) => send('/api/plays/name', play);
+
+export const fetchLeaderboard = async (slug: string, signal: AbortSignal): Promise<Leaderboard> =>
+  leaderboardSchema.parse(await request(`${publicGame(slug)}/leaderboard`, { signal }));
+
+/** Only counts for the stats of the maker, so a failure does not matter to the player. */
+export const countShare = (slug: string) =>
+  send(`${publicGame(slug)}/shares`, {}).catch(() => undefined);
+
+/** The score card of one fight, as a file that a share menu accepts. */
+export async function fetchScoreCard(slug: string, shareId: string, name: string): Promise<File> {
+  // The server ignores `name`. It makes the browser load a new picture once the name is on it.
+  const query = new URLSearchParams({ play: shareId, name });
+  const response = await fetch(`${publicGame(slug)}/card.png?${query}`);
+  if (!response.ok) throw new Error(`Status ${response.status}`);
+  return new File([await response.blob()], 'score-card.png', { type: 'image/png' });
+}
 
 export const fetchMyPrize = async (slug: string, signal: AbortSignal): Promise<MyPrize> =>
   myPrizeSchema.parse(await request(`${myGame(slug)}/prize`, { signal }));
