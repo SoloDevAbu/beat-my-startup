@@ -68,7 +68,8 @@ and commit the migration. Never edit a migration that is already on `main`.
 ## Known problems
 
 - Pages have no Content-Security-Policy or frame rules yet. Phase 8 (security review) needs one.
-- Real AI, email and payment services are not built. `SERVICES` accepts only `fake`.
+- Dodo Payments and Resend (`apps/api/src/providers`) are written and tested against copied message
+  formats only, never with real keys. They are not switched on: `SERVICES` accepts only `fake`.
 - The fight's balance is a first guess: the average simulated player wins too often. There is no sound.
 - The browser tests do not play a fight yet. Phase 2 must add that.
 - The code scan (CodeQL) and GitHub's own secret scanning are free only while the repo is public.
@@ -85,3 +86,8 @@ and commit the migration. Never edit a migration that is already on `main`.
 - **Google sign-in:** create an OAuth client in Google Cloud Console. Its redirect address is
   `<APP_ORIGIN>/api/auth/callback/google`. Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
 - **Login itself:** set `APP_ORIGIN` and a random `BETTER_AUTH_SECRET` (`openssl rand -base64 32`).
+- **Payments:** in Dodo Payments, first in test mode, create a one-time product for Launch and a monthly
+  one for Pro with the prices in `packages/core/src/plans.ts`. Add a webhook to
+  `<APP_ORIGIN>/api/webhooks/payments` for payment, subscription, refund and dispute events. Then set the
+  `DODO_` values in `.env.example`.
+- **Emails:** verify your domain at Resend, then set `RESEND_API_KEY` and `EMAIL_FROM`.

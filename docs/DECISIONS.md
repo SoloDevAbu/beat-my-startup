@@ -88,3 +88,7 @@ Newest last. Each entry says what was chosen and why.
 37. **We draw preview pictures ourselves, in pixels, as PNG files.** The usual libraries add megabytes to
     the Worker and need a font file. Ours are about 5 kB. The font has only Latin letters, so a name in
     another script is replaced on the picture, but not in the title and description next to it.
+38. **Dodo and Resend are called with `fetch`, without their libraries.** We need four requests, and the
+    Dodo library alone covers hundreds. Field names come from the types in `dodopayments` 2.68.
+39. **A partial refund changes nothing, a full one ends the plan.** Money back as a favour should not
+    take a boss away. A lost or unanswered dispute counts as a full refund.
