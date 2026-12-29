@@ -112,3 +112,6 @@ Newest last. Each entry says what was chosen and why.
 47. **The payment service sends receipts and invoices**, not us. Dodo Payments is the legal seller.
 48. **A visitor returns to `/thanks` after paying, and that page only waits.** The webhook is the one
     thing that gives access.
+49. **An embedded boss has its own address, `/embed/:slug`.** Only that page may be framed by other
+    sites. The server sends the sandbox rules too, so a maker cannot drop them from the copied code. When
+    Pro ends, the frame shows a link to the normal page instead of the game.

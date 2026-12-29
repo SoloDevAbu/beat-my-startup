@@ -2,12 +2,13 @@ import { games, paymentEvents, plays, prizeClaims, winners } from '@bms/db';
 import {
   apiErrorSchema,
   myPrizeSchema,
+  prizeTokenSchema,
   publicGameSchema,
   unlockedPrizeSchema,
-  unlockPrizeSchema,
 } from '@bms/shared';
 import { eq } from 'drizzle-orm';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { forgetOldClaims } from './prizes.ts';
 import { createTestApi } from './testing.ts';
 
 const CODE = 'SECRET-BOSS-30';
@@ -61,8 +62,10 @@ async function play(gameId: string, change: Partial<typeof plays.$inferInsert> =
   return id;
 }
 
-const claim = (browser: Browser, playId: string, email: string, wantsNews = false) =>
-  browser.request('/api/prizes/claims', { json: { playId, email, wantsNews } });
+const claim = (browser: Browser, playId: string, email: string) =>
+  browser.request('/api/prizes/claims', { json: { playId, email } });
+const agree = (browser: Browser, token: string) =>
+  browser.request('/api/prizes/news', { json: { token } });
 const unlock = (browser: Browser, token: string) =>
   browser.request('/api/prizes/unlock', { json: { token } });
 
@@ -72,7 +75,7 @@ function lastEmail(kind: string, to: string) {
   return message;
 }
 const tokenFor = (to: string) =>
-  unlockPrizeSchema.parse({
+  prizeTokenSchema.parse({
     token: /\/prize#(\S+)/.exec(lastEmail('verify-player-email', to).text)?.[1],
   }).token;
 
@@ -208,47 +211,52 @@ describe('setting a prize', () => {
 });
 
 describe('player emails', () => {
-  it('reach the maker only with consent that was given by the owner of the address', async () => {
+  it('reach the maker only after the owner of the address says yes', async () => {
     const { maker, game } = await shop('news');
     const player = api.browser();
-    await claim(player, await play(game.id), 'yes@example.com', true);
-    expect(await list(maker, 'news')).toBe('email,agreed_at\r\n');
-    await unlock(player, tokenFor('yes@example.com'));
-    await claim(player, await play(game.id), 'no@example.com', false);
-    await unlock(player, tokenFor('no@example.com'));
+    const empty = 'email,agreed_at\r\n';
+    await claim(player, await play(game.id), 'yes@example.com');
+    const token = tokenFor('yes@example.com');
+    // Not before the prize is open.
+    expect((await agree(player, token)).status).toBe(404);
+    const opened = unlockedPrizeSchema.parse(await (await unlock(player, token)).json());
+    expect(opened.getsNews).toBe(false);
+    expect(await list(maker, 'news')).toBe(empty);
+    expect((await agree(player, token)).status).toBe(200);
     expect(await list(maker, 'news')).toMatch(
       /^email,agreed_at\r\n"yes@example.com",[\dT:.-]+Z\r\n$/,
     );
-    // A stranger ticks the box for someone who said no, but cannot open the link.
-    await claim(api.browser(), await play(game.id), 'no@example.com', true);
-    expect(await list(maker, 'news')).not.toContain('no@example.com');
+    expect((await stats(maker, 'news')).subscribers).toBe(1);
   });
 
-  it('can leave the list with one click, and a used link does not bring them back', async () => {
+  it('can leave the list with one click, and other links do not bring them back', async () => {
     const { maker, game } = await shop('leaving');
     const player = api.browser();
-    await claim(player, await play(game.id), 'bye@example.com', true);
+    await claim(player, await play(game.id), 'bye@example.com');
     const token = tokenFor('bye@example.com');
-    await unlock(player, token);
-    expect((await stats(maker, 'leaving')).subscribers).toBe(1);
+    await claim(player, await play(game.id), 'bye@example.com');
+    const second = tokenFor('bye@example.com');
+    const { dataUrl } = unlockedPrizeSchema.parse(await (await unlock(player, token)).json());
+    await agree(player, token);
+    expect(lastEmail('prize-code', 'bye@example.com').unsubscribeUrl).toBe(dataUrl);
 
-    const { unsubscribeUrl = '' } = lastEmail('prize-code', 'bye@example.com');
-    expect(await (await api.app.request(unsubscribeUrl, {}, api.env)).text()).toContain('Stop');
+    expect(await (await api.app.request(dataUrl, {}, api.env)).text()).toContain('Stop');
     expect((await stats(maker, 'leaving')).subscribers).toBe(1);
     // As a mail app does it: no cookies, no origin.
     const oneClick = await api.app.request(
-      unsubscribeUrl,
+      dataUrl,
       { method: 'POST', body: new URLSearchParams({ 'List-Unsubscribe': 'One-Click' }) },
       api.env,
     );
     expect(oneClick.status).toBe(200);
     await unlock(player, token);
+    await unlock(player, second);
     expect((await stats(maker, 'leaving')).subscribers).toBe(0);
   });
 
   it('are deleted on request', async () => {
     const { maker, game } = await shop('forget');
-    await claim(api.browser(), await play(game.id), 'forget@example.com', true);
+    await claim(api.browser(), await play(game.id), 'forget@example.com');
     const token = tokenFor('forget@example.com');
     await unlock(api.browser(), token);
     const { unsubscribeUrl = '' } = lastEmail('prize-code', 'forget@example.com');
@@ -264,16 +272,86 @@ describe('player emails', () => {
     expect((await api.app.request(unsubscribeUrl, {}, api.env)).status).toBe(404);
   });
 
-  it('cannot be used to flood an address or to put a formula in the list', async () => {
-    const { game } = await shop('flood');
-    const statuses: number[] = [];
-    for (let i = 0; i < 6; i++) {
-      statuses.push((await claim(api.browser(), await play(game.id), 'v@example.com')).status);
-    }
-    expect(statuses).toEqual([200, 200, 200, 200, 200, 429]);
+  it('are forgotten after a day when nobody opens the link', async () => {
+    const { game } = await shop('unopened');
+    await claim(api.browser(), await play(game.id), 'old@example.com');
+    await claim(api.browser(), await play(game.id), 'fresh@example.com');
+    await api.db
+      .update(prizeClaims)
+      .set({ expiresAt: new Date(Date.now() - 1) })
+      .where(eq(prizeClaims.email, 'old@example.com'));
+    await forgetOldClaims(api.db);
+    const left = await api.db.select().from(prizeClaims).where(eq(prizeClaims.gameId, game.id));
+    expect(left.map((row) => row.email)).toEqual(['fresh@example.com']);
+  });
+
+  it('cannot become spreadsheet formulas', async () => {
+    const { game } = await shop('formulas');
     for (const email of ['=cmd@example.com', '+1@example.com', '-1@example.com', 'nobody']) {
       const answer = await claim(api.browser(), await play(game.id), email);
       expect(await code(answer)).toBe('invalid-request');
     }
   });
+});
+
+describe('writing to strangers', () => {
+  const status = async (playId: string, email: string) =>
+    (await claim(api.browser(), playId, email)).status;
+
+  it('is limited for each win and each address', async () => {
+    const { game } = await shop('flood');
+    const win = await play(game.id);
+    const perWin = ['a', 'b', 'c', 'd'].map((name) => `${name}@example.com`);
+    const answers: number[] = [];
+    for (const email of perWin) answers.push(await status(win, email));
+    expect(answers).toEqual([200, 200, 200, 429]);
+
+    const perAddress: number[] = [];
+    for (let i = 0; i < 6; i++) perAddress.push(await status(await play(game.id), 'v@example.com'));
+    expect(perAddress).toEqual([200, 200, 200, 200, 200, 429]);
+  });
+
+  it('cannot lock someone out without a win', async () => {
+    const { game } = await shop('lockout');
+    for (let i = 0; i < 6; i++) {
+      expect(await status(crypto.randomUUID(), 'target@example.com')).toBe(404);
+    }
+    expect(await status(await play(game.id), 'target@example.com')).toBe(200);
+  });
+
+  it('sends no text of the maker before the address is proven', async () => {
+    const { game } = await shop('phishing');
+    await api.db
+      .update(games)
+      .set({ config: { ...game.config, bossName: 'evil.example/win' } })
+      .where(eq(games.id, game.id));
+    await status(await play(game.id), 'calm@example.com');
+    const sent = JSON.stringify(lastEmail('verify-player-email', 'calm@example.com'));
+    expect(sent).not.toContain('evil.example');
+    expect(sent).not.toContain('30% off');
+  });
+});
+
+it('shows the code and the data link also when the email with them gets lost', async () => {
+  const { game } = await shop('lost-mail');
+  await claim(api.browser(), await play(game.id), 'lost@example.com');
+  const token = tokenFor('lost@example.com');
+  const send = vi.spyOn(api.email, 'send').mockRejectedValueOnce(new Error('Test: no email'));
+  const log = vi.spyOn(console, 'error').mockImplementationOnce(() => {});
+  const opened = unlockedPrizeSchema.parse(await (await unlock(api.browser(), token)).json());
+  expect(opened).toMatchObject({ code: CODE, dataUrl: expect.stringContaining('/my-data/') });
+  expect(log).toHaveBeenCalledOnce();
+  send.mockRestore();
+});
+
+it('keeps the code that was won when the maker changes it', async () => {
+  const { game, save } = await shop('changed');
+  const open = async (email: string) =>
+    unlockedPrizeSchema.parse(await (await unlock(api.browser(), tokenFor(email))).json()).code;
+  await claim(api.browser(), await play(game.id), 'early@example.com');
+  expect(await open('early@example.com')).toBe(CODE);
+  await save({ label: '50% off', code: 'NEW50' });
+  expect(await open('early@example.com')).toBe(CODE);
+  await claim(api.browser(), await play(game.id), 'later@example.com');
+  expect(await open('later@example.com')).toBe('NEW50');
 });

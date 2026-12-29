@@ -11,9 +11,9 @@ import {
 import {
   claimPrizeSchema,
   type Feature,
+  prizeTokenSchema,
   type UnlockedPrize,
   unlockedPrizeSchema,
-  unlockPrizeSchema,
 } from '@bms/shared';
 import { and, eq, gt, lte } from 'drizzle-orm';
 import { type Context, Hono } from 'hono';
@@ -24,7 +24,7 @@ import { loadEntitlements } from './billing.ts';
 import { type AppEnv, fail, readJson } from './context.ts';
 import { prizeCodeEmail, verifyPlayerEmail } from './emails.ts';
 import { randomToken, sha256 } from './hash.ts';
-import { useLimit } from './rate-limit.ts';
+import { useLimit, visitorNetwork } from './rate-limit.ts';
 
 type Game = typeof games.$inferSelect;
 
@@ -43,6 +43,8 @@ async function prizeOf(db: Db, game: Game) {
 }
 
 const noPrize = (c: Context) => fail(c, 404, 'not-found', 'This prize is not available any more.');
+const tooMany = (c: Context) =>
+  fail(c, 429, 'rate-limited', 'Too many tries. Please wait a while.');
 const usedWin = (c: Context) =>
   fail(c, 409, 'conflict', 'This win already unlocked a prize for another email address.');
 
@@ -59,14 +61,10 @@ prizes.post('/claims', async (c) => {
   const body = await readJson(c, claimPrizeSchema);
   if (!body) return fail(c, 400, 'invalid-request', 'Please check the email address.');
   const db = createDb(c.env.DB);
-  const { playId, email, wantsNews } = body;
+  const { playId, email } = body;
 
-  const visitor = c.req.header('cf-connecting-ip') ?? 'unknown';
-  // The limit of the visitor comes first, so that one visitor cannot use up someone's address.
-  const allowed =
-    (await useLimit(db, `prize:${visitor}`, LIMITS.prizeClaimsPerVisitor)).allowed &&
-    (await useLimit(db, `prize:${email}`, LIMITS.prizeEmailsPerAddress)).allowed;
-  if (!allowed) return fail(c, 429, 'rate-limited', 'Too many tries. Please wait an hour.');
+  const visitor = await useLimit(db, `prize:${visitorNetwork(c)}`, LIMITS.prizeClaimsPerVisitor);
+  if (!visitor.allowed) return tooMany(c);
 
   const now = Date.now();
   const [win] = await db
@@ -86,94 +84,107 @@ prizes.post('/claims', async (c) => {
   const [used] = await db.select().from(winners).where(eq(winners.playId, playId));
   if (used && used.email !== email) return usedWin(c);
 
+  // Counted only now, so that nobody without a win can use up someone's address.
+  const allowed =
+    (await useLimit(db, `prize-win:${playId}`, LIMITS.prizeEmailsPerWin)).allowed &&
+    (await useLimit(db, `prize-email:${email}`, LIMITS.prizeEmailsPerAddress)).allowed;
+  if (!allowed) return tooMany(c);
+
   const token = randomToken();
   const tokenHash = await sha256(token);
-  await db.batch([
-    db.delete(prizeClaims).where(lte(prizeClaims.expiresAt, new Date(now))),
-    db.insert(prizeClaims).values({
-      tokenHash,
-      gameId: win.game.id,
-      playId,
-      email,
-      wantsNews,
-      expiresAt: new Date(now + CLAIM_MS),
-    }),
-  ]);
+  await db.insert(prizeClaims).values({
+    tokenHash,
+    gameId: win.game.id,
+    playId,
+    email,
+    expiresAt: new Date(now + CLAIM_MS),
+  });
   // The part after # is never sent to a server. The page has a button, because mail scanners open
   // every link they see.
   const link = `${siteOrigin(c.env, c.req.url)}/prize#${token}`;
-  await c
-    .get('services')
-    .email.send(verifyPlayerEmail(email, win.game.config.bossName, link, tokenHash));
+  await c.get('services').email.send(verifyPlayerEmail(email, link, tokenHash));
   return c.json({ ok: true });
 });
 
-prizes.post('/unlock', async (c) => {
-  const body = await readJson(c, unlockPrizeSchema);
-  if (!body) return fail(c, 400, 'invalid-request', 'This link is not complete.');
-  const db = createDb(c.env.DB);
-  const now = new Date();
+/** The claim that belongs to the link in an email, while the link still works. */
+async function findClaim(c: Context<AppEnv>, db: Db) {
+  const body = await readJson(c, prizeTokenSchema);
+  if (!body) return null;
   const [found] = await db
     .select({ claim: prizeClaims, game: games })
     .from(prizeClaims)
     .innerJoin(games, eq(games.id, prizeClaims.gameId))
     .where(
-      and(eq(prizeClaims.tokenHash, await sha256(body.token)), gt(prizeClaims.expiresAt, now)),
+      and(
+        eq(prizeClaims.tokenHash, await sha256(body.token)),
+        gt(prizeClaims.expiresAt, new Date()),
+      ),
     );
-  if (!found) return fail(c, 404, 'not-found', 'This link is too old. Beat the boss again!');
+  return found ?? null;
+}
+const oldLink = (c: Context) =>
+  fail(c, 404, 'not-found', 'This link is too old. Beat the boss again!');
+const isWinner = (claim: typeof prizeClaims.$inferSelect) =>
+  and(eq(winners.gameId, claim.gameId), eq(winners.email, claim.email));
+
+prizes.post('/unlock', async (c) => {
+  const db = createDb(c.env.DB);
+  const found = await findClaim(c, db);
+  if (!found) return oldLink(c);
   const { claim, game } = found;
   const prize = await prizeOf(db, game);
   if (!prize) return noPrize(c);
 
-  // Only now is the address proven, so only now may the consent be saved.
-  const newsConsentAt = claim.wantsNews ? now : null;
-  const [winner] = await db
+  const [added] = await db
     .insert(winners)
     .values({
       id: crypto.randomUUID(),
       gameId: game.id,
       email: claim.email,
       playId: claim.playId,
-      verifiedAt: now,
-      newsConsentAt,
+      prizeLabel: prize.label,
+      prizeCode: prize.code,
+      verifiedAt: new Date(),
     })
-    // No target: either this email has the prize already, or this win was used by someone else.
+    // No target: either this email has a prize already, or this win was used by someone else.
     .onConflictDoNothing()
     .returning();
-  const [saved] = winner
-    ? [winner]
-    : await db
-        .select()
-        .from(winners)
-        .where(and(eq(winners.gameId, game.id), eq(winners.email, claim.email)));
-  if (!saved) return usedWin(c);
+  const winner = added ?? (await db.select().from(winners).where(isWinner(claim)))[0];
+  if (!winner) return usedWin(c);
 
-  if (winner) {
-    const origin = siteOrigin(c.env, c.req.url);
-    const message = prizeCodeEmail({
-      to: saved.email,
-      prize,
-      game,
-      dataUrl: `${origin}/my-data/${saved.id}`,
-    });
-    // They see the code on the page anyway, so a lost email must not hide it.
+  const { prizeLabel: label, prizeCode: code } = winner;
+  const dataUrl = `${siteOrigin(c.env, c.req.url)}/my-data/${winner.id}`;
+  if (added) {
+    const message = prizeCodeEmail({ to: winner.email, prize: { label, code }, game, dataUrl });
+    // They see all of it on the page too, so a lost email must not hide it.
     await c.get('services').email.send(message).catch(console.error);
-  } else if (newsConsentAt && !saved.newsConsentAt) {
-    // Someone who won before may still say yes.
-    await db.update(winners).set({ newsConsentAt }).where(eq(winners.id, saved.id));
   }
-  // A later visit with the same link must not undo a "stop" that came in between.
-  await db
-    .update(prizeClaims)
-    .set({ wantsNews: false })
-    .where(eq(prizeClaims.tokenHash, claim.tokenHash));
-
   return c.json(
     unlockedPrizeSchema.parse({
       productName: game.config.productName,
       siteUrl: game.siteUrl,
-      label: prize.label,
-      code: prize.code,
+      label,
+      code,
+      getsNews: winner.newsConsentAt !== null,
+      dataUrl,
     }) satisfies UnlockedPrize,
   );
 });
+
+// Asked only after the prize is open. So the owner of the address answers, not whoever typed it,
+// and the prize does not depend on the answer.
+prizes.post('/news', async (c) => {
+  const db = createDb(c.env.DB);
+  const found = await findClaim(c, db);
+  if (!found) return oldLink(c);
+  const [winner] = await db
+    .update(winners)
+    .set({ newsConsentAt: new Date() })
+    .where(isWinner(found.claim))
+    .returning();
+  return winner ? c.json({ ok: true }) : oldLink(c);
+});
+
+/** Runs every night. Addresses that nobody proved are kept no longer than their link works. */
+export const forgetOldClaims = (db: Db) =>
+  db.delete(prizeClaims).where(lte(prizeClaims.expiresAt, new Date()));

@@ -38,13 +38,11 @@ export const claimPrizeSchema = z.strictObject({
     .toLowerCase()
     .max(254)
     .pipe(z.email().regex(/^[a-z0-9]/)),
-  /** The player ticked the box for news from the maker. Off unless they do. */
-  wantsNews: z.boolean(),
 });
 export type ClaimPrize = z.infer<typeof claimPrizeSchema>;
 
-/** POST /api/prizes/unlock request, with the token from the email. */
-export const unlockPrizeSchema = z.strictObject({ token: z.string().regex(/^[0-9a-f]{64}$/) });
+/** POST /api/prizes/unlock and /api/prizes/news request, with the token from the email. */
+export const prizeTokenSchema = z.strictObject({ token: z.string().regex(/^[0-9a-f]{64}$/) });
 
 /** POST /api/prizes/unlock response. The only answer to a player that holds the code. */
 export const unlockedPrizeSchema = z.object({
@@ -52,5 +50,9 @@ export const unlockedPrizeSchema = z.object({
   siteUrl: z.url({ protocol: /^https?$/ }),
   label: z.string(),
   code: z.string(),
+  /** Whether they agreed to get news from the maker. Only `/api/prizes/news` turns it on. */
+  getsNews: z.boolean(),
+  /** Where they stop the news or delete their data, without an account. */
+  dataUrl: z.url(),
 });
 export type UnlockedPrize = z.infer<typeof unlockedPrizeSchema>;

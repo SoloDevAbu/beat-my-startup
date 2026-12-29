@@ -24,6 +24,8 @@ requests before starting anything.
 - Plans can be bought with the fake payment service: Pro on `/pricing`, and Launch on the edit page of
   a boss. Webhooks turn on what was paid for: no branding and more live games. The fake payment pages
   under `/api/dev/payments` (local only) can also renew, cancel, fail and refund.
+- Makers with Pro can put a boss on their own site with the code on its edit page. It opens
+  `/embed/:slug` in a sandboxed frame. A browser test proves that the frame cannot reach the page around it.
 - A boss with `sponsored_until` in the future is marked as sponsored in the API. No page sets it yet.
 - Fake AI (`packages/ai/src/fake.ts`), email and payments (`apps/api/src/fakes`). The API gets every
   service from `apps/api/src/services.ts`. No page uses them yet.
@@ -41,7 +43,8 @@ requests before starting anything.
   Three games per person per day, 30 tries per network. AI bosses are reused for 30 days.
 - Ten saved sample sites in `packages/ai/fixtures/sites` become ten clearly different, valid bosses, with
   pre-written content and with hand-written answers in place of the AI. One of them tries to give
-  the AI orders.
+  the AI orders. Simulated players can beat all of them, and lose when they stand
+  still.
 - CI (`.github/workflows/ci.yml`) runs 7 jobs in parallel: types and lint, unit and database tests,
   build and size, browser tests at phone and desktop size with an accessibility check, secret scan,
   dependency scan and code scan. `CI passed` is green only when all of them are.
@@ -77,6 +80,10 @@ and commit the migration. Never edit a migration that is already on `main`.
 ## Known problems
 
 - Pages have no Content-Security-Policy or frame rules yet. Phase 8 (security review) needs one.
+- `SERVICES` accepts only `fake`. The real AI is
+  built (`packages/ai/src/anthropic.ts`) but not switched on. It was tested only against answers we
+  wrote ourselves, never against the real service. Before launch, try it on the ten sample sites and
+  read the jokes.
 - Dodo Payments and Resend (`apps/api/src/providers`) are written and tested against copied message
   formats only, never with real keys. They are not switched on: `SERVICES` accepts only `fake`.
 - The fight's balance is a first guess: the average simulated player wins too often. There is no sound.

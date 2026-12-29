@@ -23,6 +23,8 @@ export const LIMITS = {
   prizeClaimHours: 24,
   /** Prize emails asked for by one visitor, for any address. */
   prizeClaimsPerVisitor: { max: 10, windowSeconds: 3_600 },
+  /** Prize emails for one win, so that a win cannot be used to write to many strangers. */
+  prizeEmailsPerWin: { max: 3, windowSeconds: 86_400 },
   /** Prize emails to one address, whoever asks. */
   prizeEmailsPerAddress: { max: 5, windowSeconds: 3_600 },
   checkoutsPerAccount: { max: 20, windowSeconds: 3_600 },

@@ -145,3 +145,5 @@ export const claimPrize = (claim: ClaimPrize) => send('/api/prizes/claims', clai
 
 export const unlockPrize = async (token: string): Promise<UnlockedPrize> =>
   unlockedPrizeSchema.parse(await send('/api/prizes/unlock', { token }));
+
+export const agreeToNews = (token: string) => send('/api/prizes/news', { token });

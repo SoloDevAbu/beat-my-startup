@@ -164,7 +164,7 @@ export const prizes = sqliteTable('prizes', {
   code: text().notNull(),
 });
 
-/** A winner who typed an email address, but did not open the link yet. Removed after a day. */
+/** An email address that a winner typed, and the link that was sent to it. Removed after a day. */
 export const prizeClaims = sqliteTable(
   'prize_claims',
   {
@@ -175,7 +175,6 @@ export const prizeClaims = sqliteTable(
       .references(() => games.id, { onDelete: 'cascade' }),
     playId: text().notNull(),
     email: text().notNull(),
-    wantsNews: integer({ mode: 'boolean' }).notNull(),
     expiresAt: timestamp(),
   },
   (table) => [index('prize_claims_expires_at').on(table.expiresAt)],
@@ -193,6 +192,9 @@ export const winners = sqliteTable(
     email: text().notNull(),
     /** One win gives a prize to one person. */
     playId: text().notNull().unique(),
+    /** What they won. A new prize of the maker is for later winners. */
+    prizeLabel: text().notNull(),
+    prizeCode: text().notNull(),
     verifiedAt: timestamp(),
     /** When they agreed to get news from the maker. Null means no, and the maker never sees them. */
     newsConsentAt: integer({ mode: 'timestamp_ms' }),

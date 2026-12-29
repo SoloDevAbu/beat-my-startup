@@ -31,10 +31,9 @@ export function ClaimPrizeForm({ playId, label, productName }: ClaimPrizeProps) 
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    const email = String(form.get('email')).trim();
+    const email = String(new FormData(event.currentTarget).get('email')).trim();
     void run(async () => {
-      await claimPrize({ playId, email, wantsNews: form.has('news') });
+      await claimPrize({ playId, email });
       setSentTo(email);
     });
   };
@@ -54,10 +53,6 @@ export function ClaimPrizeForm({ playId, label, productName }: ClaimPrizeProps) 
             required
           />
         </div>
-        <label className="check">
-          <input type="checkbox" name="news" />
-          <span>{productName} may also send me news. You can win without this.</span>
-        </label>
         <button type="submit" className="button" aria-disabled={busy}>
           Send my prize
         </button>
@@ -65,8 +60,8 @@ export function ClaimPrizeForm({ playId, label, productName }: ClaimPrizeProps) 
       </form>
       <p>
         <small>
-          We use your address only to send this prize. {productName} gets it only if you tick the
-          box. You can delete it any time from the email. <a href="/privacy">Privacy</a>
+          We use your address only to send this prize, and {productName} does not see it. You can
+          delete it any time with a link in the email.
         </small>
       </p>
     </section>

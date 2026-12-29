@@ -12,7 +12,6 @@ CREATE TABLE `prize_claims` (
 	`game_id` text NOT NULL,
 	`play_id` text NOT NULL,
 	`email` text NOT NULL,
-	`wants_news` integer NOT NULL,
 	`expires_at` integer NOT NULL,
 	FOREIGN KEY (`game_id`) REFERENCES `games`(`id`) ON UPDATE no action ON DELETE cascade
 );
@@ -30,6 +29,8 @@ CREATE TABLE `winners` (
 	`game_id` text NOT NULL,
 	`email` text NOT NULL,
 	`play_id` text NOT NULL,
+	`prize_label` text NOT NULL,
+	`prize_code` text NOT NULL,
 	`verified_at` integer NOT NULL,
 	`news_consent_at` integer,
 	FOREIGN KEY (`game_id`) REFERENCES `games`(`id`) ON UPDATE no action ON DELETE cascade

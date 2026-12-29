@@ -4,40 +4,7 @@ import { type Context, Hono } from 'hono';
 import { html } from 'hono/html';
 import { z } from 'zod';
 import type { AppEnv } from './context.ts';
-
-const page = (title: string, body: unknown) => html`<!doctype html>
-  <html lang="en">
-    <head>
-      <meta charset="utf-8" />
-      <meta name="viewport" content="width=device-width" />
-      <meta name="robots" content="noindex" />
-      <title>${title}</title>
-      <style>
-        body {
-          max-width: 34rem;
-          margin: 3rem auto;
-          padding: 0 1.25rem;
-          font: 1.125rem/1.5 system-ui, sans-serif;
-          color: #1b1a17;
-          background: #f4e9cd;
-        }
-        button {
-          margin: 0 1rem 1rem 0;
-          padding: 0.75rem 1.25rem;
-          border: 0;
-          font: inherit;
-          color: #f4e9cd;
-          background: #b8321a;
-        }
-      </style>
-    </head>
-    <body>
-      <main>
-        <h1>${title}</h1>
-        ${body}
-      </main>
-    </body>
-  </html>`;
+import { simplePage } from './simple-page.ts';
 
 async function findWinner(c: Context<AppEnv>) {
   const id = z.uuid().safeParse(c.req.param('id'));
@@ -51,7 +18,7 @@ async function findWinner(c: Context<AppEnv>) {
 }
 
 const gone = (c: Context) =>
-  c.html(page('Nothing saved here', html`<p>We hold no data for this link.</p>`), 404);
+  c.html(simplePage('Nothing saved here', html`<p>We hold no data for this link.</p>`), 404);
 
 /**
  * Where a winner stops the news or deletes their data. The random id in the address is the key,
@@ -69,7 +36,7 @@ export const winnerData = new Hono<AppEnv>()
     const { productName } = found.config;
     const { newsConsentAt } = found.winner;
     return c.html(
-      page(
+      simplePage(
         'Your data',
         html`<p>
             You won a prize from ${productName}. We keep your email address and the time of your win.
@@ -101,11 +68,13 @@ export const winnerData = new Hono<AppEnv>()
           .delete(prizeClaims)
           .where(and(eq(prizeClaims.gameId, gameId), eq(prizeClaims.email, email))),
       ]);
-      return c.html(page('Deleted', html`<p>Your email address is gone from our records.</p>`));
+      return c.html(
+        simplePage('Deleted', html`<p>Your email address is gone from our records.</p>`),
+      );
     }
     await db.update(winners).set({ newsConsentAt: null }).where(eq(winners.id, id));
     return c.html(
-      page(
+      simplePage(
         'No more news',
         html`<p>
           We took you off the list of ${found.config.productName}. If they saved your address before

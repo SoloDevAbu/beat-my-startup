@@ -23,6 +23,7 @@ import {
   saveMyGame,
   setPublished,
 } from './api.ts';
+import { EmbedSection } from './embed-section.tsx';
 import { LaunchOffer } from './launch-offer.tsx';
 import { PrizeSection } from './prize-section.tsx';
 import { StatusTag } from './status-tag.tsx';
@@ -297,6 +298,7 @@ function Editor({ initial }: { initial: MyGame }) {
       </form>
 
       {game.saved && game.status !== 'hidden' && <LaunchOffer game={game} isChanged={isChanged} />}
+      {gameFeatures(game.plans).has('embed') && <EmbedSection game={game} />}
       {gameFeatures(game.plans).has('prize-code') && <PrizeSection slug={game.slug} />}
 
       <div className="actions">

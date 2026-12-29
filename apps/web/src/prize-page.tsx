@@ -1,7 +1,7 @@
 import type { UnlockedPrize } from '@bms/shared';
 import { useState } from 'react';
 import { Link } from 'wouter';
-import { unlockPrize } from './api.ts';
+import { agreeToNews, unlockPrize } from './api.ts';
 import { useAction } from './use-action.ts';
 
 /** The email leads here. The button is needed because mail scanners open every link they see. */
@@ -16,10 +16,34 @@ export function PrizePage() {
         <h1>{prize.label}</h1>
         <p>Your code for {prize.productName}:</p>
         <code className="prize-code">{prize.code}</code>
-        <p>We also sent it to your email.</p>
         <a className="button" href={prize.siteUrl}>
           Use it at {new URL(prize.siteUrl).hostname}
         </a>
+        <h2>Want more from {prize.productName}?</h2>
+        {prize.getsNews ? (
+          <p role="status">You get their news by email.</p>
+        ) : (
+          <>
+            <p>They get your email address only if you say yes. The prize is yours either way.</p>
+            <button
+              type="button"
+              className="link"
+              aria-disabled={busy}
+              onClick={() =>
+                run(async () => {
+                  await agreeToNews(token);
+                  setPrize({ ...prize, getsNews: true });
+                })
+              }
+            >
+              Yes, {prize.productName} may send me news
+            </button>
+          </>
+        )}
+        {error && <p role="alert">{error}</p>}
+        <p>
+          <a href={prize.dataUrl}>Stop the news or delete my data</a>
+        </p>
       </main>
     );
   }

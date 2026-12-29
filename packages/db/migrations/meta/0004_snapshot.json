@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "457715f3-7ea4-407c-9617-8c216f84d64e",
+  "id": "c7231d0c-ab08-4b8d-b0f8-98d078b9a78a",
   "prevId": "c410e40d-a43a-40f7-a4dc-dba1fc2bb58e",
   "tables": {
     "accounts": {
@@ -472,13 +472,6 @@
           "notNull": true,
           "autoincrement": false
         },
-        "wants_news": {
-          "name": "wants_news",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
         "expires_at": {
           "name": "expires_at",
           "type": "integer",
@@ -862,6 +855,20 @@
         },
         "play_id": {
           "name": "play_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "prize_label": {
+          "name": "prize_label",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "prize_code": {
+          "name": "prize_code",
           "type": "text",
           "primaryKey": false,
           "notNull": true,

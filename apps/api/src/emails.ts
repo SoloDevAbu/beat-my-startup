@@ -15,20 +15,15 @@ export function magicLinkEmail(to: string, link: string, idempotencyKey: string)
 
 const escapeHtml = (text: string) => text.replace(/[&<>"]/g, (char) => `&#${char.charCodeAt(0)};`);
 
-/** The address is not proven yet, so the only text of the maker in it is the short boss name. */
-export function verifyPlayerEmail(
-  to: string,
-  bossName: string,
-  link: string,
-  idempotencyKey: string,
-): EmailMessage {
+/** Nobody has proven this address yet, so the email holds no text that a maker wrote. */
+export function verifyPlayerEmail(to: string, link: string, idempotencyKey: string): EmailMessage {
   const note = `The link works for ${LIMITS.prizeClaimHours} hours. If you did not play, ignore this email and we will forget your address.`;
   return {
     kind: 'verify-player-email',
     to,
     subject: 'Confirm your email to get your prize',
-    text: `You beat ${bossName}! Open this link to get your prize:\n\n${link}\n\n${note}\n`,
-    html: `<p>You beat ${escapeHtml(bossName)}!</p><p><a href="${escapeHtml(link)}">Get your prize</a></p><p>${note}</p>`,
+    text: `You beat the boss! Open this link to get your prize:\n\n${link}\n\n${note}\n`,
+    html: `<p>You beat the boss!</p><p><a href="${escapeHtml(link)}">Get your prize</a></p><p>${note}</p>`,
     idempotencyKey,
   };
 }
