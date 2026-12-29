@@ -1,5 +1,5 @@
-import { createDb, games, users, verifications } from '@bms/db';
-import { and, eq, sql } from 'drizzle-orm';
+import { createDb, games, prizeClaims, prizes, users, verifications, winners } from '@bms/db';
+import { and, eq, inArray, sql } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { csrf } from 'hono/csrf';
@@ -26,12 +26,15 @@ export const account = new Hono<AppEnv>()
         'Please cancel Pro first, so that you are not charged again.',
       );
     }
+    const takenDown = and(eq(games.ownerId, id), eq(games.status, 'hidden'));
+    const ofTakenDown = db.select({ id: games.id }).from(games).where(takenDown);
     await db.batch([
-      // A boss that we took down must stay down, so it is kept, but without its maker.
-      db
-        .update(games)
-        .set({ ownerId: null, makerKeyHash: null })
-        .where(and(eq(games.ownerId, id), eq(games.status, 'hidden'))),
+      // A boss that we took down must stay down, so it is kept, but without its maker, its prize and
+      // the emails of its players. This comes first, because it looks for the maker's games.
+      db.delete(prizes).where(inArray(prizes.gameId, ofTakenDown)),
+      db.delete(prizeClaims).where(inArray(prizeClaims.gameId, ofTakenDown)),
+      db.delete(winners).where(inArray(winners.gameId, ofTakenDown)),
+      db.update(games).set({ ownerId: null, makerKeyHash: null }).where(takenDown),
       // Login links that were not opened yet hold the email address.
       db
         .delete(verifications)

@@ -119,6 +119,22 @@ it.each([
   expect((await row('adas-boss'))?.revision).toBe(1);
 });
 
+it('refuses new insults and links, but not text that was already there', async () => {
+  const maker = api.browser();
+  await api.makeDraft(maker, 'polite', 'https://app.example.com/');
+  const old = { ...sampleBoss, introLine: 'Visit evil.com now' };
+  await api.db.update(games).set({ config: old }).where(eq(games.slug, 'polite'));
+  const save = (config: typeof sampleBoss) =>
+    maker.request('/api/my/games/polite', { method: 'PUT', json: { revision: 1, config } });
+  const refused = await save({ ...old, defeatLine: 'Go to spam-site.com for more' });
+  expect(await refused.json()).toMatchObject({
+    error: { message: expect.stringContaining('Go to spam-site.com for more') },
+  });
+  // The new name of the product does not become an allowed text by itself.
+  expect((await save({ ...old, productName: 'spam-site.com' })).status).toBe(400);
+  expect((await save({ ...old, defeatLine: 'You beat example.com!' })).status).toBe(200);
+});
+
 it('publishes, and shows players the newest version until it is unpublished', async () => {
   const maker = api.browser();
   await api.makeDraft(maker, 'live');

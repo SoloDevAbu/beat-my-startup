@@ -1,4 +1,5 @@
 export * from './account.ts';
+export * from './admin.ts';
 export * from './api.ts';
 export * from './billing.ts';
 export * from './boss.ts';
