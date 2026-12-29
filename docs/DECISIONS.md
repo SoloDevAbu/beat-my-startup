@@ -86,7 +86,7 @@ Newest last. Each entry says what was chosen and why.
     the title, preview tags, a readable start and the game data, so the app needs no second request.
     `pnpm dev` serves that page without this step. Use `pnpm preview` to see it.
 37. **We draw preview pictures ourselves, in pixels, as PNG files.** The usual libraries add megabytes to
-    the Worker and need a font file. Ours are about 10 kB. The font has only Latin letters, so a name in
+    the Worker and need a font file. Ours are about 5 kB. The font has only Latin letters, so a name in
     another script is replaced on the picture, but not in the title and description next to it.
 38. **A person's daily limit counts games, a network's limit counts tries.** A mistyped address
     should not cost a game. Clearing cookies gives new games, so the network limit is the real
@@ -138,9 +138,8 @@ Newest last. Each entry says what was chosen and why.
 58. **A hidden boss blocks its page, not the whole website.** Nobody can publish another boss about the
     same page until they prove that the site is theirs. A block on the whole host would also stop
     unrelated products on hosts such as github.com. Bosses already published stay, and the admin's
-    search lists them. A query on a home
-    page changes nothing, but on a deeper page it may be another product, such as another video. Someone who
-    uses that, or an encoded letter, can get past this, and an admin then hides that boss too.
+    search lists them. Someone who writes the address in another way, such as an encoded letter, can get
+    past this, and an admin then hides that boss too.
 59. **Difficulty is tuned for a player who improves.** "Wins within 3 to 6 tries" is measured with a
     simulated player that starts as a beginner and is average on the sixth try. A bot that is average
     from the start wins a normal boss in about 2 tries.
