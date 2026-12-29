@@ -37,7 +37,7 @@ and commit the migration. Never edit a migration that is already on `main`.
 
 ## Known problems
 
-- Pages have no Content-Security-Policy yet. Phase 8 (security review) needs one.
+- Pages have no Content-Security-Policy or frame rules yet. Phase 8 (security review) needs one.
 - Real AI, email and payment services are not built. `SERVICES` accepts only `fake`.
 
 ## Only the owner can do

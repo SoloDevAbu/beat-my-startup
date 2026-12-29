@@ -35,6 +35,7 @@ beforeAll(async () => {
     .values([
       { ...base, id: '1', slug: 'taskly', status: 'published' },
       { ...base, id: '2', slug: 'removed', status: 'hidden' },
+      { ...base, id: '3', slug: 'unfinished', status: 'draft' },
     ]);
 });
 afterAll(() => dispose());
@@ -54,11 +55,14 @@ it('returns a public game without internal fields', async () => {
   });
 });
 
-it.each(['missing', 'removed', 'NOT%20A%20SLUG'])('answers 404 for the game "%s"', async (slug) => {
-  const response = await get(`/api/games/${slug}`);
-  expect(response.status).toBe(404);
-  expect(apiErrorSchema.parse(await response.json()).error.code).toBe('not-found');
-});
+it.each(['missing', 'removed', 'unfinished', 'NOT%20A%20SLUG'])(
+  'answers 404 for the game "%s"',
+  async (slug) => {
+    const response = await get(`/api/games/${slug}`);
+    expect(response.status).toBe(404);
+    expect(apiErrorSchema.parse(await response.json()).error.code).toBe('not-found');
+  },
+);
 
 it('answers unknown API paths with a JSON error', async () => {
   const response = await get('/api/nope');

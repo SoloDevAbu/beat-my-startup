@@ -17,7 +17,6 @@
       "migrations_dir": "../../packages/db/migrations"
     }
   ],
-  // This top-level config is for local use only. Staging and production get their own sections.
-  "vars": { "SERVICES": "fake" },
+  // SERVICES is not set here on purpose: the dev script passes `fake`, so a deployment never can.
   "dev": { "port": 8787 }
 }

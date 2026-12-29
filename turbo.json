@@ -13,7 +13,7 @@
       "outputs": ["dist/**"]
     },
     "@bms/api#build": {
-      "dependsOn": ["@bms/web#build"],
+      "dependsOn": ["^build", "@bms/web#build"],
       "outputs": ["dist/**"]
     },
     "check-migrations": {},
