@@ -41,18 +41,26 @@ const SONG_LABELS: Readonly<Record<BodyId, string>> = {
   kraken: 'Deep',
 };
 
+type Words = Pick<
+  MergeConfig,
+  'set' | 'names' | 'introLine' | 'winLine' | 'loseLine' | 'arena' | 'song'
+>;
+
+const wordsOf = ({ id, items, introLine, winLine, loseLine, arena, song }: MergeSet): Words => ({
+  ...{ set: id, names: items.map(({ name }) => name) },
+  ...{ introLine, winLine, loseLine, arena, song },
+});
+
 /**
  * Other pictures bring their own names and jokes, place and music. What the maker wrote or chose
- * stays as it is.
+ * since `old` stays as it is.
  */
-export function withSet(config: MergeConfig, old: MergeSet, next: MergeSet): MergeConfig {
+export function withWords(config: MergeConfig, old: Words, next: Words): MergeConfig {
   const keep = <T,>(mine: T, before: T, after: T) => (mine === before ? after : mine);
   return {
     ...config,
-    set: next.id,
-    names: config.names.map((name, i) =>
-      keep(name, old.items[i]?.name ?? '', next.items[i]?.name ?? name),
-    ),
+    set: next.set,
+    names: config.names.map((name, i) => keep(name, old.names[i] ?? '', next.names[i] ?? name)),
     introLine: keep(config.introLine, old.introLine, next.introLine),
     winLine: keep(config.winLine, old.winLine, next.winLine),
     loseLine: keep(config.loseLine, old.loseLine, next.loseLine),
@@ -74,6 +82,10 @@ export function MergeFields({ config, onChange }: MergeFieldsProps) {
   const [failed, setFailed] = useState(false);
   const latest = useRef(config);
   latest.current = config;
+  // Its names may be from the AI. They belong to these pictures, and come back with them.
+  const [opened] = useState<Words>(config);
+  const wordsFor = async (id: MergeSetId) =>
+    id === opened.set ? opened : wordsOf(await loadMergeSet(id));
   const wanted = useRef<MergeSetId>(config.set);
 
   const choose = async (id: MergeSetId) => {
@@ -81,9 +93,9 @@ export function MergeFields({ config, onChange }: MergeFieldsProps) {
     setPending(id);
     setFailed(false);
     try {
-      const [old, next] = await Promise.all([loadMergeSet(latest.current.set), loadMergeSet(id)]);
+      const [old, next] = await Promise.all([wordsFor(latest.current.set), wordsFor(id)]);
       // Only the last choice counts, and it must not undo what was typed since.
-      if (wanted.current === id) onChange(withSet(latest.current, old, next));
+      if (wanted.current === id) onChange(withWords(latest.current, old, next));
     } catch {
       if (wanted.current === id) setFailed(true);
     }

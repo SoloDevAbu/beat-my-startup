@@ -2,10 +2,11 @@ import { LIMITS } from '@bms/core';
 import type { AiProvider, AiResponse, BossDraft } from '@bms/shared';
 import { sampleBoss } from '@bms/shared/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { AI_MODEL, NotChargedError } from '../ask.ts';
 import { FakeAiProvider } from '../fake.ts';
 import { MemoryLedger, sampleFacts } from '../testing.ts';
 import { fallbackDraft } from './fallback.ts';
-import { AI_MODEL, generateDraft, NotChargedError } from './generate.ts';
+import { generateDraft } from './generate.ts';
 import { SYSTEM_PROMPT } from './prompt.ts';
 
 const { version: _v, palette: _p, difficulty: _d, ...draft } = sampleBoss;

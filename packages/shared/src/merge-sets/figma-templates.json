@@ -1,0 +1,90 @@
+{
+  "id": "figma-templates",
+  "introLine": "Duplicate this file to get started.",
+  "winLine": "Everything has a name. No \"Frame 427\" in sight.",
+  "loseLine": "Rectangle 1 copy copy copy.",
+  "arena": "office",
+  "song": "ghost",
+  "items": [
+    {
+      "name": "Artboard",
+      "draw": [
+        ["limb", -8, -12, -8, 12, 0.7, 0.7, "blue"],
+        ["limb", 8, -12, 8, 12, 0.7, 0.7, "blue"],
+        ["limb", -12, -8, 12, -8, 0.7, 0.7, "blue"],
+        ["limb", -12, 8, 12, 8, 0.7, 0.7, "blue"],
+        ["box", -7, -7, 14, 14, "white", 4],
+        ["dot", 0, 0, 3.6, 3.6, "pink", 2]
+      ]
+    },
+    {
+      "name": "Comment",
+      "draw": [
+        ["block", -8, -8, 16, 16, "yellow"],
+        ["fill", [3, 8, 8, 3, 8, 8], "yellow", 0],
+        ["line", -5, -4, 5, -4, "ink", 2],
+        ["line", -5, 0, 4, 0, "ink", 2],
+        ["line", -5, 4, 1, 4, "ink", 2]
+      ]
+    },
+    {
+      "name": "Component",
+      "draw": [
+        ["poly", [0, -10.6, 4.6, -6, 0, -1.4000000000000004, -4.6, -6], "purple"],
+        ["poly", [6, -4.6, 10.6, 0, 6, 4.6, 1.4000000000000004, 0], "purple"],
+        ["poly", [0, 1.4000000000000004, 4.6, 6, 0, 10.6, -4.6, 6], "purple"],
+        ["poly", [-6, -4.6, -1.4000000000000004, 0, -6, 4.6, -10.6, 0], "purple"]
+      ]
+    },
+    {
+      "name": "Layers",
+      "draw": [
+        ["poly", [0, 1, 11, 5.5, 0, 10.5, -11, 5.5], "blue"],
+        ["poly", [0, -4, 11, 0.5, 0, 5.5, -11, 0.5], "mint"],
+        ["poly", [0, -10, 11, -5, 0, 0, -11, -5], "yellow"]
+      ]
+    },
+    {
+      "name": "App screens",
+      "draw": [
+        ["block", -7, -11.5, 14, 23, "main"],
+        ["box", -5.7, -9.3, 11.4, 17.4, "white", 3],
+        ["dot", 0.0, 9.8, 0.8, 0.8, "gray", 3],
+        ["box", -5.4, -9, 10.8, 3.4, "second", 2],
+        ["box", -5.4, -4.6, 5, 5, "yellow", 2],
+        ["box", 0.6, -4.6, 4.8, 5, "pink", 2],
+        ["line", -4.8, 2.2, 4.6, 2.2, "gray", 2],
+        ["box", -3.4, 4, 6.8, 2.4, "green", 2]
+      ]
+    },
+    {
+      "name": "Slide deck",
+      "draw": [
+        ["block", -8, -10, 18, 12, "second"],
+        ["block", -11, -6, 20, 14, "white"],
+        ["text", "Q4", -5.4, -1.6, 4.6, "main", 2],
+        ["block", 0, 1, 2, 4.6, "red"],
+        ["block", 2.7, -1.4, 2, 7, "yellow"],
+        ["block", 5.4, -3.8, 2, 9.4, "green"],
+        ["line", -9, 3, -3, 3, "gray", 2],
+        ["line", -9, 5.4, -4, 5.4, "gray", 2]
+      ]
+    },
+    {
+      "name": "Perfect file",
+      "draw": [
+        ["line", 0, -13, 0, -11, "yellow", 4],
+        ["line", -11, -8, -9.4, -7, "yellow", 4],
+        ["line", 11, -8, 9.4, -7, "yellow", 4],
+        ["poly", [-10, -7, -3, -7, -1, -4.6, 10, -4.6, 10, 9, -10, 9], "yellow"],
+        ["block", -7.4, -9.4, 14.8, 9, "white"],
+        ["line", -5, -7, 5, -7, "gray", 2],
+        ["line", -5, -4.8, 3, -4.8, "gray", 2],
+        ["block", -10, -2, 20, 12, "yellow"],
+        ["ball", 0, 4, 4.2, 4.2, "red"],
+        ["limb", -1.6, 4, -0.4, 5.4, 0.6, 0.6, "white"],
+        ["limb", -0.4, 5.4, 2, 2.6, 0.6, 0.6, "white"]
+      ]
+    }
+  ]
+}

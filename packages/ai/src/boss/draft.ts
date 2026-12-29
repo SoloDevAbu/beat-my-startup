@@ -1,16 +1,21 @@
 import { type BossDraft, bossDraftSchema } from '@bms/shared';
+import type { z } from 'zod';
+import type { Parsed } from '../ask.ts';
 import { isSafeText, type OwnNames } from './safe-text.ts';
-
-export type ParsedDraft =
-  | { ok: true; draft: BossDraft }
-  /** `problems` never repeats the answer's text, so it is safe to put in a new prompt. */
-  | { ok: false; problems: string[] };
 
 /**
  * Turns an AI answer into a boss, or says what is wrong with it. The product keeps the name that its
  * own site uses, so an answer can never rename it.
  */
-export function parseDraft(answer: string, names: OwnNames): ParsedDraft {
+export function parseDraft(answer: string, names: OwnNames): Parsed<BossDraft> {
+  const result = readAnswer(answer, bossDraftSchema);
+  if (!result.ok) return result;
+  const draft = { ...result.draft, productName: names.productName };
+  return refuseUnsafe(draft, draftTexts(draft), names);
+}
+
+/** Reads the JSON of an answer and compares it with the schema. */
+export function readAnswer<T>(answer: string, schema: z.ZodType<T>): Parsed<T> {
   let json: unknown;
   try {
     json = JSON.parse(answer, (_key, value) =>
@@ -19,7 +24,7 @@ export function parseDraft(answer: string, names: OwnNames): ParsedDraft {
   } catch {
     return { ok: false, problems: ['The answer is not valid JSON'] };
   }
-  const result = bossDraftSchema.safeParse(json);
+  const result = schema.safeParse(json);
   if (!result.success) {
     const problems = result.error.issues.map(({ path, code, message }) =>
       // This one message lists unknown field names, which come from the answer.
@@ -27,10 +32,15 @@ export function parseDraft(answer: string, names: OwnNames): ParsedDraft {
     );
     return { ok: false, problems: problems.slice(0, 8) };
   }
-  const draft = { ...result.data, productName: names.productName };
-  const unsafe = Object.entries(draftTexts(draft)).filter(
-    ([, text]) => !isSafeText(text, names.allowed),
-  );
+  return { ok: true, draft: result.data };
+}
+
+export function refuseUnsafe<T>(
+  draft: T,
+  texts: Record<string, string>,
+  { allowed }: OwnNames,
+): Parsed<T> {
+  const unsafe = Object.entries(texts).filter(([, text]) => !isSafeText(text, allowed));
   if (unsafe.length > 0) {
     return { ok: false, problems: unsafe.map(([path]) => `${path}: breaks the content rules`) };
   }

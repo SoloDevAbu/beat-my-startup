@@ -1,0 +1,101 @@
+{
+  "id": "education",
+  "introLine": "Sit down, class is about to start.",
+  "winLine": "You graduated! The hat goes up now.",
+  "loseLine": "The dog ate it. All of it.",
+  "arena": "office",
+  "song": "clock",
+  "items": [
+    {
+      "name": "ABC blocks",
+      "draw": [
+        ["block", -10, 0, 10, 10, "red"],
+        ["block", 0, 0, 10, 10, "blue"],
+        ["block", -5, -10, 10, 10, "yellow"],
+        ["text", "B", -5, 5, 6, "white", 4],
+        ["text", "C", 5, 5, 6, "white", 4],
+        ["text", "A", 0, -5, 6, "ink", 2]
+      ]
+    },
+    {
+      "name": "Apple",
+      "draw": [
+        ["limb", 0, -6, 1, -10, 0.8, 0.8, "brown"],
+        ["poly", [1, -8, 6, -11, 7, -8, 4, -6], "green"],
+        ["ball", -3, 2, 6, 7, "red"],
+        ["ball", 3, 2, 6, 7, "red"],
+        ["dot", 0, 2, 4, 5, "red", 2],
+        ["dot", -5, -1, 1.5, 2, "white", 4]
+      ]
+    },
+    {
+      "name": "Pencil",
+      "draw": [
+        ["poly", [5, -10, 9, -6, -3, 7, -7, 3], "yellow"],
+        ["poly", [-7, 3, -3, 7, -10, 10], "skin"],
+        ["fill", [-10, 10, -8.7, 6.7, -6.6, 8.8], "ink", 2],
+        ["poly", [5, -10, 7, -12, 11, -8, 9, -6], "pink"],
+        ["line", 4, -7, -5, 3, "yellow", 1]
+      ]
+    },
+    {
+      "name": "Backpack",
+      "draw": [
+        ["limb", -3, -9, -2, -11.5, 0.9, 0.9, "brown"],
+        ["limb", 3, -9, 2, -11.5, 0.9, 0.9, "brown"],
+        ["limb", -2, -11.5, 2, -11.5, 0.9, 0.9, "brown"],
+        ["ball", 0, 1, 8.4, 9.4, "main"],
+        ["block", -6, 2, 12, 7, "second"],
+        ["box", -1, 4, 2, 2.4, "yellow", 3],
+        ["line", -6, -3, 6, -3, "main", 0],
+        ["limb", -9, 2, -9, 8, 1, 1, "brown"],
+        ["limb", 9, 2, 9, 8, 1, 1, "brown"]
+      ]
+    },
+    {
+      "name": "Blackboard",
+      "draw": [
+        ["limb", -6, 7, -8, 11, 0.8, 0.8, "brown"],
+        ["limb", 6, 7, 8, 11, 0.8, 0.8, "brown"],
+        ["block", -12, -9, 24, 16, "brown"],
+        ["box", -10.4, -7.4, 20.8, 12.8, "green", 0],
+        ["text", "1+1=3", 0, -1.6, 4.6, "white", 4],
+        ["box", 3, 4.4, 4, 1.2, "white", 4]
+      ]
+    },
+    {
+      "name": "School",
+      "draw": [
+        ["limb", 0, -8, 0, -13, 0.4, 0.4, "gray"],
+        ["fill", [0.4, -13, 4.5, -11.6, 0.4, -10.2], "red", 2],
+        ["block", -11, -1, 22, 11, "orange"],
+        ["poly", [-5, -3, 0, -9, 5, -3], "main"],
+        ["block", -4, -3, 8, 13, "orange"],
+        ["ball", 0, -1, 2.4, 2.4, "white"],
+        ["line", 0, -2, 0, -1, "ink", 2],
+        ["line", 0, -1, 1, -1, "ink", 2],
+        ["box", -1.6, 4, 3.2, 6, "ink", 2],
+        ["box", -9.6, 1, 2.4, 2.4, "yellow", 3],
+        ["box", -9.6, 5.4, 2.4, 2.4, "yellow", 3],
+        ["box", -6.6, 1, 2.4, 2.4, "yellow", 3],
+        ["box", -6.6, 5.4, 2.4, 2.4, "yellow", 3],
+        ["box", 5, 1, 2.4, 2.4, "yellow", 3],
+        ["box", 5, 5.4, 2.4, 2.4, "yellow", 3],
+        ["box", 8, 1, 2.4, 2.4, "yellow", 3],
+        ["box", 8, 5.4, 2.4, 2.4, "yellow", 3]
+      ]
+    },
+    {
+      "name": "Graduation",
+      "draw": [
+        ["poly", [-6, 0, 6, 0, 6, 6, 0, 8.5, -6, 6], "second"],
+        ["poly", [0, -8, 12, -2, 0, 4, -12, -2], "second"],
+        ["limb", 0, -2, 9, 0, 0.5, 0.5, "yellow"],
+        ["limb", 9, 0, 9, 6, 0.5, 0.5, "yellow"],
+        ["ball", 9, 7.5, 1.7, 2.2, "yellow"],
+        ["poly", [-9, 9, 3, 7, 3.5, 10, -8.5, 12], "white"],
+        ["dot", -2.4, 9.6, 1.2, 1.2, "red", 2]
+      ]
+    }
+  ]
+}

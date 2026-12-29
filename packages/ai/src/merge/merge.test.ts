@@ -16,11 +16,21 @@ const site = (title: string) => ({
 
 it.each([
   ['Make a song from any text with AI', 'music'],
-  ['The AI video generator for busy teams', 'video'],
-  ['Open your online store in a day', 'shop'],
-  ['To-do lists for teams', 'tasks'],
+  ['Video hosting for busy teams', 'video'],
+  ['Open your online store in a day', 'e-commerce'],
+  ['To-do lists for teams', 'productivity'],
   ['An AI assistant for lawyers', 'ai'],
-  ['Notes that sync. On the App Store and the Play Store', 'tasks'],
+  ['Notes that sync. On the App Store and the Play Store', 'productivity'],
+  ['The AI video generator that makes films from text', 'ai-video'],
+  ['A Chrome extension that hides cookie banners', 'chrome-extensions'],
+  ['Newsletters people open', 'newsletter'],
+  ['Send email campaigns your customers read', 'email-marketing'],
+  ['Track your crypto portfolio', 'crypto'],
+  ['Learn Spanish in five minutes a day. Courses for everyone', 'education'],
+  ['Framer templates for startups', 'framer-templates'],
+  ['Get more backlinks and rank higher on Google', 'seo'],
+  ['AI agents that answer your support tickets', 'ai-agents'],
+  ['An applicant tracking system for hiring teams', 'hiring'],
   ['Fresh bread, every morning', 'general'],
   ['Help with suicide prevention, now with music', 'general'],
 ])('reads "%s" as %s', (title, set) => {
@@ -31,8 +41,12 @@ it('believes the category more than the website, when it knows it', () => {
   const facts = site('To-do lists for teams');
   expect(pickMergeSet(facts, 'Music')).toBe('music');
   expect(pickMergeSet(facts, 'AI')).toBe('ai');
-  expect(pickMergeSet(facts, 'E-commerce')).toBe('shop');
-  expect(pickMergeSet(facts, 'Something new')).toBe('tasks');
+  expect(pickMergeSet(facts, 'E-commerce')).toBe('e-commerce');
+  // The names Launch Nest shows, and the slugs behind them.
+  expect(pickMergeSet(facts, 'AI Agents')).toBe('ai-agents');
+  expect(pickMergeSet(facts, 'link-in-bio')).toBe('link-in-bio');
+  expect(pickMergeSet(facts, 'UI kits ')).toBe('ui-kits');
+  expect(pickMergeSet(facts, 'Something new')).toBe('productivity');
 });
 
 it.each(MERGE_SET_IDS)('makes a complete and polite game with the set %s', async (id) => {

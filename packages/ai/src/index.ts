@@ -1,10 +1,13 @@
 export * from './anthropic.ts';
+export * from './ask.ts';
 export * from './boss/config.ts';
 export * from './boss/generate.ts';
 export { PROMPT_VERSION } from './boss/prompt.ts';
 export { findOwnNames, isHostile, isSafeText } from './boss/safe-text.ts';
 export * from './fake.ts';
 export * from './merge/config.ts';
+export * from './merge/generate.ts';
+export { MERGE_PROMPT_VERSION } from './merge/prompt.ts';
 export { createSampleAi } from './samples.ts';
 export * from './site/facts.ts';
 export * from './site/ownership.ts';

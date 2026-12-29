@@ -1,0 +1,103 @@
+{
+  "id": "news",
+  "introLine": "Someone said something. Quick, write it down.",
+  "winLine": "Live at eight, and nobody forgot to unmute.",
+  "loseLine": "Old news. Yesterday called.",
+  "arena": "rooftop",
+  "song": "hydra",
+  "items": [
+    {
+      "name": "Rumor",
+      "draw": [
+        ["poly", [-4, 4, -7, 10, 2, 5], "white"],
+        ["ball", 0, -1.5, 10, 7.5, "white"],
+        ["dot", -4.5, -1.5, 1.4, 1.4, "ink", 2],
+        ["dot", 0, -1.5, 1.4, 1.4, "ink", 2],
+        ["dot", 4.5, -1.5, 1.4, 1.4, "ink", 2]
+      ]
+    },
+    {
+      "name": "Reporter's notes",
+      "draw": [
+        ["block", -7.5, -10, 16, 20, "mint"],
+        ["box", -7.5, -10, 3.4, 20, "mint", 1],
+        ["limb", -9, -7, -6, -7, 0.6, 0.6, "gray"],
+        ["limb", -9, -3.5, -6, -3.5, 0.6, 0.6, "gray"],
+        ["limb", -9, 0, -6, 0, 0.6, 0.6, "gray"],
+        ["limb", -9, 3.5, -6, 3.5, 0.6, 0.6, "gray"],
+        ["limb", -9, 7, -6, 7, 0.6, 0.6, "gray"],
+        ["box", -1.5, -7, 8, 5, "white", 3],
+        ["line", 0, -4.5, 5, -4.5, "ink", 2]
+      ]
+    },
+    {
+      "name": "Interview",
+      "draw": [
+        ["limb", -6, 9, 1, 0, 1.6, 2.4, "ink"],
+        ["ball", 4, -4.5, 5.5, 5.5, "gray"],
+        ["line", 0, -6.5, 6, -0.5, "gray", 1],
+        ["line", 2, -8.5, 8, -2.5, "gray", 1],
+        ["line", 0, -1.5, 6, -8.5, "gray", 1],
+        ["line", 2.5, 0.5, 8.5, -6, "gray", 1],
+        ["line", -1, 0, 2, 2.5, "yellow", 2]
+      ]
+    },
+    {
+      "name": "News camera",
+      "draw": [
+        ["ball", -5, -6.5, 4, 4, "gray"],
+        ["ball", 3.5, -7, 4, 4, "gray"],
+        ["dot", -5, -6.5, 1.3, 1.3, "ink", 2],
+        ["dot", 3.5, -7, 1.3, 1.3, "ink", 2],
+        ["poly", [5, 0, 11, -3, 11, 8, 5, 5], "gray"],
+        ["block", -9, -3, 15, 11, "main"],
+        ["dot", -6, 0, 1.2, 1.2, "red", 3],
+        ["box", -2, 2, 6, 3, "white", 3]
+      ]
+    },
+    {
+      "name": "Front page",
+      "draw": [
+        ["block", -9, -10, 18, 20, "white"],
+        ["text", "NEWS", 0, -6.8, 4, "ink", 2],
+        ["line", -7, -3.5, 7, -3.5, "ink", 2],
+        ["box", -7, -1.5, 7, 6, "gray", 2],
+        ["line", 2, -1, 7, -1, "gray", 1],
+        ["line", 2, 1.5, 7, 1.5, "gray", 1],
+        ["line", 2, 4, 7, 4, "gray", 1],
+        ["line", -7, 6.5, 7, 6.5, "gray", 1],
+        ["line", -7, 8.5, 7, 8.5, "gray", 1]
+      ]
+    },
+    {
+      "name": "News van",
+      "draw": [
+        ["block", -11, -4, 16, 9, "white"],
+        ["poly", [5, -1, 9, -1, 11.5, 2, 11.5, 5, 5, 5], "white"],
+        ["fill", [6, 0.2, 8.5, 0.2, 10, 2.2, 6, 2.2], "blue", 3],
+        ["box", -11, 1.5, 22, 1.8, "red", 2],
+        ["text", "LIVE", -3.5, -1, 3, "red", 1],
+        ["ball", -6, 6.5, 2.7, 2.7, "ink"],
+        ["ball", 6.5, 6.5, 2.7, 2.7, "ink"],
+        ["limb", -4, -4, -4, -7, 0.6, 0.6, "gray"],
+        ["poly", [-9, -11, -1, -6, -5, -5.5, -9, -8], "gray"],
+        ["dot", -4, -9.5, 0.9, 0.9, "red", 3]
+      ]
+    },
+    {
+      "name": "Live at eight",
+      "draw": [
+        ["limb", -3, -7, -6, -12, 0.5, 0.5, "gray"],
+        ["limb", 3, -7, 6, -12, 0.5, 0.5, "gray"],
+        ["block", -11, -8, 22, 16, "ink"],
+        ["box", -9.5, -6.5, 19, 13, "blue", 1],
+        ["ball", 0, -2.4, 2.6, 2.6, "skin"],
+        ["fill", [-4.5, 3, -3, 0.8, 3, 0.8, 4.5, 3], "main", 2],
+        ["box", -9.5, 2.6, 19, 3.9, "red", 2],
+        ["text", "BREAK", 0, 4.6, 2.8, "white", 4],
+        ["block", -6, 8, 3, 3, "gray"],
+        ["block", 3, 8, 3, 3, "gray"]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,100 @@
+{
+  "id": "resume-builders",
+  "introLine": "Skills: can start a resume.",
+  "winLine": "Corner office! Your resume was only one page.",
+  "loseLine": "There was a typo in \"detail-oriented\".",
+  "arena": "office",
+  "song": "clock",
+  "items": [
+    {
+      "name": "Blank page",
+      "draw": [
+        ["poly", [-7, -10, 3, -10, 7, -6, 7, 10, -7, 10], "white"],
+        ["fill", [3, -10, 7, -6, 3, -6], "gray", 3],
+        ["line", -4, -3, 4, -3, "gray", 2],
+        ["line", -4, 0, 4, 0, "gray", 2],
+        ["line", -4, 3, 1, 3, "gray", 2]
+      ]
+    },
+    {
+      "name": "Nice photo",
+      "draw": [
+        ["block", -9, -10, 18, 20, "white"],
+        ["box", -9, -10, 18, 6, "main", 2],
+        ["ball", 0, -3, 4, 4, "skin"],
+        ["dot", -1.4, -3.3, 0.6, 0.6, "ink", 2],
+        ["dot", 1.4, -3.3, 0.6, 0.6, "ink", 2],
+        ["line", -1, -1.2, 1, -1.2, "red", 2],
+        ["line", -5, 4, 5, 4, "ink", 2],
+        ["line", -3.5, 6.5, 3.5, 6.5, "gray", 2]
+      ]
+    },
+    {
+      "name": "Resume",
+      "draw": [
+        ["block", -8, -11, 16, 22, "white"],
+        ["box", -6.4, -9.4, 5, 5.6, "blue", 3],
+        ["dot", -3.9, -7.4, 1.3, 1.3, "skin", 2],
+        ["box", -6, -5.4, 4.2, 1.6, "main", 2],
+        ["line", 0.5, -8.5, 6, -8.5, "ink", 2],
+        ["line", 0.5, -6, 4, -6, "gray", 2],
+        ["line", -6, -1, 6, -1, "gray", 2],
+        ["line", -6, 1.5, 4, 1.5, "gray", 2],
+        ["line", -6, 6.5, 6, 6.5, "gray", 2],
+        ["line", -6, 9, 3, 9, "gray", 2],
+        ["line", -6, 4, -1, 4, "main", 2]
+      ]
+    },
+    {
+      "name": "Cover letter",
+      "draw": [
+        ["poly", [-10, -1, 0, -9, 10, -1, 10, 10, -10, 10], "white"],
+        ["block", -7, -10, 14, 14, "yellow"],
+        ["line", -4, -7, 4, -7, "ink", 2],
+        ["line", -4, -4.5, 4, -4.5, "ink", 2],
+        ["line", -4, -2, 1, -2, "ink", 2],
+        ["poly", [-10, 0, 0, 6, 10, 0, 10, 10, -10, 10], "white"],
+        ["line", -9, 9, -3, 4, "gray", 1],
+        ["line", 9, 9, 3, 4, "gray", 1]
+      ]
+    },
+    {
+      "name": "Interview tie",
+      "draw": [
+        ["poly", [-9, -10, 0, -7, -5, -1], "white"],
+        ["poly", [9, -10, 0, -7, 5, -1], "white"],
+        ["poly", [-2.6, -8, 2.6, -8, 1.6, -4, 4.4, 6, 0, 11, -4.4, 6, -1.6, -4], "main"],
+        ["line", -2, 1, 2, -2, "main", 4],
+        ["line", -3.4, 6, 3, 2, "main", 4]
+      ]
+    },
+    {
+      "name": "Job offer",
+      "draw": [
+        ["limb", -3.5, -6, -3.5, -9, 0.9, 0.9, "brown"],
+        ["limb", 3.5, -6, 3.5, -9, 0.9, 0.9, "brown"],
+        ["limb", -3.5, -9, 3.5, -9, 0.9, 0.9, "brown"],
+        ["block", -11, -6, 22, 15, "brown"],
+        ["box", -11, 0, 22, 1, "brown", 0],
+        ["block", -2, -1.4, 4, 4, "yellow"]
+      ]
+    },
+    {
+      "name": "Corner office",
+      "draw": [
+        ["box", -12, -12, 24, 17, "blue", 3],
+        ["block", -9, -5, 4, 10, "purple"],
+        ["block", -3.6, -8, 4.4, 13, "orange"],
+        ["block", 2.6, -3, 5, 8, "mint"],
+        ["limb", 0, -12, 0, 5, 0.6, 0.6, "white"],
+        ["limb", -12, -4, 12, -4, 0.5, 0.5, "white"],
+        ["box", -12, 5, 24, 8, "brown", 1],
+        ["block", -3, 0, 6, 5, "ink"],
+        ["block", -9, 4, 18, 3, "brown"],
+        ["block", -7.5, 7, 2, 5, "brown"],
+        ["block", 5.5, 7, 2, 5, "brown"],
+        ["block", 4, 1, 3.6, 3, "main"]
+      ]
+    }
+  ]
+}

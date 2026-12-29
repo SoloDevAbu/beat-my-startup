@@ -39,6 +39,7 @@ test('a maker makes a merge game from a link, publishes it, and a player plays i
   // What the maker wrote stays.
   await expect(page.getByLabel('Name of thing 1')).toHaveValue('First hum');
   await page.getByLabel('Pictures').selectOption('music');
+  await expect(page.getByLabel('Name of thing 2')).toHaveValue('Headphones');
   await page.getByLabel('Name of thing 7').fill('  ');
   await button(page, 'Save').click();
   await expect(page.getByRole('alert')).toHaveText('Name of thing 7: Write something here');

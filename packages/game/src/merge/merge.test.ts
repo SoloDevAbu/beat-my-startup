@@ -157,7 +157,7 @@ it('rewards thinking: careful simulated players win much more often than random 
 });
 
 describe.each(MERGE_SET_IDS)('the pictures of %s', (id) => {
-  const { palette } = DEMO_MERGES[id].config;
+  const { palette } = DEMO_MERGES.general.config;
 
   it('fit on their tokens and can be told apart', async () => {
     const set = await loadMergeSet(id);

@@ -1,4 +1,4 @@
-import { gameDays, games, plays } from '@bms/db';
+import { aiCalls, gameDays, games, plays } from '@bms/db';
 import { MERGE_RULES_VERSION } from '@bms/game/merge-rules';
 import { MERGE_SKILLS, simulateMerge } from '@bms/game/merge-testing';
 import {
@@ -56,9 +56,25 @@ describe('making a merge game', () => {
     api.pages.set('https://taskly.example/', '<title>Taskly | To-do lists for teams</title>');
     expect(await make({ url, kind: 'merge' })).toMatchObject({
       productName: 'Taskly',
-      set: 'tasks',
+      set: 'productivity',
     });
     expect(await make({ url, kind: 'merge', category: 'Music' })).toMatchObject({ set: 'music' });
+  });
+
+  it('keeps the words of the AI for the same site, but apart from its boss and per category', async () => {
+    const url = 'taskly.example';
+    const first = await make({ url, kind: 'merge' });
+    expect(first.names).toContain('Board of doom');
+    await api.browser().request('/api/games', { json: { url } });
+    const calls = async () => (await api.db.select().from(aiCalls)).length;
+    const before = await calls();
+    expect(await make({ url, kind: 'merge' })).toEqual(first);
+    expect(await calls()).toBe(before);
+    // Our own words this time, because the sample answer is about another set.
+    const drums = await make({ url, kind: 'merge', category: 'music' });
+    expect(drums.names).toContain('Drum kit');
+    expect(await calls()).toBeGreaterThan(before);
+    expect(await make({ url, kind: 'merge' })).toEqual(first);
   });
 
   it('refuses another kind of game', async () => {

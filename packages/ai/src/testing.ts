@@ -1,5 +1,5 @@
 import type { AiCallRecord } from '@bms/shared';
-import type { AiLedger, ReservedCall } from './boss/generate.ts';
+import type { AiLedger, ReservedCall } from './ask.ts';
 import type { SiteFacts } from './site/facts.ts';
 
 export const sampleFacts: SiteFacts = {

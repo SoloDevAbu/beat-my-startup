@@ -1,0 +1,110 @@
+{
+  "id": "wireframing",
+  "introLine": "You drew it on a napkin at lunch.",
+  "winLine": "It clicks! And everyone signed it off.",
+  "loseLine": "The box with the X was the design.",
+  "arena": "workshop",
+  "song": "golem",
+  "items": [
+    {
+      "name": "Napkin sketch",
+      "draw": [
+        ["poly", [-9, -9, 9, -10, 10, 9, -8, 10], "white"],
+        ["line", -9, -6, 9, -7, "gray", 3],
+        ["box", -5, -4, 6, 4, "blue", 2],
+        ["box", -4, -3, 4, 2, "white", 4],
+        ["line", 3, -3, 6, -3, "blue", 2],
+        ["line", 3, -1, 5, -1, "blue", 2],
+        ["line", -5, 3, 5, 2.4, "blue", 2],
+        ["line", -5, 5.4, 2, 5, "blue", 2],
+        ["dot", 6, 6, 2.8, 2.8, "brown", 3],
+        ["dot", 6, 6, 1.9, 1.9, "white", 3]
+      ]
+    },
+    {
+      "name": "Sharp pencil",
+      "draw": [
+        ["poly", [5, -10, 9, -6, -3, 7, -7, 3], "yellow"],
+        ["poly", [-7, 3, -3, 7, -10, 10], "skin"],
+        ["fill", [-10, 10, -8.7, 6.7, -6.6, 8.8], "ink", 2],
+        ["poly", [5, -10, 7, -12, 11, -8, 9, -6], "pink"],
+        ["line", 4, -7, -5, 3, "yellow", 1]
+      ]
+    },
+    {
+      "name": "Image box",
+      "draw": [
+        ["block", -10, -8, 20, 16, "white"],
+        ["line", -9, -7, 9, 7, "gray", 1],
+        ["line", 9, -7, -9, 7, "gray", 1]
+      ]
+    },
+    {
+      "name": "User flow",
+      "draw": [
+        ["block", -11, -9, 8, 6, "blue"],
+        ["block", 3, -3, 8, 6, "yellow"],
+        ["block", -11, 4, 8, 6, "green"],
+        ["line", -3, -6, 7, -6, "white", 4],
+        ["line", 7, -6, 7, -3, "white", 4],
+        ["line", 7, 3, 7, 7, "white", 4],
+        ["line", 7, 7, -2, 7, "white", 4],
+        ["line", -2, 7, 0, 5, "white", 4],
+        ["line", -2, 7, 0, 9, "white", 4]
+      ]
+    },
+    {
+      "name": "Whiteboard",
+      "draw": [
+        ["limb", -7, 5, -9, 11, 0.7, 0.7, "gray"],
+        ["limb", 7, 5, 9, 11, 0.7, 0.7, "gray"],
+        ["block", -12, -10, 24, 15.5, "gray"],
+        ["box", -10.6, -8.6, 21.2, 12.6, "white", 4],
+        ["box", -9, -7, 5, 4, "blue", 2],
+        ["box", -8, -6, 3, 2, "white", 4],
+        ["line", -3, -5, 1, -5, "red", 2],
+        ["line", 1, -5, -0.4, -6.4, "red", 2],
+        ["line", 1, -5, -0.4, -3.6, "red", 2],
+        ["dot", 5, -4.6, 2.6, 2.6, "green", 2],
+        ["dot", 5, -4.6, 1.4, 1.4, "white", 4],
+        ["line", -8, 1, 7, 1, "ink", 2],
+        ["line", -8, -1, 2, -1, "ink", 2],
+        ["box", 2, 5, 5, 1.4, "red", 2]
+      ]
+    },
+    {
+      "name": "Paper prototype",
+      "draw": [
+        ["block", -7, -11.5, 14, 23, "gray"],
+        ["box", -5.7, -9.3, 11.4, 17.4, "white", 4],
+        ["dot", 0.0, 9.8, 0.8, 0.8, "gray", 3],
+        ["box", -5, -8.6, 10, 6, "gray", 3],
+        ["line", -5, -8.6, 5, -3, "gray", 1],
+        ["line", 5, -8.6, -5, -3, "gray", 1],
+        ["line", -5, 0, 5, 0, "gray", 1],
+        ["line", -5, 2.4, 2, 2.4, "gray", 1],
+        ["box", -4, 4.6, 8, 2, "gray", 1]
+      ]
+    },
+    {
+      "name": "It clicks",
+      "draw": [
+        ["line", -11, -8, -8.6, -6.4, "yellow", 4],
+        ["line", 11, -8, 8.6, -6.4, "yellow", 4],
+        ["block", -7, -12, 14, 23, "ink"],
+        ["box", -5.7, -9.8, 11.4, 17.4, "main", 3],
+        ["dot", 0.0, 9.3, 0.8, 0.8, "gray", 3],
+        [
+          "poly",
+          [
+            0.0, -8.4, 1.1, -5.9, 3.8, -5.6, 1.7, -3.8, 2.4, -1.2, 0.0, -2.6, -2.4, -1.2, -1.7,
+            -3.8, -3.8, -5.6, -1.1, -5.9
+          ],
+          "yellow"
+        ],
+        ["box", -4, 2, 8, 3, "white", 4],
+        ["poly", [3, 3, 10, 9, 6.6, 9.4, 5, 12.5], "white"]
+      ]
+    }
+  ]
+}

@@ -1,26 +1,28 @@
 import {
   generateDraft,
+  generateMerge,
+  MERGE_PROMPT_VERSION,
   PROMPT_VERSION,
   parseSiteUrl,
-  pickMergeSet,
   readSite,
   SiteError,
   type SiteFacts,
+  setOfCategory,
   siteCacheKey,
   toBossConfig,
-  toMergeConfig,
 } from '@bms/ai';
 import { LIMITS } from '@bms/core';
 import { createDb, type Db, games, siteBosses } from '@bms/db';
 import {
   type AiProvider,
-  type BossConfig,
-  bossConfigSchema,
   type CreatedGame,
   createGameSchema,
   type GameConfig,
+  type GameKind,
+  gameConfigSchema,
+  type MergeSetId,
 } from '@bms/shared';
-import { loadMergeSet } from '@bms/shared/merge-sets';
+import { loadAllMergeSets } from '@bms/shared/merge-sets';
 import { and, eq, gt } from 'drizzle-orm';
 import type { Context } from 'hono';
 import { createAiLedger } from './ai-ledger.ts';
@@ -43,8 +45,11 @@ export async function createGame(c: Context<AppEnv>) {
     const url = parseSiteUrl(body.url);
     const key = siteCacheKey(url);
     const { kind, category } = body;
-    const isBoss = kind === 'boss';
-    const saved = isBoss ? await findSavedBoss(db, key) : null;
+    // The same site can have a boss and a merge game, and other pictures in another category.
+    const known = kind === 'merge' ? setOfCategory(category) : null;
+    const saveAs = kind === 'merge' ? `merge:${known ?? ''}:${key}` : key;
+    const version = kind === 'merge' ? MERGE_PROMPT_VERSION : PROMPT_VERSION;
+    const saved = await findSaved(db, saveAs, version);
     const source = saved ?? (await readSite(url, services.site.open()));
 
     // Counted only now, so that a typing mistake does not use up a game.
@@ -57,8 +62,12 @@ export async function createGame(c: Context<AppEnv>) {
 
     let config: GameConfig;
     if ('version' in source) config = source;
-    else if (isBoss) config = await makeBoss(db, services.ai, source);
-    else config = toMergeConfig(source, await loadMergeSet(pickMergeSet(source, category)));
+    else {
+      const made = await makeGame(db, services.ai, source, kind, known);
+      config = made.config;
+      // Others get this game too, so keep only good ones: from the AI, about a page we could read.
+      if (made.source === 'ai' && source.read) await save(db, saveAs, version, config);
+    }
     const slug = createSlug(config.productName);
     const now = new Date();
     await db.insert(games).values({
@@ -81,34 +90,43 @@ export async function createGame(c: Context<AppEnv>) {
   }
 }
 
-async function findSavedBoss(db: Db, siteKey: string): Promise<BossConfig | null> {
+async function findSaved(db: Db, saveAs: string, version: number): Promise<GameConfig | null> {
   const oldest = new Date(Date.now() - LIMITS.savedBossDays * 86_400_000);
   const [saved] = await db
     .select()
     .from(siteBosses)
     .where(
       and(
-        eq(siteBosses.siteKey, siteKey),
-        eq(siteBosses.promptVersion, PROMPT_VERSION),
+        eq(siteBosses.siteKey, saveAs),
+        eq(siteBosses.promptVersion, version),
         gt(siteBosses.createdAt, oldest),
       ),
     );
-  // A boss from before a change of the format is made again.
-  return bossConfigSchema.safeParse(saved?.config).data ?? null;
+  // A game from before a change of the format is made again.
+  return gameConfigSchema.safeParse(saved?.config).data ?? null;
 }
 
-async function makeBoss(db: Db, ai: AiProvider, facts: SiteFacts): Promise<BossConfig> {
-  const { draft, source } = await generateDraft(facts, { ai, ledger: createAiLedger(db) });
-  const config = toBossConfig(draft, facts);
-  // Others get this boss too, so keep only good ones: from the AI, about a page we could read.
-  if (source === 'ai' && facts.read) {
-    const row = { promptVersion: PROMPT_VERSION, config, createdAt: new Date() };
-    await db
-      .insert(siteBosses)
-      .values({ siteKey: facts.key, ...row })
-      .onConflictDoUpdate({ target: siteBosses.siteKey, set: row });
+async function save(db: Db, saveAs: string, promptVersion: number, config: GameConfig) {
+  const row = { promptVersion, config, createdAt: new Date() };
+  await db
+    .insert(siteBosses)
+    .values({ siteKey: saveAs, ...row })
+    .onConflictDoUpdate({ target: siteBosses.siteKey, set: row });
+}
+
+async function makeGame(
+  db: Db,
+  ai: AiProvider,
+  facts: SiteFacts,
+  kind: GameKind,
+  known: MergeSetId | null,
+): Promise<{ config: GameConfig; source: 'ai' | 'fallback' }> {
+  const options = { ai, ledger: createAiLedger(db) };
+  if (kind === 'merge') {
+    return generateMerge(facts, { ...options, known, sets: await loadAllMergeSets() });
   }
-  return config;
+  const { draft, source } = await generateDraft(facts, options);
+  return { config: toBossConfig(draft, facts), source };
 }
 
 /** "Café Taskly" gives something like "cafe-taskly-x7k2m9qd". The end makes it hard to guess. */

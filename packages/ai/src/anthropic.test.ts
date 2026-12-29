@@ -1,7 +1,8 @@
 import type { AiRequest } from '@bms/shared';
 import { describe, expect, it, vi } from 'vitest';
 import { createAnthropicProvider } from './anthropic.ts';
-import { AI_MODEL, generateDraft } from './boss/generate.ts';
+import { AI_MODEL } from './ask.ts';
+import { generateDraft } from './boss/generate.ts';
 import { DRAFT_JSON_SCHEMA } from './boss/prompt.ts';
 import { SAMPLE_ANSWERS } from './samples.ts';
 import { MemoryLedger, sampleFacts } from './testing.ts';

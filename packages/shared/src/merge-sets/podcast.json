@@ -1,0 +1,97 @@
+{
+  "id": "podcast",
+  "introLine": "Is this thing on?",
+  "winLine": "Number one show. Your mattress sponsor is in tears.",
+  "loseLine": "You were on mute the whole time.",
+  "arena": "rooftop",
+  "song": "blob",
+  "items": [
+    {
+      "name": "Headphones",
+      "draw": [
+        ["limb", -7.5, 3, -7, -3, 1.3, 1.3, "gray"],
+        ["limb", 7.5, 3, 7, -3, 1.3, 1.3, "gray"],
+        ["limb", -7, -3, -3.5, -7.5, 1.3, 1.3, "gray"],
+        ["limb", 7, -3, 3.5, -7.5, 1.3, 1.3, "gray"],
+        ["limb", -3.5, -7.5, 3.5, -7.5, 1.3, 1.3, "gray"],
+        ["ball", -7.5, 4.5, 3.2, 5, "red"],
+        ["ball", 7.5, 4.5, 3.2, 5, "red"]
+      ]
+    },
+    {
+      "name": "Microphone",
+      "draw": [
+        ["limb", -6, 9, 1, 0, 1.6, 2.4, "ink"],
+        ["ball", 4, -4.5, 5.5, 5.5, "gray"],
+        ["line", 0, -6.5, 6, -0.5, "gray", 1],
+        ["line", 2, -8.5, 8, -2.5, "gray", 1],
+        ["line", 0, -1.5, 6, -8.5, "gray", 1],
+        ["line", 2.5, 0.5, 8.5, -6, "gray", 1],
+        ["line", -1, 0, 2, 2.5, "yellow", 2]
+      ]
+    },
+    {
+      "name": "Sound wave",
+      "draw": [
+        ["limb", -9, -2, -9, 2, 1, 1, "mint"],
+        ["limb", -6, -5, -6, 5, 1, 1, "mint"],
+        ["limb", -3, -9, -3, 9, 1, 1, "blue"],
+        ["limb", 0, -4, 0, 4, 1, 1, "blue"],
+        ["limb", 3, -10, 3, 10, 1, 1, "blue"],
+        ["limb", 6, -6, 6, 6, 1, 1, "mint"],
+        ["limb", 9, -3, 9, 3, 1, 1, "mint"]
+      ]
+    },
+    {
+      "name": "On air",
+      "draw": [
+        ["limb", -6, -7, -6, -11, 0.5, 0.5, "gray"],
+        ["limb", 6, -7, 6, -11, 0.5, 0.5, "gray"],
+        ["block", -11, -7, 22, 13, "ink"],
+        ["box", -9.5, -5.5, 19, 10, "red", 2],
+        ["text", "ON AIR", 0, -0.4, 4, "white", 4]
+      ]
+    },
+    {
+      "name": "Radio",
+      "draw": [
+        ["limb", 6, -5, 10, -12, 0.5, 0.5, "gray"],
+        ["block", -11, -5, 22, 14, "red"],
+        ["ball", -5, 2, 4.6, 4.6, "ink"],
+        ["dot", -5, 2, 2.4, 2.4, "gray", 2],
+        ["box", 2, -3, 7, 3.4, "yellow", 3],
+        ["line", 6, -2.8, 6, 0, "red", 1],
+        ["dot", 3.5, 5, 1.4, 1.4, "white", 3],
+        ["dot", 7.5, 5, 1.4, 1.4, "white", 3]
+      ]
+    },
+    {
+      "name": "First sponsor",
+      "draw": [
+        ["poly", [-4, -10, 4, -10, 2.5, -5, -2.5, -5], "green"],
+        ["ball", 0, 3, 9, 7.8, "green"],
+        ["limb", -3, -5, 3, -5, 1, 1, "yellow"],
+        ["text", "$", 0, 3, 9, "yellow", 3],
+        ["ball", -9, 9, 2.6, 1.6, "yellow"],
+        ["ball", 8.5, 9.4, 3, 1.6, "yellow"]
+      ]
+    },
+    {
+      "name": "Golden mic",
+      "draw": [
+        ["line", -10, -8, -8, -6, "yellow", 3],
+        ["line", 10, -8, 8, -6, "yellow", 3],
+        ["ball", 0, -5, 5, 5.5, "yellow"],
+        ["line", -4, -7.5, 4, -7.5, "yellow", 1],
+        ["line", -4, -5, 4, -5, "yellow", 1],
+        ["line", -4, -2.5, 4, -2.5, "yellow", 1],
+        ["limb", -6.5, -3, -5, 2, 0.8, 0.8, "main"],
+        ["limb", 6.5, -3, 5, 2, 0.8, 0.8, "main"],
+        ["limb", -5, 2, 5, 2, 0.8, 0.8, "main"],
+        ["limb", 0, 2, 0, 6, 1, 1, "main"],
+        ["block", -7, 6, 14, 4.5, "brown"],
+        ["text", "1", 0, 8.3, 3, "yellow", 3]
+      ]
+    }
+  ]
+}

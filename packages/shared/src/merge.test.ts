@@ -11,6 +11,6 @@ it.each(MERGE_SET_IDS)('has a valid file for the set %s', async (id) => {
   expect(new Set(names).size).toBe(names.length);
 });
 
-it.each(MERGE_SET_IDS)('has a demo game for the set %s', (id) => {
-  expect(mergeConfigSchema.parse(DEMO_MERGES[id].config).set).toBe(id);
+it.each(Object.entries(DEMO_MERGES))('has a valid demo game for %s', (id, { config }) => {
+  expect(mergeConfigSchema.parse(config).set).toBe(id);
 });

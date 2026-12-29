@@ -73,7 +73,7 @@ const mount = (driver?: () => MergeInput) =>
       clientHeight: 640,
       append: (child: unknown) => children.add(child),
     } as unknown as HTMLElement,
-    config: DEMO_MERGES.tasks.config,
+    config: DEMO_MERGES.productivity.config,
     onEvent: (event) => events.push(event),
     ...(driver && { driver }),
   });
