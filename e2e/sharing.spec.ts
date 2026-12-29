@@ -128,6 +128,15 @@ test('a player gets on the board, and the shared link shows the score', async ({
   const url = await page.evaluate(() => (window as { url?: string }).url);
   const preview = await (await page.request.get(url ?? '')).text();
   expect(preview).toContain(`<title>${name} scored ${score} against The Deadline`);
+
+  await page.goto(url ?? '');
+  await expect(page.getByRole('button', { name: 'Fight!' })).toBeEnabled({ timeout: 20_000 });
+  await expect(page.getByText(`${name} scored ${score} points. Can you beat that?`)).toBeVisible();
+  await checkPage(page, 'dare');
+  await page.getByRole('button', { name: 'Fight!' }).click();
+  await expect(
+    page.getByText(new RegExp(`^(You beat|Exactly as many as|[\\d,]+ points behind) ${name}`)),
+  ).toBeVisible({ timeout: 60_000 });
 });
 
 test('a fight still works when it cannot be saved', async ({ page }) => {

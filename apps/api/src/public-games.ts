@@ -1,6 +1,6 @@
 import { gameFeatures, plansOfGame } from '@bms/core';
 import { createDb, games } from '@bms/db';
-import { type PublicGame, publicGameSchema, slugSchema } from '@bms/shared';
+import { type Dare, dareText, type PublicGame, publicGameSchema, slugSchema } from '@bms/shared';
 import { and, eq } from 'drizzle-orm';
 import { type Context, Hono } from 'hono';
 import { html, raw } from 'hono/html';
@@ -66,7 +66,8 @@ export const publicGames = new Hono<AppEnv>()
     c.header('cache-control', 'public, max-age=300');
     if (!game.official) c.header('x-robots-tag', 'noindex');
     const play = await findSharedPlay(createDb(c.env.DB), game.slug, c.req.query('play'));
-    return c.body(await drawCard(game, play));
+    const { host } = new URL(siteOrigin(c.env, c.req.url));
+    return c.body(await drawCard(game, `${host}/g/${game.slug}`, play));
   });
 
 /**
@@ -74,6 +75,10 @@ export const publicGames = new Hono<AppEnv>()
  * fills in the title, the preview and a readable start. The web app then takes over.
  */
 export const gamePages = new Hono<AppEnv>()
+  // The pictures show the address in capitals, and someone may type it like that.
+  .get('/:slug{[a-zA-Z0-9-]*[A-Z][a-zA-Z0-9-]*}', (c) =>
+    c.redirect(`/g/${encodeURIComponent(c.req.param('slug').toLowerCase())}`, 301),
+  )
   .get('/:slug', async (c) => {
     const game = await findPublicGame(c, c.req.param('slug'));
     if (!game) return missingPage(c);
@@ -81,7 +86,7 @@ export const gamePages = new Hono<AppEnv>()
     const play = await findSharedPlay(createDb(c.env.DB), game.slug, shareId);
     const url = new URL(`/g/${game.slug}`, siteOrigin(c.env, c.req.url));
     const head = await gameHead(game, url, play && shareId ? { ...play, shareId } : null);
-    const page = fillPage(await webApp(c), head, await gameStart(game));
+    const page = fillPage(await webApp(c), head, await gameStart(game, play));
     c.header('cache-control', 'no-cache');
     if (!game.official) c.header('x-robots-tag', 'noindex');
     return c.html(page);
@@ -149,18 +154,25 @@ function gameHead(game: PublicGame, page: URL, play: (CardPlay & { shareId: stri
 }
 
 /** Shown until the web app has loaded. The app reads the game from here instead of fetching it. */
-export function gameStart(game: PublicGame) {
+export function gameStart(game: PublicGame, play?: CardPlay) {
   const { config, official, sponsored } = game;
   // Without "<" the text cannot close the script element.
-  const json = JSON.stringify(game).replaceAll('<', '\\u003c');
+  const json = (data: unknown) => raw(JSON.stringify(data).replaceAll('<', '\\u003c'));
+  const dare: Dare | undefined = play && {
+    slug: game.slug,
+    name: play.playerName,
+    score: play.score,
+  };
   return html`<main class="page">
       ${official ? '' : html`<p class="tag">Unofficial</p>`}
       ${sponsored ? html`<p class="tag">Sponsored</p>` : ''}
       <h1>${config.bossName}</h1>
       <p>${config.bossTitle}</p>
       <blockquote>“${config.introLine}”</blockquote>
+      ${dare ? html`<p>${dareText(dare)}</p>` : ''}
     </main>
-    <script type="application/json" id="game-data">${raw(json)}</script>`;
+    <script type="application/json" id="game-data">${json(game)}</script>
+    ${dare ? html`<script type="application/json" id="dare-data">${json(dare)}</script>` : ''}`;
 }
 
 /** `apps/web/index.html` marks the two places. */

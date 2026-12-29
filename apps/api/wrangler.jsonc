@@ -13,6 +13,7 @@
     "run_worker_first": [
       "/api/*",
       "/g/*",
+      "/G/*",
       "/embed/*",
       "/my-data/*",
       // The rest are in src/site-pages.ts. A page that is missing here still works, without its preview.

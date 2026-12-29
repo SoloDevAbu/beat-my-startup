@@ -118,6 +118,19 @@ it('uses the address of the site in links, not the address of the request', asyn
   const page = await response.text();
   expect(meta(page, 'og:url')).toBe('https://bms.example/g/official');
   expect(meta(page, 'og:image')).toMatch(/^https:\/\/bms\.example\/api\//);
+
+  const picture = async (origin: string, settings: typeof api.env) => {
+    const card = await api.app.request(`${origin}/api/games/official/card.png`, {}, settings);
+    return Buffer.from(await card.arrayBuffer()).toString('base64');
+  };
+  const right = await picture('https://bms.example', env);
+  expect(await picture('https://other.example', env)).toBe(right);
+  expect(await picture('https://other.example', api.env)).not.toBe(right);
+});
+
+it.each(['/g/OFFICIAL', '/G/OFFICIAL', '/G/Official'])('finds a game at %s', async (path) => {
+  const response = await get(path);
+  expect([response.status, response.headers.get('location')]).toEqual([301, '/g/official']);
 });
 
 it('serves the preview picture to other sites', async () => {

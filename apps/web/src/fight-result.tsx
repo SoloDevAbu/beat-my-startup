@@ -1,7 +1,8 @@
 import { PLAYER_NAME_MAX, type PlayReceipt, type PlayStats, type PublicGame } from '@bms/shared';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
-import { fetchLeaderboard, fetchScoreCard, messageOf, namePlay } from './api.ts';
+import { dareFor, fetchLeaderboard, fetchScoreCard, messageOf, namePlay } from './api.ts';
 import { ClaimPrizeForm } from './claim-prize.tsx';
+import { compareScores } from './dare.ts';
 import { ShareButtons } from './share-buttons.tsx';
 import { Title } from './title.tsx';
 import { useLoad } from './use-load.ts';
@@ -35,6 +36,7 @@ export function FightResult({ game, stats, receipt, clip, onAgain }: Props) {
   const missed = won ? null : game.prizeLabel;
   const nothing = prize ? 'no points and no prize' : 'no points';
   const score = saved?.score.toLocaleString('en-US');
+  const dare = dareFor(slug);
   const text = score
     ? `I scored ${score} against ${config.bossName}. Can you beat that?`
     : won
@@ -52,6 +54,8 @@ export function FightResult({ game, stats, receipt, clip, onAgain }: Props) {
         {receipt === null && `We could not save this fight, so it has ${nothing}.`}
         {receipt?.accepted === false && `We could not check this fight, so it has ${nothing}.`}
       </p>
+      {/* Always there, so that nothing below it moves, and so that screen readers read it out. */}
+      {dare && <p aria-live="polite">{saved ? compareScores(saved.score, dare) : '\u00a0'}</p>}
       {missed && <p>Win to get: {missed}</p>}
       {/* Shown before the win is checked, so that "Play again" does not move under a finger. */}
       {prize && (saved || receipt === undefined) && (

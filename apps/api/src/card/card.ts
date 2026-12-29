@@ -18,11 +18,11 @@ const BOSS = { x: 243, y: 12, cell: 2 } as const;
 
 const INK = 0;
 const PAPER = 1;
-const FLAME = 2;
+const BAND = 2;
 const SHADE = 3;
 const BACKDROP = 4;
-/** The colors of the boss come after these. */
-const COLORS = [0x1b1a17, 0xf4e9cd, 0xb8321a, 0xd9c79c, 0x24313a];
+/** The colors of the site. The colors of the boss come after these. */
+const COLORS = [0x0d1f26, 0xf1efdc, 0xffd23f, 0xb9c8c4, 0x132b34];
 
 /** One finished fight, as anyone may see it. */
 export interface CardPlay {
@@ -34,9 +34,13 @@ export interface CardPlay {
 
 /**
  * The picture that a shared link shows, for the game or for one fight. Text the pixel font cannot
- * write is replaced.
+ * write is replaced. `address` is where people can play, because a posted picture has no link.
  */
-export function drawCard(game: PublicGame, play?: CardPlay): Promise<Uint8Array<ArrayBuffer>> {
+export function drawCard(
+  game: PublicGame,
+  address: string,
+  play?: CardPlay,
+): Promise<Uint8Array<ArrayBuffer>> {
   const { config } = game;
   const canvas = new PixelCanvas(WIDTH, HEIGHT);
 
@@ -74,10 +78,11 @@ export function drawCard(game: PublicGame, play?: CardPlay): Promise<Uint8Array<
   }
   if (game.showBranding) canvas.text('BEAT MY STARTUP', MARGIN, BRANDING_Y, 1, SHADE);
 
-  canvas.rect(0, FLOOR, WIDTH, HEIGHT - FLOOR, FLAME);
+  canvas.rect(0, FLOOR, WIDTH, HEIGHT - FLOOR, BAND);
   const product = toPixelText(config.productName) ?? toPixelText(new URL(game.siteUrl).hostname);
-  const call = { x: MARGIN, y: FLOOR + 9, width: WIDTH - MARGIN * 2, height: 36 };
-  write(canvas, `CAN YOU BEAT ${play ? 'THAT' : (product ?? 'THIS STARTUP')}?`, [3, 2, 1], call);
+  const line = { x: MARGIN, y: FLOOR + 7, width: WIDTH - MARGIN * 2, height: 18 };
+  write(canvas, `CAN YOU BEAT ${product ?? 'THIS STARTUP'}?`, [2, 1], line, INK);
+  write(canvas, toPixelText(address) ?? '', [2, 1], { ...line, y: FLOOR + 27 }, INK);
 
   return encodePng(canvas, palette, ZOOM);
 }
@@ -90,10 +95,16 @@ interface Box {
 }
 
 /** Returns where the text ends. */
-function write(canvas: PixelCanvas, text: string, scales: readonly number[], box: Box): number {
+function write(
+  canvas: PixelCanvas,
+  text: string,
+  scales: readonly number[],
+  box: Box,
+  color: number = PAPER,
+): number {
   const { scale, lines } = fit(text, scales, box.width, box.height);
   lines.forEach((line, i) => {
-    canvas.text(line, box.x, box.y + i * lineHeight(scale), scale, PAPER);
+    canvas.text(line, box.x, box.y + i * lineHeight(scale), scale, color);
   });
   return box.y + lines.length * lineHeight(scale);
 }

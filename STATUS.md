@@ -48,7 +48,8 @@ progress, each in its own branch. Check the open pull requests before starting a
   player of the browser tests. A game was ready to play after 2.9 seconds on a simulated 4G phone.
 - Ten made-up demo bosses can be played, such as `/g/demo` and `/g/noise-hydra`.
 - The end screen saves the fight, shows the points and asks for a name for the leaderboard of that boss
-  (`apps/api/src/scores.ts`). A shared `/g/:slug?play=<shareId>` link shows the score card of that fight.
+  (`apps/api/src/scores.ts`). A shared `/g/:slug?play=<shareId>` link shows the score card of that fight
+  and tells the friend which score to beat. Every picture has the address of its game.
   Without a connection the fight still works, but has no points.
 - `/featured` lists the most fought bosses of the week and `/leaderboard` the hardest ones, both only with
   official games (`apps/api/src/weekly.ts`). Sponsored bosses are labelled on both, and

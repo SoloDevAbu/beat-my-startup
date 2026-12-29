@@ -8,13 +8,14 @@ type Boss = Weekly['bosses'][number];
 
 function WeeklyPage(props: {
   title: string;
+  wide?: boolean;
   intro: string;
   load: typeof fetchWeekly;
   list: (bosses: Boss[]) => ReactNode;
 }) {
   const state = useLoad(props.title, props.load);
   return (
-    <main className="page">
+    <main className={props.wide ? 'page wide' : 'page'}>
       <h1>{props.title}</h1>
       <p>{props.intro}</p>
       {!state && <p>Counting the bruises…</p>}
@@ -34,6 +35,7 @@ export function FeaturedPage() {
   return (
     <WeeklyPage
       title="Bosses of the week"
+      wide
       intro="The most fought startup bosses of the last 7 days."
       load={fetchWeekly}
       list={(bosses) => (

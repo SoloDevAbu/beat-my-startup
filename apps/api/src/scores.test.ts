@@ -133,6 +133,10 @@ it('shows the score of a shared fight, and never its secret id', async () => {
     `property="og:url" content="http://localhost/g/boss?play=${play.shareId}"`,
   );
   expect(page).toContain(`/card.png?v=1&amp;play=${play.shareId}"`);
+  expect(page).toContain('<p>Ada &lt;3 scored 8,500 points. Can you beat that?</p>');
+  expect(page).toContain(
+    'id="dare-data">{"slug":"boss","name":"Ada \\u003c3","score":8500}</script>',
+  );
   expect(page).not.toContain(play.id);
   expect(await picture(`?play=${play.shareId}`)).not.toBe(await picture(''));
 });
@@ -148,6 +152,7 @@ it('shows the normal preview when the fight is unknown, refused or of another ga
     const page = await (await get(`/g/boss${query}`)).text();
     expect(page).toContain('<title>Can you beat The Deadline?');
     expect(page).not.toContain(id);
+    expect(page).not.toContain('dare-data');
     expect(await picture(query)).toBe(normal);
   }
 });

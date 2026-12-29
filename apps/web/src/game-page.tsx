@@ -1,5 +1,6 @@
+import { dareText } from '@bms/shared';
 import { Link } from 'wouter';
-import { fetchGame, messageOf } from './api.ts';
+import { dareFor, fetchGame, messageOf } from './api.ts';
 import { Fight } from './fight.tsx';
 import { useLoad } from './use-load.ts';
 
@@ -18,12 +19,14 @@ export function GamePage({ slug }: { slug: string }) {
   }
 
   const { config, official, sponsored, showBranding, prizeLabel } = state.data;
+  const dare = dareFor(slug);
   return (
     <Fight game={state.data}>
       {!official && <p className="tag">Unofficial</p>}
       {sponsored && <p className="tag">Sponsored</p>}
       <h1>{config.bossName}</h1>
       <p>{config.bossTitle}</p>
+      {dare && <p className="score">{dareText(dare)}</p>}
       {prizeLabel && (
         <p>
           Win to get: <strong className="score win">{prizeLabel}</strong>
