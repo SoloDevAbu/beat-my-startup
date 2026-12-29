@@ -1,0 +1,53 @@
+# Puts an earlier version of the code back within a minute. The database does not change.
+name: Roll back
+run-name: Roll back ${{ inputs.target }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Which site
+        type: choice
+        options: [staging, production]
+        required: true
+      version:
+        description: Version id from an earlier Deploy run. Empty means the one before the current.
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site-${{ inputs.target }}
+  cancel-in-progress: false
+
+env:
+  WRANGLER_SEND_METRICS: false
+
+jobs:
+  rollback:
+    name: Roll back
+    if: ${{ github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          job: rollback
+      - name: Put the earlier version back
+        working-directory: apps/api
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          TARGET: ${{ inputs.target }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          pnpm exec wrangler rollback ${VERSION:+"$VERSION"} --env "$TARGET" --yes --message "By $GITHUB_ACTOR"
+          pnpm exec wrangler deployments list --env "$TARGET" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Check the site
+        env:
+          TARGET: ${{ inputs.target }}
+        run: node scripts/smoke.ts "$TARGET"

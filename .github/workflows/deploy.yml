@@ -1,0 +1,106 @@
+# Puts a version of main online. docs/DEPLOY.md explains how to set it up and use it.
+name: Deploy
+run-name: Deploy ${{ inputs.target }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Where to
+        type: choice
+        options: [staging, production]
+        required: true
+      confirm:
+        description: Type "production" to deploy to production
+        type: string
+
+permissions: {}
+
+# One at a time for each site, and never stopped halfway.
+concurrency:
+  group: site-${{ inputs.target }}
+  cancel-in-progress: false
+
+env:
+  TARGET: ${{ inputs.target }}
+  TURBO_TELEMETRY_DISABLED: 1
+  WRANGLER_SEND_METRICS: false
+
+jobs:
+  deploy:
+    name: Deploy
+    if: ${{ github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      checks: read
+    steps:
+      - name: Check that production is meant
+        if: ${{ inputs.target == 'production' }}
+        env:
+          CONFIRM: ${{ inputs.confirm }}
+        run: |
+          [ "$CONFIRM" = production ] || { echo '::error::Type "production" in the confirm box.'; exit 1; }
+      - name: Check that CI passed for this version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          result=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs?check_name=CI%20passed" \
+            --jq '.check_runs | sort_by(.started_at) | last | .conclusion')
+          [ "$result" = success ] || { echo "::error::CI has not passed for $GITHUB_SHA ($result)."; exit 1; }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          job: deploy
+      - name: Check the settings
+        env:
+          VITE_CONTACT_EMAIL: ${{ vars.VITE_CONTACT_EMAIL }}
+        run: node scripts/check-deploy.ts "$TARGET"
+      - name: Build
+        env:
+          VITE_CONTACT_EMAIL: ${{ vars.VITE_CONTACT_EMAIL }}
+        run: pnpm --filter @bms/web build
+      - name: Write down how to go back
+        working-directory: apps/api
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          {
+            echo "## Before this deployment ($TARGET, $GITHUB_SHA)"
+            echo 'Database bookmark, for docs/BACKUP.md:'
+            echo '```'
+            pnpm exec wrangler d1 time-travel info DB --env "$TARGET"
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+      # First the database. Old code must keep working with it, see "Changes to the database".
+      - name: Update the database
+        working-directory: apps/api
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          pnpm exec wrangler d1 migrations apply DB --remote --force --env "$TARGET"
+          pnpm db:seed --remote --yes --env "$TARGET"
+      - name: Deploy
+        id: deploy
+        working-directory: apps/api
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: pnpm exec wrangler deploy --env "$TARGET" --message "$GITHUB_SHA"
+      - name: Check the site
+        id: smoke
+        run: node scripts/smoke.ts "$TARGET"
+      - name: Go back to the version before
+        if: ${{ failure() && steps.smoke.outcome == 'failure' }}
+        working-directory: apps/api
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          echo '::error::The site did not work, so the version before is put back. The database keeps its changes.'
+          pnpm exec wrangler rollback --env "$TARGET" --yes --message "Failed check of $GITHUB_SHA"

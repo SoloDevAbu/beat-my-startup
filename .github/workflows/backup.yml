@@ -1,0 +1,51 @@
+# Copies the production database to a private bucket every week. docs/BACKUP.md says how to restore it.
+name: Back up
+
+on:
+  workflow_dispatch:
+  # Off until the repository variable BACKUPS is "on". Sunday, 21:30 UTC.
+  schedule:
+    - cron: "30 21 * * 0"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site-production
+  cancel-in-progress: false
+
+env:
+  WRANGLER_SEND_METRICS: false
+
+jobs:
+  backup:
+    name: Back up production
+    if: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.BACKUPS == 'on') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          job: backup
+      # The copy holds email addresses. It must never become a workflow artifact or appear in the log.
+      - name: Copy the database
+        working-directory: apps/api
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          file="$RUNNER_TEMP/backup.sql"
+          copy() { pnpm exec wrangler d1 export DB --remote --env production --skip-confirmation "$@" > /dev/null; }
+          # All tables first and then all rows. A normal export mixes them, and cannot be restored
+          # because its first rows point to tables that do not exist yet.
+          copy --no-data --output "$file"
+          copy --no-schema --output "$file.rows"
+          cat "$file.rows" >> "$file"
+          grep -q 'CREATE TABLE.*games' "$file" || { echo '::error::The copy has no games table.'; exit 1; }
+          gzip "$file"
+          key="$(date -u +%Y-%m-%d-%H%M).sql.gz"
+          pnpm exec wrangler r2 object put "beat-my-startup-backups/$key" --file "$file.gz" --remote
+          echo "Saved $key ($(stat -c %s "$file.gz") bytes)" | tee -a "$GITHUB_STEP_SUMMARY"
