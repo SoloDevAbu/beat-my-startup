@@ -129,3 +129,8 @@ Newest last. Each entry says what was chosen and why.
 55. **Deleting an account removes everything except payment records and bosses that we took down.** Such
     a boss stays hidden, without its maker. Someone whose Pro subscription can still renew must cancel
     first, because they could not sign in to cancel later.
+56. **Difficulty is tuned for a player who improves.** "Wins within 3 to 6 tries" is measured with a
+    simulated player that starts as a beginner and is average on the sixth try. A bot that is average
+    from the start wins a normal boss in about 2 tries.
+57. **Green shows only the next safe place in full.** With several walls or rings on the way, a full mark
+    for a later one led players into the first one.
