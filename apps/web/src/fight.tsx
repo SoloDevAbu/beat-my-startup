@@ -3,6 +3,7 @@ import type { GameHandle } from '@bms/shared/game';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { type ClipRecording, recordClip } from './clip.ts';
 import { FightResult } from './fight-result.tsx';
+import { CalmSwitch, SoundButton, useFightSettings } from './fight-settings.tsx';
 import { PlaySaver } from './play-saver.ts';
 import { Title } from './title.tsx';
 
@@ -30,6 +31,11 @@ export function Fight({ game: shown, children }: { game: PublicGame; children: R
   const game = useRef<GameHandle | null>(null);
   const recording = useRef<ClipRecording | null>(null);
   const [phase, setPhase] = useState<Phase>({ at: 'loading' });
+  const settings = useFightSettings();
+  const { muted, calm } = settings;
+  /** The game loads for a while, and a setting may change until it is there. */
+  const latest = useRef(settings);
+  latest.current = settings;
   /** The clip of the last fight, once it is ready and only if the browser could make one. */
   const [clip, setClip] = useState<Blob | null>(null);
 
@@ -70,7 +76,6 @@ export function Fight({ game: shown, children }: { game: PublicGame; children: R
       const handle = await mountGame({
         parent: parent.current,
         config,
-        reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
         onEvent: (event) => {
           if (left) return;
           if (event.type === 'started') {
@@ -90,6 +95,8 @@ export function Fight({ game: shown, children }: { game: PublicGame; children: R
       });
       if (left) return handle.destroy();
       game.current = handle;
+      handle.setMuted(latest.current.muted);
+      handle.setReducedMotion(latest.current.calm);
       await session;
       if (!left) setPhase({ at: 'ready' });
     };
@@ -122,6 +129,9 @@ export function Fight({ game: shown, children }: { game: PublicGame; children: R
       window.removeEventListener('resize', onResize);
     };
   }, []);
+
+  useEffect(() => game.current?.setMuted(muted), [muted]);
+  useEffect(() => game.current?.setReducedMotion(calm), [calm]);
 
   const start = () => {
     if (!saver.current || !game.current) return;
@@ -179,8 +189,10 @@ export function Fight({ game: shown, children }: { game: PublicGame; children: R
               </button>
             </>
           )}
+          {phase.at !== 'failed' && <CalmSwitch calm={calm} onChange={settings.setCalm} />}
         </div>
       )}
+      <SoundButton muted={muted} fighting={phase.at === 'fighting'} onChange={settings.setMuted} />
     </main>
   );
 }

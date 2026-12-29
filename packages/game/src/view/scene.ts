@@ -1,19 +1,25 @@
 import type { AttackId, BossConfig, PlayStats } from '@bms/shared';
 import type { GameEvent } from '@bms/shared/game';
 import * as Phaser from 'phaser';
-import { DT, PLAYER, TIMING, WORLD } from '../sim/constants.ts';
+import { ARENA, drawArena, type Light } from '../art/arenas.ts';
+import { BOSS_SIZE } from '../art/bosses.ts';
+import { drawDart, drawProp, drawShip } from '../art/props.ts';
+import { BOSS, DT, PLAYER, TIMING, WORLD } from '../sim/constants.ts';
 import { createFight, fightSeconds, fightStats, stepFight } from '../sim/fight.ts';
 import type { Fight, FightInput, SimEvent } from '../sim/types.ts';
+import type { Sound } from '../sound/sound.ts';
 import { makeTheme, SIGNAL, type Theme } from './colors.ts';
 import type { Controls } from './controls.ts';
-import { drawArena, drawBars, drawBoss, drawFrame, drawPlayer, drawZones } from './draw.ts';
+import { drawBars, drawFrame, drawLights, drawPupils, drawShipParts, drawZones } from './draw.ts';
+import { Label, makePixelFont } from './label.ts';
+import { addPicture, BossFrames, PIXEL } from './textures.ts';
 
 type Image = Phaser.GameObjects.Image;
 type Pen = Phaser.GameObjects.Graphics;
-type Text = Phaser.GameObjects.Text;
 
 export interface SceneOptions {
   config: BossConfig;
+  sound: Pick<Sound, 'play' | 'setStage' | 'stopMusic' | 'update'>;
   onEvent: (event: GameEvent) => void;
   reducedMotion: boolean;
   /** Replaces the person's input. Used by recordings and tests. */
@@ -22,9 +28,19 @@ export interface SceneOptions {
   manualClock?: boolean | undefined;
 }
 
-const FONT = 'ui-monospace, Menlo, Consolas, monospace';
 /** Seconds between the last hit and the `ended` event, so the ending can be seen. */
 const ENDING = { win: 1.1, lose: 0.9 };
+/** A part of a beaten boss that flies away. */
+interface Piece {
+  image: Image;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  spin: number;
+}
+
+const SMOKE = 0x8d7f86;
 const NO_INPUT: FightInput = { moveX: 0, moveY: 0, dash: false };
 /** Drawing order, back to front. Dangers and the ship are never covered by text or effects. */
 const DEPTH = {
@@ -60,19 +76,35 @@ export class FightScene extends Phaser.Scene {
   private bannerTime = 0;
   private taunts = 0;
   private attacks = 0;
+  private drawn = 0;
+  private shipX = 180;
+  private shipLean = 0;
   private fights = 0;
   private lastHitBy: AttackId | null = null;
 
-  private zones!: Pen;
-  private boss!: Pen;
-  private ship!: Pen;
+  /** Drawn at the size of the art pixels, so that warnings have the same look as the rest. */
+  private zones!: Phaser.Textures.DynamicTexture;
+  private zonePen!: Pen;
+  private zoneLayer!: Image;
+  private arena!: Image;
+  private lamps: Light[] = [];
+  private lightPen!: Pen;
+  private bossFrames!: BossFrames;
+  private boss!: Image;
+  /** The same picture in one color: around the boss in the last stand, or over it after a hit. */
+  private aura!: Image;
+  private glow!: Image;
+  private pupils!: Pen;
+  private ship!: Image;
+  private shipPen!: Pen;
+  private readonly pieces: Piece[] = [];
   private bars!: Pen;
   private hurtFlash!: Phaser.GameObjects.Rectangle;
-  private nameText!: Text;
-  private lineText!: Text;
-  private banner!: Text;
-  private hint!: Text;
-  private timer!: Text;
+  private nameText!: Label;
+  private lineText!: Label;
+  private banner!: Label;
+  private hint!: Label;
+  private timer!: Label;
   private sparks!: Phaser.GameObjects.Particles.ParticleEmitter;
   private readonly shots: Image[] = [];
   private readonly bullets: Image[] = [];
@@ -88,18 +120,39 @@ export class FightScene extends Phaser.Scene {
 
   create(): void {
     this.makeTextures();
+    const { theme } = this;
+    const { config } = this.options;
     const pen = (depth: number) => this.add.graphics().setDepth(depth);
-    drawArena(pen(-1), this.theme);
-    this.zones = pen(DEPTH.zones);
-    this.boss = pen(DEPTH.boss);
-    this.ship = pen(DEPTH.ship);
+    this.arena = this.add
+      .image(0, -ARENA.spare * PIXEL, 'arena')
+      .setOrigin(0)
+      .setScale(PIXEL)
+      .setDepth(-2);
+    this.lightPen = pen(-1);
+    this.zonePen = this.make.graphics({}, false).setScale(1 / PIXEL);
+    this.zoneLayer = this.add
+      .image(0, 0, 'zones')
+      .setOrigin(0)
+      .setScale(PIXEL)
+      .setDepth(DEPTH.zones);
+    this.bossFrames = new BossFrames(this.textures, config.body, theme.colors);
+    const { key } = this.bossFrames.get(1, false, 0);
+    const picture = () => this.add.image(0, 0, key).setScale(PIXEL).setDepth(DEPTH.boss);
+    const { FILL } = Phaser.TintModes;
+    this.aura = picture().setTint(SIGNAL.danger).setTintMode(FILL);
+    this.boss = picture();
+    this.pupils = pen(DEPTH.boss);
+    this.glow = picture().setTint(SIGNAL.dangerCore).setTintMode(FILL).setAlpha(0.18);
+    this.shipPen = pen(DEPTH.ship);
+    this.ship = this.add.image(0, 0, 'ship').setScale(PIXEL).setDepth(DEPTH.ship);
+    this.shipPen.setDepth(DEPTH.ship + 0.1);
     this.bars = pen(DEPTH.hud);
-    drawFrame(pen(DEPTH.frame), this.theme);
+    drawFrame(pen(DEPTH.frame), theme);
     this.sparks = this.add
       .particles(0, 0, 'spark', {
         speed: { min: 60, max: 260 },
         lifespan: { min: 180, max: 480 },
-        scale: { start: 1, end: 0 },
+        scale: { start: 1, end: 0.35 },
         emitting: false,
       })
       .setDepth(DEPTH.sparks);
@@ -108,13 +161,30 @@ export class FightScene extends Phaser.Scene {
       .setOrigin(0)
       .setAlpha(0)
       .setDepth(DEPTH.line);
-    const middle = WORLD.width / 2;
-    this.lineText = this.makeText(middle, 200, 14, SIGNAL.text, DEPTH.line).setWordWrapWidth(320);
-    this.hint = this.makeText(middle, 566, 14, SIGNAL.player, DEPTH.line);
-    this.banner = this.makeText(middle, 194, 17, SIGNAL.warning, DEPTH.line);
-    this.nameText = this.makeText(12, 9, 14, SIGNAL.text, DEPTH.hud).setOrigin(0);
-    this.nameText.setText(this.options.config.bossName);
-    this.timer = this.makeText(348, 52, 16, SIGNAL.warning, DEPTH.hud).setOrigin(1, 0);
+    const x = WORLD.width / 2;
+    const text = (y: number, pixel: number, color: number) =>
+      new Label(this, { x, y, pixel, color, depth: DEPTH.line });
+    this.lineText = text(200, 1.5, SIGNAL.text);
+    this.hint = text(568, 1.5, SIGNAL.player);
+    this.banner = text(192, 2, SIGNAL.warning);
+    const hud = { pixel: 2, depth: DEPTH.hud };
+    this.nameText = new Label(this, {
+      ...hud,
+      x: 10,
+      y: 8,
+      color: SIGNAL.text,
+      width: 300,
+      oneLine: true,
+      originX: 0,
+    });
+    this.nameText.setText(config.bossName).setVisible(true);
+    this.timer = new Label(this, {
+      ...hud,
+      x: 310,
+      y: 52,
+      color: SIGNAL.warning,
+      originX: 1,
+    });
     this.scale.on('resize', this.fit, this);
     this.fit();
     this.draw(0);
@@ -135,6 +205,7 @@ export class FightScene extends Phaser.Scene {
     this.attacks = 0;
     this.fights++;
     this.sparks.killAll();
+    for (const piece of this.pieces.splice(0)) piece.image.destroy();
     this.tweens.killAll();
     this.hurtFlash.setAlpha(0);
     this.cameras.main.resetFX();
@@ -155,6 +226,7 @@ export class FightScene extends Phaser.Scene {
     } catch (error) {
       this.running = false;
       this.controls?.setEnabled(false);
+      this.options.sound.stopMusic();
       this.options.onEvent({
         type: 'failed',
         message: error instanceof Error ? error.message : 'Unknown error',
@@ -163,6 +235,7 @@ export class FightScene extends Phaser.Scene {
   }
 
   private play(delta: number): void {
+    if (this.running && !this.paused) this.options.sound.update();
     if (this.running && !this.paused && !this.options.manualClock) {
       // After a long gap, continue from here instead of rushing to catch up.
       this.clock += Math.min(delta / 1_000, 0.1);
@@ -209,6 +282,7 @@ export class FightScene extends Phaser.Scene {
   private react(event: SimEvent): void {
     const { config } = this.options;
     const { boss, player } = this.fight;
+    this.playSound(event);
     switch (event.type) {
       case 'attack':
         this.announce(event.label.toUpperCase(), 1.1);
@@ -221,11 +295,12 @@ export class FightScene extends Phaser.Scene {
         this.burst(event.x, event.y, 2, this.theme.bossTrim);
         break;
       case 'shot-down':
-        this.burst(event.x, event.y, 8, SIGNAL.danger);
+        this.burst(event.x, event.y, 8, SIGNAL.dangerCore);
         break;
       case 'blast':
         this.shake(0.004, 120);
-        this.burst(event.x, event.y, 8, SIGNAL.danger);
+        // Smoke, because red bits would look like more danger.
+        this.burst(event.x, event.y, 8, SMOKE);
         break;
       case 'slam':
         this.shake(0.014, 220);
@@ -267,7 +342,8 @@ export class FightScene extends Phaser.Scene {
         this.bannerTime = 0;
         this.shake(0.02, 500);
         if (event.outcome === 'win') {
-          this.burst(boss.x, boss.y, 70, this.theme.boss);
+          this.shatter();
+          this.burst(boss.x, boss.y, 70, this.theme.bossTrim);
           this.say(config.defeatLine, 5);
         } else {
           this.burst(player.x, player.y, 40, SIGNAL.player);
@@ -276,6 +352,13 @@ export class FightScene extends Phaser.Scene {
         }
         break;
     }
+  }
+
+  private playSound(event: SimEvent): void {
+    const { sound } = this.options;
+    if (event.type === 'over') sound.stopMusic();
+    if (event.type === 'stage') sound.setStage(event.stage);
+    sound.play(event.type === 'over' ? event.outcome : event.type);
   }
 
   /** Losing feels fair when you know what got you and how close you were. */
@@ -319,22 +402,29 @@ export class FightScene extends Phaser.Scene {
   private draw(ahead: number): void {
     const { fight, theme } = this;
     const moving = this.freeze > 0 || this.ending > 0 ? 0 : ahead;
-    drawZones(this.zones, fight);
-    const beaten = fight.outcome === 'win';
-    this.boss.setVisible(!beaten || this.ending > 0);
-    drawBoss(this.boss, fight, theme, this.seconds, this.bossFlash > 0);
-    if (beaten) this.boss.setAlpha(Math.max(0, this.ending / ENDING.win));
-    this.ship.setVisible(fight.outcome !== 'lose');
-    drawPlayer(this.ship, fight.player, this.reducedMotion ? 0 : this.seconds);
+    const still = this.reducedMotion;
+    // This layer covers the whole screen, which costs a weak device a lot.
+    this.zoneLayer.setVisible(fight.zones.length > 0);
+    if (fight.zones.length > 0) {
+      this.zones.clear();
+      drawZones(this.zonePen, fight);
+      this.zones.draw(this.zonePen).render();
+    }
+    drawLights(this.lightPen, this.lamps, still ? 0 : this.seconds + 0.01);
+    this.drawBoss();
+    this.drawShip(moving);
     drawBars(this.bars, fight, theme, this.shownHp);
     this.place(this.shots, 'shot', DEPTH.shots, fight.shots, (image, s) => {
       image.setPosition(s.x, s.y - PLAYER.shotSpeed * moving);
     });
-    this.place(this.bullets, 'bullet', DEPTH.bullets, fight.bullets, (image, b) => {
-      image.setTexture(b.kind === 'homing' ? 'homing' : 'bullet');
-      image.setRotation(b.kind === 'homing' ? Math.atan2(b.vy, b.vx) : 0);
+    this.place(this.bullets, 'prop', DEPTH.bullets, fight.bullets, (image, b) => {
+      const dart = b.kind === 'homing';
+      image.setTexture(dart ? 'dart' : 'prop');
+      image.setRotation(dart ? Math.atan2(b.vy, b.vx) : this.tumble(b.id));
       image.setPosition(b.x + b.vx * moving, b.y + b.vy * moving);
-      image.setDisplaySize(b.radius * 2.4, b.radius * 2.4);
+      image.setDisplaySize(b.radius * 2.5, b.radius * 2.5);
+      // Behind the health bar nothing can be hit, so bullets fade out before they get there.
+      image.setAlpha(Math.min(1, Math.max(0, (b.y - 76) / 24)));
     });
     this.banner.setVisible(this.bannerTime > 0);
     this.lineText
@@ -343,6 +433,100 @@ export class FightScene extends Phaser.Scene {
     const left = Math.ceil(TIMING.limit - fightSeconds(fight));
     this.timer.setVisible(left <= 20).setText(`${left}s`);
     this.drawHint();
+  }
+
+  private drawBoss(): void {
+    const { fight, seconds, reducedMotion } = this;
+    const { boss, player } = fight;
+    // Spread out, because drawing one takes a slow phone most of a frame.
+    if (this.drawn++ % 4 === 0) this.bossFrames.prepare();
+    const beaten = fight.outcome === 'win';
+    const open = fight.zones.some((z) => z.warn > 0 && z.shape !== 'gap') || beaten;
+    const time = seconds * (0.5 + boss.stage * 0.25 + Number(fight.lastStand) * 0.5);
+    const { key, eyes } = this.bossFrames.get(boss.stage, open, reducedMotion ? 0 : time);
+    // It drops in from above while its first line is on screen.
+    const late = this.running && !reducedMotion ? Math.max(0, 1 - seconds / 0.55) : 0;
+    const y = boss.y - late * late * 220;
+    // Harmless while it climbs back up after a slam.
+    const alpha = !boss.ramming && boss.y > BOSS.home.y + 40 ? 0.45 : 1;
+    const stretch = boss.ramming && !reducedMotion ? 1.12 : 1;
+    // Shots land ten times a second, so a hit makes the boss glow steadily. Real flashing at that
+    // speed can trigger seizures.
+    const visible = !beaten || (reducedMotion && this.ending > 0);
+    this.boss.setAlpha(beaten ? Math.max(0, this.ending / ENDING.win) : alpha);
+    this.boss.setVisible(visible);
+    this.glow.setVisible(visible && this.bossFlash > 0 && !reducedMotion);
+    // A slow heartbeat, about once a second.
+    const beat = 0.5 + 0.5 * Math.sin(seconds * 7);
+    this.aura
+      .setVisible(visible && fight.lastStand)
+      .setAlpha(0.35 + (reducedMotion ? 0.1 : beat * 0.2));
+    for (const image of [this.boss, this.glow, this.aura]) {
+      const grow = image === this.aura ? 1.08 + (reducedMotion ? 0 : beat * 0.05) : 1;
+      image.setTexture(key).setPosition(boss.x, y);
+      image.setScale((PIXEL * grow) / stretch, PIXEL * grow * stretch);
+    }
+    this.pupils.setVisible(visible).setAlpha(this.boss.alpha).setPosition(boss.x, y);
+    drawPupils(this.pupils, eyes, boss, player);
+    // The room gets redder as the boss gets angrier.
+    this.arena.setTint(fight.lastStand ? 0xff8f8f : boss.stage === 3 ? 0xffc4b4 : 0xffffff);
+    for (const piece of this.pieces) {
+      const age = ENDING.win - this.ending;
+      piece.image.setPosition(piece.x + piece.vx * age, piece.y + piece.vy * age + 260 * age * age);
+      piece.image.setRotation(piece.spin * age).setAlpha(Math.min(1, this.ending * 2));
+    }
+  }
+
+  /** The beaten boss falls apart into pieces of its own picture. */
+  private shatter(): void {
+    if (this.reducedMotion) return;
+    const { boss } = this.fight;
+    const texture = this.boss.texture;
+    const size = BOSS_SIZE / 6;
+    for (let i = 0; i < 36; i++) {
+      const [column, row] = [i % 6, Math.floor(i / 6)];
+      const name = `piece-${i}`;
+      if (!texture.has(name)) texture.add(name, 0, column * size, row * size, size, size);
+      const x = (column - 2.5) * size * PIXEL;
+      const y = (row - 2.5) * size * PIXEL;
+      const image = this.add.image(boss.x + x, boss.y + y, texture.key, name);
+      image.setScale(PIXEL).setDepth(DEPTH.boss);
+      const push = 2 + ((i * 7) % 5) * 0.5;
+      const spin = ((i * 5) % 7) - 3;
+      this.pieces.push({ image, x: image.x, y: image.y, vx: x * push, vy: y * push - 90, spin });
+    }
+  }
+
+  private drawShip(ahead: number): void {
+    const { player, outcome } = this.fight;
+    const alive = outcome !== 'lose';
+    const { reducedMotion, seconds } = this;
+    const blink = reducedMotion || Math.floor(seconds * 6) % 2 === 0;
+    const faded = player.dashSafe > 0 || (player.hurt > 0 && blink);
+    const step = PLAYER.dashDistance / PLAYER.dashTime;
+    const x = player.x + (player.dash > 0 ? player.dashX * step * ahead : 0);
+    const y = player.y + (player.dash > 0 ? player.dashY * step * ahead : 0);
+    // Leaning into a turn makes the ship look alive.
+    const lean = Math.min(1, Math.abs(x - this.shipX) / 5);
+    this.shipLean += (lean - this.shipLean) * 0.2;
+    this.shipX = x;
+    this.ship.setVisible(alive).setPosition(x, y);
+    this.ship.setScale(PIXEL * (1 - (reducedMotion ? 0 : this.shipLean * 0.22)), PIXEL);
+    this.ship.setAlpha(faded ? 0.45 : 1);
+    if (player.counter > 0) {
+      this.ship.setTint(SIGNAL.dangerCore).setTintMode(Phaser.TintModes.SCREEN);
+    } else this.ship.setTint(0xffffff).setTintMode(Phaser.TintModes.MULTIPLY);
+    this.shipPen.setVisible(alive);
+    drawShipParts(this.shipPen, player, reducedMotion ? 0 : seconds);
+  }
+
+  /** Thrown things rock from side to side, and gears roll. */
+  private tumble(id: number): number {
+    if (this.reducedMotion) return 0;
+    const { prop } = this.options.config;
+    if (prop === 'gear') return this.seconds * 4 + id;
+    if (prop === 'orb') return 0;
+    return Math.sin(this.seconds * 7 + id) * 0.3;
   }
 
   /** One thing at a time, and only in the first fight: first how to move, later how to dash. */
@@ -376,35 +560,24 @@ export class FightScene extends Phaser.Scene {
     });
   }
 
-  private makeText(x: number, y: number, size: number, color: number, depth: number): Text {
-    return this.add
-      .text(x, y, '', {
-        fontFamily: FONT,
-        fontSize: `${size}px`,
-        fontStyle: 'bold',
-        color: `#${color.toString(16).padStart(6, '0')}`,
-        align: 'center',
-        stroke: '#0a0a0a',
-        strokeThickness: 4,
-      })
-      .setOrigin(0.5, 0)
-      .setDepth(depth);
-  }
-
   private makeTextures(): void {
+    const { arena, palette, prop } = this.options.config;
+    const { picture, lights } = drawArena(arena, palette);
+    this.lamps = lights;
+    addPicture(this.textures, 'arena', picture);
+    addPicture(this.textures, 'prop', drawProp(prop));
+    addPicture(this.textures, 'dart', drawDart());
+    addPicture(this.textures, 'ship', drawShip());
+    makePixelFont(this);
+    const zones = this.textures.addDynamicTexture('zones', ARENA.width, ARENA.height);
+    if (!zones) throw new Error('Could not make the warnings layer');
+    zones.setFilter(Phaser.Textures.FilterMode.NEAREST);
+    this.zones = zones;
     const g = this.make.graphics({}, false);
-    const { danger, dangerCore, player } = SIGNAL;
-    g.fillStyle(0x14060a).fillCircle(40, 40, 40);
-    g.fillStyle(danger).fillCircle(40, 40, 34);
-    g.fillStyle(dangerCore).fillCircle(40, 40, 19);
-    g.generateTexture('bullet', 80, 80).clear();
-    // Homing bullets can be shot down, so they look different: a dart that points where it flies.
-    g.fillStyle(0x14060a).fillTriangle(0, 0, 0, 80, 80, 40);
-    g.fillStyle(danger).fillTriangle(6, 9, 6, 71, 70, 40);
-    g.fillStyle(dangerCore).fillTriangle(14, 26, 14, 54, 44, 40);
-    g.generateTexture('homing', 80, 80).clear();
-    g.fillStyle(player).fillRect(0, 0, 4, 14);
-    g.generateTexture('shot', 4, 14).clear();
+    g.fillStyle(SIGNAL.playerDim).fillRect(0, 0, 6, 16);
+    g.fillStyle(SIGNAL.player).fillRect(0, 0, 6, 12);
+    g.fillStyle(0xeafff7).fillRect(2, 2, 2, 8);
+    g.generateTexture('shot', 6, 16).clear();
     g.fillStyle(0xffffff).fillRect(0, 0, 6, 6);
     g.generateTexture('spark', 6, 6).destroy();
   }
@@ -418,6 +591,6 @@ export class FightScene extends Phaser.Scene {
     camera.centerOn(WORLD.width / 2, WORLD.height / 2);
     camera.setBackgroundColor(this.theme.outside);
     const texts = [this.nameText, this.lineText, this.banner, this.hint, this.timer];
-    for (const text of texts) text.setResolution(Math.max(1, Math.ceil(zoom)));
+    for (const text of texts) text.setZoom(zoom);
   }
 }

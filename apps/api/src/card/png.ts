@@ -3,21 +3,19 @@ import type { PixelCanvas } from './canvas.ts';
 /** Turns a canvas into a PNG in which every pixel becomes a square of `zoom` by `zoom`. */
 export async function encodePng(
   canvas: PixelCanvas,
-  /** At most 16 colors, as #rrggbb. */
-  palette: readonly string[],
+  /** At most 256 colors, as 0xRRGGBB. */
+  palette: readonly number[],
   zoom: number,
 ): Promise<Uint8Array<ArrayBuffer>> {
   const width = canvas.width * zoom;
   const height = canvas.height * zoom;
-  // Two pixels fit in one byte. Each row starts with a byte that says it is not filtered.
-  const rowBytes = 1 + Math.ceil(width / 2);
+  // Each row starts with a byte that says it is not filtered. After it, every pixel is one byte.
+  const rowBytes = 1 + width;
   const raw = new Uint8Array(rowBytes * height);
   for (let y = 0; y < canvas.height; y++) {
     const start = y * zoom * rowBytes;
     for (let x = 0; x < width; x++) {
-      const color = canvas.pixels[y * canvas.width + Math.floor(x / zoom)] ?? 0;
-      const at = start + 1 + (x >> 1);
-      raw[at] = (raw[at] ?? 0) | (x % 2 === 0 ? color << 4 : color);
+      raw[start + 1 + x] = canvas.pixels[y * canvas.width + Math.floor(x / zoom)] ?? 0;
     }
     for (let copy = 1; copy < zoom; copy++) {
       raw.copyWithin(start + copy * rowBytes, start, start + rowBytes);
@@ -28,11 +26,9 @@ export async function encodePng(
   const view = new DataView(header.buffer);
   view.setUint32(0, width);
   view.setUint32(4, height);
-  header[8] = 4; // bits per pixel
+  header[8] = 8; // bits per pixel
   header[9] = 3; // colors come from a palette
-  const colors = palette.flatMap((hex) =>
-    [1, 3, 5].map((at) => Number.parseInt(hex.slice(at, at + 2), 16)),
-  );
+  const colors = palette.flatMap((color) => [color >> 16, (color >> 8) & 255, color & 255]);
   return join([
     Uint8Array.of(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a),
     chunk('IHDR', header),
