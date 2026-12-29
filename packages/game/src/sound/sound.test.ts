@@ -133,7 +133,21 @@ describe('Sound', () => {
     expect(second(sound, context)).toBe(0);
   });
 
-  it('waits a moment for the sound to come on, but only once', () => {
+  it('waits for sound again when it was paused after it had come on', () => {
+    const { sound, context } = started();
+    const begin = vi.fn();
+    for (let i = 1; i <= 2; i++) {
+      context.state = 'suspended';
+      sound.whenOn(begin);
+      expect(begin).toHaveBeenCalledTimes(i - 1);
+      context.state = 'running';
+      context.dispatchEvent(new Event('statechange'));
+      expect(begin).toHaveBeenCalledTimes(i);
+      expect(sound.track()).not.toBeNull();
+    }
+  });
+
+  it('waits only once for sound that never comes on', () => {
     vi.useFakeTimers();
     try {
       const { sound, context } = started();
