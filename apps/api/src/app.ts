@@ -2,10 +2,12 @@ import { createDb, games } from '@bms/db';
 import { type Me, publicGameSchema, slugSchema } from '@bms/shared';
 import { and, eq } from 'drizzle-orm';
 import { Hono } from 'hono';
+import { HTTPException } from 'hono/http-exception';
 import { secureHeaders } from 'hono/secure-headers';
 import { createAuth, getSession, googleIsSetUp } from './auth.ts';
 import { type AppEnv, fail } from './context.ts';
 import { devInbox } from './dev-inbox.ts';
+import { myGames } from './my-games.ts';
 import type { Env, Services } from './services.ts';
 
 /** `getServices` is a parameter so that tests can pass and inspect their own fakes. */
@@ -26,6 +28,8 @@ export function createApp(getServices: (env: Env) => Services) {
 
   app.on(['GET', 'POST'], '/api/auth/*', (c) => c.get('auth').handler(c.req.raw));
   app.route('/api/dev/inbox', devInbox);
+
+  app.route('/api/my/games', myGames);
 
   app.get('/api/me', async (c) => {
     const session = await getSession(c);
@@ -54,6 +58,10 @@ export function createApp(getServices: (env: Env) => Services) {
 
   app.notFound((c) => fail(c, 404, 'not-found', 'There is nothing here.'));
   app.onError((error, c) => {
+    // Thrown by Hono's own checks: a request from another site, or one that is too large.
+    if (error instanceof HTTPException && error.status < 500) {
+      return fail(c, error.status, 'invalid-request', 'This request was refused.');
+    }
     console.error(error);
     return fail(c, 500, 'internal', 'Something went wrong. Please try again.');
   });
