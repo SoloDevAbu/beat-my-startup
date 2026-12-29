@@ -1,4 +1,4 @@
-import { ownershipProof, provesOwnership, SITE_LIMITS } from '@bms/ai';
+import { bareHost, ownershipProof, provesOwnership, SITE_LIMITS } from '@bms/ai';
 import { LIMITS, PLANS } from '@bms/core';
 import { createDb, games } from '@bms/db';
 import {
@@ -125,7 +125,7 @@ myGames.use('/:slug/domain', async (c, next) => {
   // Different for every account and site, so nobody can use a tag that someone else added.
   const token = await sign(
     authSettings(c.env, c.req.url).secret,
-    `site-owner:${ownerId}:${site.hostname}`,
+    `site-owner:${ownerId}:${bareHost(site)}`,
   );
   c.set('claim', { ownerId, site, token: token.slice(0, 32) });
   return next();

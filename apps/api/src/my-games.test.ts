@@ -179,6 +179,9 @@ describe('proving that a site is yours', () => {
   it('marks the games of that maker as official, and nobody else', async () => {
     const owner = api.browser();
     await api.makeDraft(owner, 'official');
+    await api.makeDraft(owner, 'same-page', 'https://www.example.com/');
+    await api.makeDraft(owner, 'elsewhere', 'https://victim.example/');
+    await api.makeDraft(owner, 'other-page', 'https://example.com/other');
     expect((await check(owner, 'official')).status).toBe(401);
     await owner.signIn('owner@example.com');
     const rival = api.browser();
@@ -197,7 +200,10 @@ describe('proving that a site is yours', () => {
     expect((await check(owner, 'official')).status).toBe(200);
     expect((await proofOf(owner, 'official')).official).toBe(true);
     expect((await row('official'))?.official).toBe(true);
-    expect((await row('rival'))?.official).toBe(false);
+    expect((await row('same-page'))?.official).toBe(true);
+    for (const slug of ['rival', 'elsewhere', 'other-page']) {
+      expect((await row(slug))?.official).toBe(false);
+    }
     api.pages.clear();
   });
 

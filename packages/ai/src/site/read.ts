@@ -1,5 +1,5 @@
 import type { ResolveHost } from './resolve.ts';
-import { assertAllowedUrl, isPublicIp, SiteError } from './url.ts';
+import { assertAllowedUrl, bareHost, isPublicIp, SiteError } from './url.ts';
 
 const MAX_REDIRECTS = 5;
 const MIN_READ_BYTES = 65_536;
@@ -30,6 +30,8 @@ export interface TextFile {
 interface ReadOptions {
   types: string[];
   maxBytes: number;
+  /** Refuses redirects to another host. "www." does not make it another one. */
+  sameHost?: boolean;
 }
 
 /**
@@ -59,7 +61,10 @@ export function createSiteReader({
   };
 
   /** Throws `SiteError`. A file that is too long is cut, not refused. */
-  return async function readText(start: URL, { types, maxBytes }: ReadOptions): Promise<TextFile> {
+  return async function readText(
+    start: URL,
+    { types, maxBytes, sameHost }: ReadOptions,
+  ): Promise<TextFile> {
     let url = start;
     try {
       for (let step = 0; step <= MAX_REDIRECTS; step++) {
@@ -80,6 +85,9 @@ export function createSiteReader({
         if (REDIRECT_STATUSES.has(response.status) && location) {
           await response.body?.cancel();
           url = new URL(location, url);
+          if (sameHost && bareHost(url) !== bareHost(start)) {
+            throw new SiteError('unreadable', 'The address leads to another website');
+          }
           continue;
         }
 

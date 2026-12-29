@@ -18,6 +18,8 @@ requests before starting anything.
   Google sign-in is built but only its redirect was tested, because it needs real keys.
 - Makers edit, publish and delete their games on `/edit/:slug`, and see them on `/dashboard`. Tests
   prove that nobody else can. No page creates a game yet: tests put one in the database.
+- A maker proves that a site is theirs with a meta tag or a DNS TXT record, in the editor. Their games
+  of that page then lose the "Unofficial" label. Tested with made-up sites, not with a real one.
 - Fake AI (`packages/ai/src/fake.ts`), email and payments (`apps/api/src/fakes`). The API gets every
   service from `apps/api/src/services.ts`. No page uses them yet.
 - The site reader in `packages/ai/src/site`: opens a public website safely and finds the product's

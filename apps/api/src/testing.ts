@@ -1,4 +1,4 @@
-import { FakeAiProvider } from '@bms/ai';
+import { FakeAiProvider, siteCacheKey } from '@bms/ai';
 import { createDb, games } from '@bms/db';
 import { createTestD1 } from '@bms/db/testing';
 import { sampleBoss } from '@bms/shared/testing';
@@ -75,15 +75,19 @@ export async function createTestApi(extraEnv: Partial<Env> = {}) {
   }
 
   /** Adds a draft made in this browser before signing in. */
-  async function makeDraft({ cookies }: ReturnType<typeof browser>, slug: string) {
+  async function makeDraft(
+    { cookies }: ReturnType<typeof browser>,
+    slug: string,
+    siteUrl = 'https://example.com/',
+  ) {
     const key = cookies.get('bms_maker') ?? (await sha256(crypto.randomUUID()));
     cookies.set('bms_maker', key);
     await db.insert(games).values({
       id: crypto.randomUUID(),
       slug,
       makerKeyHash: await sha256(key),
-      siteUrl: 'https://example.com/',
-      siteKey: 'example.com',
+      siteUrl,
+      siteKey: siteCacheKey(new URL(siteUrl)),
       config: sampleBoss,
       createdAt: new Date(),
       updatedAt: new Date(),
