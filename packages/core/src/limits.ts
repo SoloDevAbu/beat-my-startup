@@ -18,6 +18,9 @@ export const LIMITS = {
   domainChecksPerAccount: { max: 20, windowSeconds: 3_600 },
   /** Fights that one visitor can start. People behind one office address share this. */
   playsPerVisitor: { max: 60, windowSeconds: 60 },
+  /** Names entered for the leaderboard. */
+  namesPerVisitor: { max: 30, windowSeconds: 3_600 },
+  leaderboardSize: 10,
   /** Shares of one game by one visitor that count in the stats. */
   sharesPerVisitor: { max: 5, windowSeconds: 86_400 },
   /** "Remove my site" requests. */

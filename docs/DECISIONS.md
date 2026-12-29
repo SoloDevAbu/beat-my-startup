@@ -160,3 +160,9 @@ Newest last. Each entry says what was chosen and why.
 66. **Players manage their data with a link, without an account.** It holds a random id and works for
     one-click unsubscribe in mail apps. Addresses that nobody proves are deleted every night once their
     link is a day old.
+67. **Points are counted after the fight, and playing never waits for them.** The page fetches the next
+    session early. If the server cannot be reached, the fight works and simply has no points.
+68. **One name appears once on a leaderboard, and anyone may use any name.** Names are not accounts. They
+    pass the same word filter as boss text, which is only a first filter.
+69. **The tests cannot prove clips in Safari.** Playwright's WebKit on Linux has no video recorder, so CI
+    only shows that the page works without clips there.

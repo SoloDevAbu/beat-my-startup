@@ -107,7 +107,7 @@ select {
   gap: 0.5rem;
   padding: 1.5rem 1.25rem max(12vh, 2rem);
   text-align: center;
-  background: linear-gradient(transparent 25%, rgb(10 12 18 / 88%) 50%);
+  background: linear-gradient(transparent 25%, rgb(10 12 18 / 94%) 50%);
   overflow-y: auto;
 }
 
@@ -124,9 +124,14 @@ select {
   margin-top: auto;
 }
 
+/* The result is long enough to cover the boss, so it needs a calm background. */
+.stage-screen.result {
+  background: rgb(10 12 18 / 94%);
+}
+
 @media (max-height: 30rem) {
   .stage-screen {
-    background: rgb(10 12 18 / 88%);
+    background: rgb(10 12 18 / 94%);
   }
 }
 
@@ -135,7 +140,8 @@ select {
   color: var(--paper);
 }
 
-.stage h1:focus {
+.stage h1:focus,
+.stage p:focus {
   outline: none;
 }
 
@@ -262,6 +268,49 @@ legend {
   font-size: 0.875rem;
   overflow-wrap: anywhere;
   user-select: all;
+}
+
+.score {
+  font:
+    bold 1.5rem ui-monospace,
+    monospace;
+}
+
+.name-form {
+  justify-items: center;
+  margin: 0;
+}
+
+.name-form input {
+  width: 12rem;
+}
+
+.board {
+  width: 100%;
+  max-width: 20rem;
+}
+
+.board h2 {
+  margin: 0.5rem 0;
+  font-size: 1.25rem;
+}
+
+.board ol {
+  margin: 0;
+  padding-left: 2.25rem;
+}
+
+.board li {
+  padding: 0.25rem 0;
+  text-align: left;
+}
+
+.board li span:last-child {
+  float: right;
+}
+
+.board .me {
+  color: #ffd23f;
 }
 
 .prize-code {

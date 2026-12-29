@@ -88,6 +88,9 @@ it('takes a game down at once, and gives it back as a draft', async () => {
     200,
   );
   expect(await seen()).toBe(404);
+  for (const path of ['/leaderboard', '/card.png']) {
+    expect((await api.browser().request(`/api/games/their-game${path}`)).status, path).toBe(404);
+  }
   const again = await maker.request('/api/my/games/their-game/publish', { method: 'POST' });
   expect(again.status).toBe(403);
 
