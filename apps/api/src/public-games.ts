@@ -8,6 +8,7 @@ import { siteOrigin } from './auth.ts';
 import { loadEntitlements } from './billing.ts';
 import { CARD_SIZE, drawCard } from './card/card.ts';
 import { type AppEnv, fail } from './context.ts';
+import { activePrize } from './prizes.ts';
 
 /** A published game as anyone may see it. Drafts and hidden games answer null. */
 async function findPublicGame(c: Context<AppEnv>, slugText: string): Promise<PublicGame | null> {
@@ -20,14 +21,18 @@ async function findPublicGame(c: Context<AppEnv>, slugText: string): Promise<Pub
     .where(and(eq(games.slug, slug.data), eq(games.status, 'published')));
   if (!game) return null;
   const now = Date.now();
-  const plans = plansOfGame(await loadEntitlements(db, game.ownerId, now), game.id);
+  const features = gameFeatures(
+    plansOfGame(await loadEntitlements(db, game.ownerId, now), game.id),
+  );
+  const prize = await activePrize(db, game, features);
   return publicGameSchema.parse({
     ...game,
     sponsored: game.sponsoredUntil !== null && game.sponsoredUntil.getTime() > now,
-    showBranding: !gameFeatures(plans).has('no-branding'),
-    // Prizes do not exist yet.
-    hasPrize: false,
-    collectsEmail: false,
+    showBranding: !features.has('no-branding'),
+    hasPrize: prize !== null,
+    prizeLabel: prize?.label ?? null,
+    // Winners are asked for their email because the prize is sent to it.
+    collectsEmail: prize !== null,
   });
 }
 

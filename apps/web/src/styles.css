@@ -162,3 +162,25 @@ legend {
     bold 1.75rem ui-monospace,
     monospace;
 }
+
+.check {
+  display: flex;
+  align-items: start;
+  gap: 0.75rem;
+}
+
+.check input {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin: 0;
+}
+
+.prize-code {
+  display: block;
+  margin: 1rem 0;
+  padding: 1rem;
+  border: 2px dashed;
+  font-size: 1.5rem;
+  overflow-wrap: anywhere;
+}

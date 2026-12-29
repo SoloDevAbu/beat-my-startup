@@ -8,8 +8,10 @@ import { type AppEnv, fail } from './context.ts';
 import { devInbox } from './dev-inbox.ts';
 import { devPayments } from './dev-payments.ts';
 import { myGames } from './my-games.ts';
+import { prizes } from './prizes.ts';
 import { gamePages, publicGames } from './public-games.ts';
 import type { Env, Services } from './services.ts';
+import { winnerData } from './winner-data.ts';
 
 /** `getServices` is a parameter so that tests can pass and inspect their own fakes. */
 export function createApp(getServices: (env: Env) => Services) {
@@ -45,6 +47,8 @@ export function createApp(getServices: (env: Env) => Services) {
 
   app.route('/api/my/games', myGames);
   app.route('/api/my/billing', billing);
+  app.route('/api/prizes', prizes);
+  app.route('/my-data', winnerData);
   app.route('/api/webhooks/payments', paymentWebhook);
 
   app.get('/api/me', async (c) => {
