@@ -115,3 +115,5 @@ Newest last. Each entry says what was chosen and why.
 49. **An embedded boss has its own address, `/embed/:slug`.** Only that page may be framed by other
     sites. The server sends the sandbox rules too, so a maker cannot drop them from the copied code. When
     Pro ends, the frame shows a link to the normal page instead of the game.
+50. **`SERVICES=real` starts only when every setting is there**, and the error names what is missing.
+    Half a setup, such as real payments with fake emails, would take money and then fail people.

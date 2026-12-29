@@ -81,13 +81,11 @@ and commit the migration. Never edit a migration that is already on `main`.
 
 ## Known problems
 
-- Pages have no Content-Security-Policy or frame rules yet. Phase 8 (security review) needs one.
-- `SERVICES` accepts only `fake`. The real AI is
-  built (`packages/ai/src/anthropic.ts`) but not switched on. It was tested only against answers we
-  wrote ourselves, never against the real service. Before launch, try it on the ten sample sites and
-  read the jokes.
-- Dodo Payments and Resend (`apps/api/src/providers`) are written and tested against copied message
-  formats only, never with real keys. They are not switched on: `SERVICES` accepts only `fake`.
+- Pages have no full Content-Security-Policy yet, only frame rules. Phase 8 (security review) needs one.
+- Real AI, Dodo Payments and Resend turn on with `SERVICES=real` and every value in `.env.example`. They
+  were tested only against answers and message formats that we wrote ourselves, never against the real
+  services. Before launch, try the AI on the ten sample sites and read the jokes, and buy, cancel and
+  refund both plans in Dodo's test mode.
 - The fight's balance is a first guess: the average simulated player wins too often. There is no sound.
 - The browser tests do not play a fight yet. Phase 2 must add that.
 - The code scan (CodeQL) and GitHub's own secret scanning are free only while the repo is public.
