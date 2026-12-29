@@ -21,6 +21,10 @@ export const LIMITS = {
   /** Names entered for the leaderboard. */
   namesPerVisitor: { max: 30, windowSeconds: 3_600 },
   leaderboardSize: 10,
+  /** Bosses on the weekly pages. */
+  weeklyBosses: 12,
+  /** Fewer fights in a week say nothing about how hard a boss is. */
+  rankedBossPlays: 5,
   /** Shares of one game by one visitor that count in the stats. */
   sharesPerVisitor: { max: 5, windowSeconds: 86_400 },
   /** "Remove my site" requests. */

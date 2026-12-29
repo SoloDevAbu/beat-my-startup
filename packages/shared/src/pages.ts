@@ -8,6 +8,14 @@ export const SITE_PAGES: Readonly<Record<string, { title: string; description: s
     description:
       'Paste your website and get a playable pixel-art boss fight about your product. Free, and you need no login to start.',
   },
+  '/featured': {
+    title: 'Bosses of the week | Beat My Startup',
+    description: 'The startup bosses that people fight the most this week.',
+  },
+  '/leaderboard': {
+    title: 'Hardest bosses | Beat My Startup',
+    description: 'The startup bosses that beat the most players this week.',
+  },
   '/pricing': {
     title: 'Pricing | Beat My Startup',
     description:
