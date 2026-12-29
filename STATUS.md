@@ -113,7 +113,6 @@ and commit the migration. Never edit a migration that is already on `main`.
 - The fight's balance is an estimate from simulated players (`pnpm balance` in `packages/game`). It
   assumes that new players improve over about six tries. Only a test with real people can confirm it.
 - The fight has no sound yet, and its shapes are placeholders until Phase 4.
-- The browser tests lose a fight on purpose. No browser test wins one yet.
 - The code scan (CodeQL) and GitHub's own secret scanning are free only while the repo is public.
   Before making it private, buy GitHub Advanced Security or replace the `code` job. The gitleaks
   secret scan keeps working.

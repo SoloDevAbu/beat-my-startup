@@ -12,7 +12,8 @@
     "playground": "vite dev dev --port 5180 --strictPort",
     "typecheck": "tsc -p . && tsc -p scripts",
     "test": "vitest run",
-    "balance": "node scripts/balance.ts"
+    "balance": "node scripts/balance.ts",
+    "build:autoplay": "vite build --config dev/autoplay.config.ts"
   },
   "dependencies": {
     "@bms/shared": "workspace:*",
