@@ -1,28 +1,15 @@
-import { FakeAiProvider } from '@bms/ai';
-import { createDb, games } from '@bms/db';
-import { createTestD1 } from '@bms/db/testing';
+import { games } from '@bms/db';
 import { apiErrorSchema, publicGameSchema } from '@bms/shared';
 import { sampleBoss } from '@bms/shared/testing';
 import { afterAll, beforeAll, expect, it } from 'vitest';
-import { createApp } from './app.ts';
-import { FakeEmailProvider } from './fakes/email.ts';
-import { FakePaymentProvider } from './fakes/payments.ts';
-import { createServices, type Env } from './services.ts';
+import { createServices } from './services.ts';
+import { createTestApi } from './testing.ts';
 
-let env: Env;
-let dispose: () => Promise<void>;
-
-const app = createApp(() => ({
-  ai: new FakeAiProvider('{}'),
-  email: new FakeEmailProvider(),
-  payments: new FakePaymentProvider(),
-}));
-const get = (path: string) => app.request(path, {}, env);
+let api: Awaited<ReturnType<typeof createTestApi>>;
+const get = (path: string) => api.browser().request(path);
 
 beforeAll(async () => {
-  const test = await createTestD1();
-  dispose = test.dispose;
-  env = { DB: test.d1, SERVICES: 'fake' };
+  api = await createTestApi();
   const base = {
     siteUrl: 'https://example.com/',
     siteKey: 'example.com',
@@ -30,15 +17,13 @@ beforeAll(async () => {
     createdAt: new Date(),
     updatedAt: new Date(),
   };
-  await createDb(test.d1)
-    .insert(games)
-    .values([
-      { ...base, id: '1', slug: 'taskly', status: 'published' },
-      { ...base, id: '2', slug: 'removed', status: 'hidden' },
-      { ...base, id: '3', slug: 'unfinished', status: 'draft' },
-    ]);
+  await api.db.insert(games).values([
+    { ...base, id: '1', slug: 'taskly', status: 'published' },
+    { ...base, id: '2', slug: 'removed', status: 'hidden' },
+    { ...base, id: '3', slug: 'unfinished', status: 'draft' },
+  ]);
 });
-afterAll(() => dispose());
+afterAll(() => api.dispose());
 
 it('reports that it is healthy', async () => {
   const response = await get('/api/health');
@@ -71,6 +56,6 @@ it('answers unknown API paths with a JSON error', async () => {
 });
 
 it('never falls back to fake services by itself', () => {
-  expect(() => createServices({ ...env, SERVICES: '' })).toThrow();
-  expect(() => createServices({ ...env, SERVICES: 'production' })).toThrow();
+  expect(() => createServices({ ...api.env, SERVICES: '' })).toThrow();
+  expect(() => createServices({ ...api.env, SERVICES: 'production' })).toThrow();
 });

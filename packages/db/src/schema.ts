@@ -1,6 +1,83 @@
 import type { AiCallRecord, BossConfig } from '@bms/shared';
 import { index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 
+const timestamp = () => integer({ mode: 'timestamp_ms' }).notNull();
+
+// Better Auth reads and writes these four tables. Its docs decide their columns.
+export const users = sqliteTable('users', {
+  id: text().primaryKey(),
+  name: text().notNull(),
+  email: text().notNull().unique(),
+  emailVerified: integer({ mode: 'boolean' }).notNull().default(false),
+  image: text(),
+  createdAt: timestamp(),
+  updatedAt: timestamp(),
+});
+
+export const sessions = sqliteTable(
+  'sessions',
+  {
+    id: text().primaryKey(),
+    token: text().notNull().unique(),
+    userId: text()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    expiresAt: timestamp(),
+    ipAddress: text(),
+    userAgent: text(),
+    createdAt: timestamp(),
+    updatedAt: timestamp(),
+  },
+  (table) => [index('sessions_user_id').on(table.userId)],
+);
+
+export const accounts = sqliteTable(
+  'accounts',
+  {
+    id: text().primaryKey(),
+    accountId: text().notNull(),
+    providerId: text().notNull(),
+    userId: text()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    accessToken: text(),
+    refreshToken: text(),
+    idToken: text(),
+    accessTokenExpiresAt: integer({ mode: 'timestamp_ms' }),
+    refreshTokenExpiresAt: integer({ mode: 'timestamp_ms' }),
+    scope: text(),
+    password: text(),
+    createdAt: timestamp(),
+    updatedAt: timestamp(),
+  },
+  (table) => [index('accounts_user_id').on(table.userId)],
+);
+
+export const verifications = sqliteTable(
+  'verifications',
+  {
+    id: text().primaryKey(),
+    identifier: text().notNull(),
+    value: text().notNull(),
+    expiresAt: timestamp(),
+    createdAt: timestamp(),
+    updatedAt: timestamp(),
+  },
+  (table) => [index('verifications_identifier').on(table.identifier)],
+);
+
+/** One counter per limit and person. Old rows are removed by the code that writes new ones. */
+export const rateLimits = sqliteTable(
+  'rate_limits',
+  {
+    /** A hash, because keys are made from IP and email addresses. */
+    key: text().primaryKey(),
+    count: integer().notNull(),
+    expiresAt: timestamp(),
+  },
+  (table) => [index('rate_limits_expires_at').on(table.expiresAt)],
+);
+
 export const games = sqliteTable(
   'games',
   {
@@ -17,10 +94,18 @@ export const games = sqliteTable(
       .default('draft'),
     /** True once the maker has proven that they own the domain. */
     official: integer({ mode: 'boolean' }).notNull().default(false),
-    createdAt: integer({ mode: 'timestamp_ms' }).notNull(),
-    updatedAt: integer({ mode: 'timestamp_ms' }).notNull(),
+    /** Null until the maker signs in. */
+    ownerId: text().references(() => users.id, { onDelete: 'cascade' }),
+    /** SHA-256 of the cookie that made this game, so that a visitor can edit it before signing in. */
+    makerKeyHash: text(),
+    createdAt: timestamp(),
+    updatedAt: timestamp(),
   },
-  (table) => [index('games_site_key').on(table.siteKey)],
+  (table) => [
+    index('games_site_key').on(table.siteKey),
+    index('games_owner_id').on(table.ownerId),
+    index('games_maker_key_hash').on(table.makerKeyHash),
+  ],
 );
 
 export const aiCalls = sqliteTable(
@@ -35,7 +120,7 @@ export const aiCalls = sqliteTable(
     outputTokens: integer().notNull(),
     costMicros: integer().notNull(),
     durationMs: integer().notNull(),
-    createdAt: integer({ mode: 'timestamp_ms' }).notNull(),
+    createdAt: timestamp(),
   },
   // The monthly budget check adds up costs by date.
   (table) => [index('ai_calls_created_at').on(table.createdAt)],
