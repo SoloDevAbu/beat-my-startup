@@ -396,7 +396,7 @@ export class FightScene extends Phaser.Scene {
     this.place(this.shots, 'shot', DEPTH.shots, fight.shots, (image, s) => {
       image.setPosition(s.x, s.y - PLAYER.shotSpeed * moving);
     });
-    this.place(this.bullets, 'bullet', DEPTH.bullets, fight.bullets, (image, b) => {
+    this.place(this.bullets, 'prop', DEPTH.bullets, fight.bullets, (image, b) => {
       const dart = b.kind === 'homing';
       image.setTexture(dart ? 'dart' : 'prop');
       image.setRotation(dart ? Math.atan2(b.vy, b.vx) : this.tumble(b.id));
