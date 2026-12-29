@@ -74,6 +74,7 @@ export class FightScene extends Phaser.Scene {
   private bannerTime = 0;
   private taunts = 0;
   private attacks = 0;
+  private drawn = 0;
   private shipX = 180;
   private shipLean = 0;
   private fights = 0;
@@ -160,9 +161,23 @@ export class FightScene extends Phaser.Scene {
     this.hint = text(568, 1.5, SIGNAL.player);
     this.banner = text(192, 2, SIGNAL.warning);
     const hud = { pixel: 2, depth: DEPTH.hud };
-    this.nameText = new Label(this, { ...hud, x: 10, y: 6, color: SIGNAL.text }, 0);
+    this.nameText = new Label(this, {
+      ...hud,
+      x: 10,
+      y: 8,
+      color: SIGNAL.text,
+      width: 300,
+      oneLine: true,
+      originX: 0,
+    });
     this.nameText.setText(config.bossName).setVisible(true);
-    this.timer = new Label(this, { ...hud, x: 310, y: 52, color: SIGNAL.warning }, 1);
+    this.timer = new Label(this, {
+      ...hud,
+      x: 310,
+      y: 52,
+      color: SIGNAL.warning,
+      originX: 1,
+    });
     this.scale.on('resize', this.fit, this);
     this.fit();
     this.draw(0);
@@ -402,7 +417,8 @@ export class FightScene extends Phaser.Scene {
   private drawBoss(): void {
     const { fight, seconds, reducedMotion } = this;
     const { boss, player } = fight;
-    this.bossFrames.prepare();
+    // Spread out, because drawing one takes a slow phone most of a frame.
+    if (this.drawn++ % 4 === 0) this.bossFrames.prepare();
     const beaten = fight.outcome === 'win';
     const open = fight.zones.some((z) => z.warn > 0 && z.shape !== 'gap') || beaten;
     const time = seconds * (0.5 + boss.stage * 0.25 + Number(fight.lastStand) * 0.5);
@@ -418,10 +434,12 @@ export class FightScene extends Phaser.Scene {
     const visible = !beaten || (reducedMotion && this.ending > 0);
     this.boss.setAlpha(beaten ? Math.max(0, this.ending / ENDING.win) : alpha);
     this.boss.setVisible(visible);
-    this.glow.setVisible(visible && this.bossFlash > 0);
+    this.glow.setVisible(visible && this.bossFlash > 0 && !reducedMotion);
     // A slow heartbeat, about once a second.
     const beat = 0.5 + 0.5 * Math.sin(seconds * 7);
-    this.aura.setVisible(visible && fight.lastStand).setAlpha(0.35 + beat * 0.2);
+    this.aura
+      .setVisible(visible && fight.lastStand)
+      .setAlpha(0.35 + (reducedMotion ? 0.1 : beat * 0.2));
     for (const image of [this.boss, this.glow, this.aura]) {
       const grow = image === this.aura ? 1.08 + (reducedMotion ? 0 : beat * 0.05) : 1;
       image.setTexture(key).setPosition(boss.x, y);

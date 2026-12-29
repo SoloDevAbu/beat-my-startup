@@ -21,10 +21,15 @@ it('keeps the boss readable for any brand colors', () => {
 it('keeps dangers, warnings and the player readable on the floor of every arena', () => {
   for (const arena of ARENA_IDS) {
     for (const secondary of COLORS) {
-      const { picture } = drawArena(arena, { primary: '#ff0000', secondary, accent: '#ffffff' });
+      const { picture, lights } = drawArena(arena, {
+        primary: '#ff0000',
+        secondary,
+        accent: '#ffffff',
+      });
       const { width, pixels } = picture;
       const floor = pixels.slice(FIELD_ROWS.from * width, FIELD_ROWS.to * width);
-      for (const color of new Set(floor)) {
+      const lamps = lights.filter((lamp) => lamp.y > 110).map((lamp) => lamp.color);
+      for (const color of new Set([...floor, ...lamps])) {
         for (const signal of [SIGNAL.danger, SIGNAL.warning, SIGNAL.player]) {
           expect(contrast(signal, color)).toBeGreaterThan(3);
         }

@@ -1,11 +1,10 @@
 import * as Phaser from 'phaser';
-import { GLYPH, GLYPHS, toPixelText } from '../art/font.ts';
+import { GLYPH, GLYPHS, toPixelText, wrapPixelText } from '../art/font.ts';
 import { INK } from '../art/sculpture.ts';
 
 const FONT = 'pixels';
 const CELL = { width: GLYPH.width + 2, height: GLYPH.height + 2 };
 const PER_ROW = 16;
-/** Height of one pixel letter in the size that `size` counts in. */
 const SYSTEM_FONT = 'ui-monospace, Menlo, Consolas, monospace';
 
 /** Loads our pixel letters, each with an ink line around it. */
@@ -51,6 +50,19 @@ export function makePixelFont(scene: Phaser.Scene): void {
   scene.cache.bitmapFont.add(FONT, data);
 }
 
+interface LabelOptions {
+  x: number;
+  y: number;
+  /** The size of one letter pixel in world units. */
+  pixel: number;
+  color: number;
+  depth: number;
+  width?: number;
+  /** Shrinks long text instead of breaking it. */
+  oneLine?: boolean;
+  originX?: number;
+}
+
 /**
  * Text in our own pixel letters. Languages that the pixel font cannot write use the system font, so
  * a boss with a Japanese name still has one.
@@ -60,18 +72,19 @@ export class Label {
   private readonly system: Phaser.GameObjects.Text;
   private text = '';
   private usesPixels = true;
+  private readonly width: number;
+  private readonly oneLine: boolean;
+  /** How many pixel letters fit in a line. */
+  private readonly letters: number;
 
-  /** `pixel` is the size of one letter pixel in world units. */
-  constructor(
-    scene: Phaser.Scene,
-    options: { x: number; y: number; pixel: number; color: number; depth: number; width?: number },
-    originX = 0.5,
-  ) {
-    const { x, y, pixel, color, depth, width = 330 } = options;
+  constructor(scene: Phaser.Scene, options: LabelOptions) {
+    const { x, y, pixel, color, depth, width = 330, oneLine = false, originX = 0.5 } = options;
+    this.width = width;
+    this.oneLine = oneLine;
+    this.letters = oneLine ? Number.POSITIVE_INFINITY : Math.floor(width / (GLYPH.advance * pixel));
     this.pixels = scene.add
-      .bitmapText(x, y, FONT, '', CELL.height * pixel, 1)
+      .bitmapText(x, y, FONT, '', CELL.width * pixel, 1)
       .setLetterSpacing(-1)
-      .setMaxWidth(width)
       .setTint(color);
     this.system = scene.add
       .text(x, y, '', {
@@ -83,7 +96,8 @@ export class Label {
         stroke: '#0a0a0a',
         strokeThickness: 4,
       })
-      .setWordWrapWidth(width);
+      // Japanese has no spaces, so a line may also break inside a word.
+      .setWordWrapWidth(oneLine ? null : width, true);
     for (const part of [this.pixels, this.system]) {
       part.setOrigin(originX, 0).setDepth(depth).setVisible(false);
     }
@@ -95,8 +109,15 @@ export class Label {
     // Line breaks are ours, so they stay.
     const lines = text.split('\n').map(toPixelText);
     this.usesPixels = lines.every((line) => line !== null);
-    if (this.usesPixels) this.pixels.setText(lines.join('\n'));
-    else this.system.setText(text);
+    if (this.usesPixels) {
+      const wrapped = lines.flatMap((line) => wrapPixelText(line ?? '', this.letters));
+      this.pixels.setText(wrapped.join('\n'));
+    } else this.system.setText(text);
+    if (this.oneLine) {
+      for (const part of [this.pixels, this.system]) {
+        part.setScale(Math.min(1, this.width / Math.max(1, part.width)));
+      }
+    }
     return this;
   }
 

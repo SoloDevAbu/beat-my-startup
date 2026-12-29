@@ -237,7 +237,7 @@ const serverRoom = (p: Painter): void => {
   }
   for (const x of [30, 149]) {
     p.rect(x, HORIZON, 2, BOTTOM - HORIZON, b[3]);
-    for (let y = HORIZON + 6; y < BOTTOM; y += 30) p.light(x, y, 2, 7, b[5]);
+    for (let y = HORIZON + 6; y < BOTTOM; y += 30) p.light(x, y, 2, 7, b[4]);
   }
 };
 
@@ -458,7 +458,7 @@ const voidArena = (p: Painter): void => {
   for (let i = 0; i < 16; i++) {
     const x = p.int(6, W - 6);
     const y = p.int(TOP + 6, BOTTOM - 6);
-    p.light(x, y, 1, 1, 0xb9a8e6);
+    p.light(x, y, 1, 1, y < HORIZON ? 0xb9a8e6 : deep[4]);
   }
   // A ringed planet
   p.disc(30, 26, 15, 15, b[4]);

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { ARENA, drawArena } from './arenas.ts';
 import { BOSS_SIZE, drawBody, drawPortrait } from './bosses.ts';
 import { bossColors } from './color.ts';
+import { toPixelText, wrapPixelText } from './font.ts';
 import { drawDart, drawProp } from './props.ts';
 import { EMPTY, type Picture } from './sculpture.ts';
 
@@ -68,4 +69,16 @@ it('draws every thrown thing at the same size', () => {
     expect(picture.pixels).toHaveLength(15 * 15);
     expect(filled(picture)).toBeGreaterThan(80);
   }
+});
+
+it('writes common European punctuation in pixel letters', () => {
+  expect(toPixelText('¡Hola! ¿Qué?')).toBe('HOLA! QUE?');
+  expect(toPixelText('«Bon» • oui…')).toBe('"BON" - OUI...');
+  expect(toPixelText('早起きの鬼')).toBeNull();
+});
+
+it('breaks text at spaces, and inside words that are too long', () => {
+  expect(wrapPixelText('YOU SAID FRIDAY', 8)).toEqual(['YOU SAID', 'FRIDAY']);
+  expect(wrapPixelText('ABCDEFGHIJ K', 4)).toEqual(['ABCD', 'EFGH', 'IJ K']);
+  expect(wrapPixelText('ONE LINE', Number.POSITIVE_INFINITY)).toEqual(['ONE LINE']);
 });
