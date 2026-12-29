@@ -16,6 +16,8 @@ const SAME_TIME: readonly PaymentEvent['type'][] = [
 
 export interface Entitlements {
   pro: { state: ProState; until: number } | null;
+  /** True while a subscription can still charge the customer, also when Pro is off now. */
+  renews: boolean;
   /** Ids of the games that have Launch. */
   launched: ReadonlySet<string>;
   /** Needed to open the page where a subscription is canceled. Kept after Pro ends. */
@@ -44,8 +46,18 @@ export function readEntitlements(events: readonly PaymentEvent[], now: number): 
     .map((list) => readSubscription(list, now))
     .filter((pro) => pro !== null)
     .sort((a, b) => b.until - a.until);
+  // A refund alone does not end a subscription, and neither does an unpaid renewal.
+  const renews = [...references].some((reference) => {
+    const last = sorted.findLast(
+      (event) =>
+        event.reference === reference &&
+        event.type.startsWith('pro.') &&
+        event.type !== 'pro.refunded',
+    );
+    return last !== undefined && last.type !== 'pro.canceled';
+  });
   const customer = sorted.findLast((event) => event.type === 'pro.active');
-  return { pro: running[0] ?? null, launched, customerId: customer?.customerId ?? null };
+  return { pro: running[0] ?? null, renews, launched, customerId: customer?.customerId ?? null };
 }
 
 function readSubscription(events: readonly PaymentEvent[], now: number): Entitlements['pro'] {

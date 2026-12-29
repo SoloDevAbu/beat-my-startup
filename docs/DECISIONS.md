@@ -126,10 +126,13 @@ Newest last. Each entry says what was chosen and why.
     gets lost, and a second, better result for the same session changes nothing.
 54. **A play has two ids.** `playId` proves a win and goes only to the player. `shareId` is for score
     cards and links that anyone may see.
-55. **Difficulty is tuned for a player who improves.** "Wins within 3 to 6 tries" is measured with a
+55. **Deleting an account removes everything except payment records and bosses that we took down.** Such
+    a boss stays hidden, without its maker. Someone whose Pro subscription can still renew must cancel
+    first, because they could not sign in to cancel later.
+56. **Difficulty is tuned for a player who improves.** "Wins within 3 to 6 tries" is measured with a
     simulated player that starts as a beginner and is average on the sixth try. A bot that is average
     from the start wins a normal boss in about 2 tries.
-56. **Green shows only the next safe place in full.** With several walls or rings on the way, a full mark
+57. **Green shows only the next safe place in full.** With several walls or rings on the way, a full mark
     for a later one led players into the first one.
 57. **Every winner of a game gets the same code, and it is sent once per email address.** Shops
     limit how often a code works, and we cannot make codes for them. A winner keeps the code they won when
