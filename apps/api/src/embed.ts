@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import { createMiddleware } from 'hono/factory';
 import { html } from 'hono/html';
 import type { AppEnv } from './context.ts';
+import { logError } from './log.ts';
 import { fillPage, findGameAndFeatures, gameStart, webApp } from './public-games.ts';
 import { simplePage } from './simple-page.ts';
 
@@ -42,7 +43,7 @@ export const embedPages = new Hono<AppEnv>()
   .get('*', (c) => c.html(simplePage('No boss here', ''), 404))
   // Visitors of the maker's site see this, so it must not be the JSON that the API answers with.
   .onError((error, c) => {
-    console.error(error);
+    logError(error);
     return c.html(
       simplePage('The boss is taking a nap', html`<p>Please try again later.</p>`),
       500,

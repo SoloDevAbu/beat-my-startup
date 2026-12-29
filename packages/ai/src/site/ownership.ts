@@ -3,6 +3,9 @@ import { type ReadText, SITE_LIMITS } from './read.ts';
 import type { LookupTxt } from './resolve.ts';
 import { bareHost } from './url.ts';
 
+/** Real pages nest about 30 tags deep. Very deep ones make the parser extremely slow. */
+const MAX_DEPTH = 500;
+const PARSE_STEP = 16_384;
 const META_NAME = 'beat-my-startup';
 /** What may stand before or beside our tag. Anything else means that the head has ended. */
 const HEAD_TAGS = new Set(['html', 'head', 'meta', 'title', 'link', 'script', 'style', 'base']);
@@ -55,10 +58,12 @@ export async function provesOwnership(
 function headTokens(html: string): string[] {
   const tokens: string[] = [];
   let inHead = true;
+  let depth = 0;
   let textTag: string | null = null;
   let ignored: { tag: string; depth: number } | null = null;
   const parser = new Parser({
     onopentag(tag, attributes) {
+      depth++;
       if (ignored) {
         if (tag === ignored.tag) ignored.depth++;
         return;
@@ -77,6 +82,7 @@ function headTokens(html: string): string[] {
       if (!ignored && !textTag && text.trim()) inHead = false;
     },
     onclosetag(tag) {
+      depth--;
       if (ignored) {
         if (tag === ignored.tag && --ignored.depth === 0) ignored = null;
         return;
@@ -87,6 +93,11 @@ function headTokens(html: string): string[] {
   });
   // The parser skips a </head> that has no <head>, but for a browser the head ends there.
   const hasHead = /<head[\s>]/i.test(html);
-  parser.end(hasHead ? html : html.split(/<\/head/i, 1)[0]);
+  const head = hasHead ? html : (html.split(/<\/head/i, 1)[0] ?? '');
+  // In parts, because what comes after the head does not matter.
+  for (let i = 0; i < head.length && inHead && depth < MAX_DEPTH; i += PARSE_STEP) {
+    parser.write(head.slice(i, i + PARSE_STEP));
+  }
+  parser.end();
   return tokens;
 }

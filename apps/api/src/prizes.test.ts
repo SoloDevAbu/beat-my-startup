@@ -385,3 +385,16 @@ it('keeps the code that was won when the maker changes it', async () => {
   await claim(api.browser(), await play(game.id), 'later@example.com');
   expect(await open('later@example.com')).toBe('NEW50');
 });
+
+it('refuses a prize text that is really a link', async () => {
+  const { maker } = await shop('phish', { withPrize: false });
+  const save = (json: unknown) =>
+    maker.request('/api/my/games/phish/prize', { method: 'PUT', json });
+  const response = await save({ ...prize, label: 'Verify your account: evil.com/login' });
+  expect(response.status).toBe(400);
+  expect(apiErrorSchema.parse(await response.json()).error.message).toContain('evil.com/login');
+  for (const code of ['https://evil.example', 'evil.com']) {
+    expect((await save({ ...prize, code })).status, code).toBe(400);
+  }
+  expect((await save({ ...prize, code: 'BOSS-30.5%' })).status).toBe(200);
+});

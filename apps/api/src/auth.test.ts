@@ -2,7 +2,7 @@ import { games, sessions, users, verifications } from '@bms/db';
 import { meSchema } from '@bms/shared';
 import { eq } from 'drizzle-orm';
 import { Hono } from 'hono';
-import { afterAll, beforeAll, expect, it } from 'vitest';
+import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { createAuth } from './auth.ts';
 import type { AppEnv } from './context.ts';
 import { getOrCreateMaker, ownsGame } from './maker.ts';
@@ -71,9 +71,11 @@ it('limits links per address, but one visitor cannot use them all up', async () 
   const json = { email: 'flood@example.com' };
   const ask = (from = api.browser()) =>
     from.request('/api/auth/sign-in/magic-link', { json }).then((r) => r.status);
-  const stranger = api.browser();
-  for (let i = 0; i < 3; i++) expect(await ask(stranger)).toBe(200);
-  expect(await ask(stranger)).toBe(429);
+  // One home or server can use all of these addresses.
+  let host = 0;
+  const stranger = () => api.browser(`2001:db8:1:2::${++host}`);
+  for (let i = 0; i < 3; i++) expect(await ask(stranger())).toBe(200);
+  expect(await ask(stranger())).toBe(429);
   for (let i = 0; i < 17; i++) expect(await ask()).toBe(200);
   expect(await ask()).toBe(429);
   expect(api.email.outbox.filter((m) => m.to === 'flood@example.com')).toHaveLength(20);
@@ -219,4 +221,19 @@ it('lets only the account, or before login only the cookie, open a game', () => 
   expect(ownsGame({ userId: null, makerKeyHash }, { ownerId: null, makerKeyHash })).toBe(true);
   const unknown = { ownerId: null, makerKeyHash: null };
   expect(ownsGame({ userId: null, makerKeyHash: null }, unknown)).toBe(false);
+});
+
+it('keeps emails out of the log when the database fails', async () => {
+  const broken = await createTestApi();
+  await broken.env.DB.prepare('DROP TABLE verifications').run();
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const json = { email: 'secret@example.com' };
+  const response = await broken.browser().request('/api/auth/sign-in/magic-link', { json });
+  const logged = log.mock.calls.flat().map((part) => `${part} ${JSON.stringify(part)}`);
+  log.mockRestore();
+  await broken.dispose();
+  expect(response.status).toBe(500);
+  expect(response.status).toBe(500);
+  expect(logged.join()).toContain('no such table');
+  expect(logged.join()).not.toContain('secret@example.com');
 });

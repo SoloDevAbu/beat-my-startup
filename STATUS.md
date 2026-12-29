@@ -125,8 +125,8 @@ and commit the migration. Never edit a migration that is already on `main`.
 - Nobody has listened to the music and effects yet. We only measured that they play, stay below the
   maximum volume, and go into clips. The frame rate was not measured on a real phone.
 - The code scan (CodeQL) and GitHub's own secret scanning are free only while the repo is public.
-  Before making it private, buy GitHub Advanced Security or replace the `code` job. The gitleaks
-  secret scan keeps working.
+  In a private one the code scan switches to Semgrep, and the gitleaks secret scan keeps working. See
+  `docs/DEPLOY.md` before you switch.
 - Every request for a preview picture draws it again (about 6 ms in Node). Measure it in the Phase 8 load
   test, and store pictures in Cloudflare's cache if it matters.
 

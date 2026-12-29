@@ -97,6 +97,12 @@ export function isSafeText(text: string, allowed: string[] = []): boolean {
   return !hasWords(topics, rest) && !hasContact(rest);
 }
 
+/**
+ * The name of the product may stand in the texts, and a site called "Muslims" must not make
+ * "Muslims are evil" pass.
+ */
+export const isHostile = (text: string) => HOSTILE.test(text) && hasWords(topics, text);
+
 export interface OwnNames {
   /** What to call the product. */
   productName: string;
@@ -115,7 +121,7 @@ export function findOwnNames({
   const safe =
     plainText(TEXT_LIMITS.productName).safeParse(productName).success &&
     !hasWords(insults, productName) &&
-    !(HOSTILE.test(productName) && hasWords(topics, productName)) &&
+    !isHostile(productName) &&
     !hasContact(domains.reduce(removeName, productName.normalize('NFKC')));
   return safe
     ? { productName, allowed: [productName, ...domains] }

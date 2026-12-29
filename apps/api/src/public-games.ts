@@ -8,6 +8,7 @@ import { siteOrigin } from './auth.ts';
 import { loadEntitlements } from './billing.ts';
 import { CARD_SIZE, type CardPlay, drawCard } from './card/card.ts';
 import { type AppEnv, fail } from './context.ts';
+import { logError } from './log.ts';
 import { activePrize } from './prizes.ts';
 import { findLeaderboard, findSharedPlay } from './scores.ts';
 
@@ -89,7 +90,7 @@ export const gamePages = new Hono<AppEnv>()
   .get('*', (c) => missingPage(c))
   // The web app still loads, and shows its own message when it cannot get the game either.
   .onError(async (error, c) => {
-    console.error(error);
+    logError(error);
     c.header('x-robots-tag', 'noindex');
     return c.html(await webApp(c), 500);
   });

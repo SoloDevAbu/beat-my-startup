@@ -138,8 +138,9 @@ Newest last. Each entry says what was chosen and why.
 58. **A hidden boss blocks its page, not the whole website.** Nobody can publish another boss about the
     same page until they prove that the site is theirs. A block on the whole host would also stop
     unrelated products on hosts such as github.com. Bosses already published stay, and the admin's
-    search lists them. Someone who writes the address in another way, such as an encoded letter, can get
-    past this, and an admin then hides that boss too.
+    search lists them. A query on a home page changes nothing, but on a deeper page it may be
+    another product, such as another video. Someone who uses that, or an encoded letter, can get past
+    this, and an admin then hides that boss too.
 59. **Difficulty is tuned for a player who improves.** "Wins within 3 to 6 tries" is measured with a
     simulated player that starts as a beginner and is average on the sixth try. A bot that is average
     from the start wins a normal boss in about 2 tries.
@@ -182,3 +183,11 @@ Newest last. Each entry says what was chosen and why.
 76. **A clip has the sound that the player hears.** Someone who muted the fight gets a silent clip.
 77. **"No branding" also removes "Make a boss for your startup" after the fight.** That link is an
     advertisement for us, and makers pay to have none.
+78. **The content rules for AI text also count for makers.** The server refuses to save a boss or a prize
+    with an insult, politics or a link, and says which text it is. Without this, our site and our emails
+    could carry any message. The filter knows only English and misses things, so an admin can still hide a boss.
+    It also refuses some harmless text, such as a new line about hunger for a product named after a religion.
+79. **A private repository is scanned by Semgrep instead of CodeQL**, because GitHub charges for CodeQL
+    there. The job switches by itself.
+80. **A failed query is logged without its values.** They can be emails or prize codes, and more people can
+    read a log than the database.

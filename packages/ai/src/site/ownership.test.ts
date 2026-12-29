@@ -51,6 +51,15 @@ it.each([
   expect((await check({ html })).ok).toBe(false);
 });
 
+it.each(['', '<head><template>'])(
+  'is quick on a page that nests very deep after "%s"',
+  async (start) => {
+    const started = performance.now();
+    expect((await check({ html: `${start}${'<b>'.repeat(300_000)}${metaTag}` })).ok).toBe(false);
+    expect(performance.now() - started).toBeLessThan(1_000);
+  },
+);
+
 it('never opens the query, because some sites print it into the page', async () => {
   expect((await check({ html: metaTag })).opened).toEqual(['https://www.taskly.example/app']);
 });

@@ -44,16 +44,16 @@ whether to create the Worker. Say yes.
 pnpm exec wrangler secret put BETTER_AUTH_SECRET --env staging
 ```
 
-| Name                                                    | Where it comes from                                                                |
-| ------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `BETTER_AUTH_SECRET`                                    | `openssl rand -base64 32`                                                          |
-| `PLAY_SESSION_SECRET`                                   | `openssl rand -base64 32`, another one                                             |
-| `ADMIN_EMAILS`                                          | Your own email, or several with commas. These people can use `/admin`              |
-| `ANTHROPIC_API_KEY`                                     | Claude Console. Set a monthly spending limit there too                             |
-| `RESEND_API_KEY`, `EMAIL_FROM`                          | Resend, after you verified your domain there                                       |
-| `DODO_PAYMENTS_API_KEY`, `DODO_PAYMENTS_WEBHOOK_SECRET` | Dodo Payments. Test mode for staging, live mode for production                     |
-| `DODO_LAUNCH_PRODUCT_ID`, `DODO_PRO_PRODUCT_ID`         | The two products you create there, with the prices in `packages/core/src/plans.ts` |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`              | Google Cloud Console. Optional: without them there is no Google button             |
+| Name                                                    | Where it comes from                                                                    |
+| ------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `BETTER_AUTH_SECRET`                                    | `openssl rand -base64 32`                                                              |
+| `PLAY_SESSION_SECRET`                                   | `openssl rand -base64 32`, another one                                                 |
+| `ANTHROPIC_API_KEY`                                     | Claude Console. Set a monthly spending limit there too                                 |
+| `RESEND_API_KEY`, `EMAIL_FROM`                          | Resend, after you verified your domain there                                           |
+| `DODO_PAYMENTS_API_KEY`, `DODO_PAYMENTS_WEBHOOK_SECRET` | Dodo Payments. Test mode for staging, live mode for production                         |
+| `DODO_LAUNCH_PRODUCT_ID`, `DODO_PRO_PRODUCT_ID`         | The two products you create there, with the prices in `packages/core/src/plans.ts`     |
+| `ADMIN_EMAILS`                                          | Your own sign-in address, or several with commas. It opens `/admin`, for hiding bosses |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`              | Google Cloud Console. Optional: without them there is no Google button                 |
 
 `STATUS.md` has the exact addresses that Google and Dodo Payments ask for. Use different values for
 staging and production, so that a mistake on staging cannot reach real customers.
@@ -122,10 +122,10 @@ use two deployments: first ship code that no longer needs it, and remove it in a
 
 ## Making the repository private
 
-1. **Code scan.** CodeQL is free for public repositories only, so the `Code scan` job stops working and
-   `CI passed` turns red. Either pay for GitHub Code Security, if your GitHub plan offers it, or replace that
-   job. In both cases, change it _before_ you switch. If you replace it, also remove the "code scanning"
-   rule from the ruleset for `main`, or no pull request can be merged.
+1. **Code scan.** GitHub gives its scanner (CodeQL) only to public repositories. When the repository is
+   private, the `Code scan` job uses Semgrep instead, without any change by you. It is free, but finds
+   less than CodeQL. Remove the "code scanning" rule from the ruleset for `main` _before_ you switch, or no
+   pull request can be merged.
 2. **Branch rules.** GitHub enforces rules on private repositories only on a paid plan. On the free plan,
    check `CI passed` yourself before each merge.
 3. **Secret scan.** Ours (gitleaks, in CI) keeps working. GitHub's own one stops.

@@ -11,7 +11,9 @@ export const prizeSchema = z.strictObject({
     .trim()
     .min(1, 'Write a code here')
     .max(64)
-    .regex(/^[\x21-\x7e]+$/, 'Use letters, numbers and signs, without spaces'),
+    .regex(/^[\x21-\x7e]+$/, 'Use letters, numbers and signs, without spaces')
+    // Mail apps turn these into links, and the email comes from us.
+    .refine((code) => !/\/|\w\.[a-z]{2}/i.test(code), 'Write only the code, not a link'),
 });
 export type Prize = z.infer<typeof prizeSchema>;
 

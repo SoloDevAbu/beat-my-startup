@@ -14,6 +14,7 @@ import { devInbox } from './dev-inbox.ts';
 import { devPayments } from './dev-payments.ts';
 import { devSites } from './dev-sites.ts';
 import { embedHeaders, embedPages } from './embed.ts';
+import { logError } from './log.ts';
 import { myGames } from './my-games.ts';
 import { playRoutes } from './plays.ts';
 import { prizes } from './prizes.ts';
@@ -88,7 +89,7 @@ export function createApp(getServices: (env: Env) => Services) {
     if (error instanceof HTTPException && error.status < 500) {
       return fail(c, error.status, 'invalid-request', 'This request was refused.');
     }
-    console.error(error);
+    logError(error);
     return fail(c, 500, 'internal', 'Something went wrong. Please try again.');
   });
   return app;

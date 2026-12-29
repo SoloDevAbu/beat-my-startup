@@ -119,6 +119,24 @@ it.each([
   expect((await row('adas-boss'))?.revision).toBe(1);
 });
 
+it.each([
+  ['an insult', 'You idiot', { bossName: 'You idiot' }],
+  ['a link', 'See www.evil.com', { enrageLine: 'See www.evil.com' }],
+  ['hate as a name', 'Muslims', { productName: 'Muslims', introLine: 'Muslims are evil' }],
+  ['a link as the name of the product', 'evil.com/login', { productName: 'evil.com/login' }],
+  [
+    'a rude attack',
+    'Kill yourself',
+    { attacks: sampleBoss.attacks.map((attack) => ({ ...attack, label: 'Kill yourself' })) },
+  ],
+])('refuses a boss with %s, and says which text it is', async (_name, unsafe, change) => {
+  const json = { revision: 1, config: { ...sampleBoss, ...change } };
+  const response = await ada.request('/api/my/games/adas-boss', { method: 'PUT', json });
+  expect(response.status).toBe(400);
+  expect(apiErrorSchema.parse(await response.json()).error.message).toContain(`“${unsafe}”`);
+  expect((await row('adas-boss'))?.revision).toBe(1);
+});
+
 it('refuses new insults and links, but not text that was already there', async () => {
   const maker = api.browser();
   await api.makeDraft(maker, 'polite', 'https://app.example.com/');
@@ -130,6 +148,10 @@ it('refuses new insults and links, but not text that was already there', async (
   expect(await refused.json()).toMatchObject({
     error: { message: expect.stringContaining('Go to spam-site.com for more') },
   });
+  const named = { ...sampleBoss, productName: 'Muslims' };
+  await api.db.update(games).set({ config: named }).where(eq(games.slug, 'polite'));
+  expect((await save({ ...named, introLine: 'Muslims are evil' })).status).toBe(400);
+  await api.db.update(games).set({ config: old }).where(eq(games.slug, 'polite'));
   // The new name of the product does not become an allowed text by itself.
   expect((await save({ ...old, productName: 'spam-site.com' })).status).toBe(400);
   expect((await save({ ...old, defeatLine: 'You beat example.com!' })).status).toBe(200);

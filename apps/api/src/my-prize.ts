@@ -5,6 +5,7 @@ import { and, asc, count, eq, isNotNull } from 'drizzle-orm';
 import { type Context, Hono } from 'hono';
 import { loadEntitlements } from './billing.ts';
 import { type AppEnv, fail, readJson } from './context.ts';
+import { findUnsafeText, refuseText } from './text-rules.ts';
 
 /** Mounted in `my-games.ts`, behind the check that the game belongs to the maker. */
 export const myPrize = new Hono<AppEnv>();
@@ -40,6 +41,8 @@ myPrize.put('/:slug/prize', async (c) => {
   if (!official) {
     return fail(c, 403, 'domain-not-verified', 'First prove that this is your site.');
   }
+  const unsafe = findUnsafeText(c.get('game'), [prize.label]);
+  if (unsafe !== undefined) return refuseText(c, unsafe);
   await createDb(c.env.DB)
     .insert(prizes)
     .values({ gameId: id, ...prize })
