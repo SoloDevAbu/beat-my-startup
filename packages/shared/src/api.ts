@@ -51,6 +51,8 @@ export const publicGameSchema = z.object({
   showBranding: z.boolean(),
   /** Only says that a prize exists. The code itself never appears here. */
   hasPrize: z.boolean(),
+  /** What winners get, such as "30% off". Null without a prize. */
+  prizeLabel: z.string().nullable(),
   /** Whether winners are asked for their email. */
   collectsEmail: z.boolean(),
 });

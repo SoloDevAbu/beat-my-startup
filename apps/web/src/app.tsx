@@ -5,6 +5,7 @@ import { EditPage } from './edit-page.tsx';
 import { GamePage } from './game-page.tsx';
 import { ConfirmLoginPage, LoginPage } from './login-page.tsx';
 import { PricingPage } from './pricing-page.tsx';
+import { PrizePage } from './prize-page.tsx';
 import { ThanksPage } from './thanks-page.tsx';
 
 function Home() {
@@ -44,6 +45,7 @@ export function App() {
       <Route path="/login/confirm" component={ConfirmLoginPage} />
       <Route path="/dashboard" component={DashboardPage} />
       <Route path="/pricing" component={PricingPage} />
+      <Route path="/prize" component={PrizePage} />
       <Route path="/thanks" component={ThanksPage} />
       <Route component={NotFound} />
     </Switch>

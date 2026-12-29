@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { SKILLS, simulate } from '@bms/game/testing';
 import { type BossConfig, bossConfigSchema } from '@bms/shared';
+import { DEMO_BOSSES } from '@bms/shared/demo';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { toBossConfig } from './boss/config.ts';
 import { draftTexts } from './boss/draft.ts';
@@ -80,6 +81,16 @@ describe('the ten saved sites', () => {
       ['TableNest', '#5f0f40'],
       ['Pulseboard', '#8c28bd'],
     ]);
+  });
+
+  it('become exactly the demo bosses, brand colors included', async () => {
+    const { bosses } = await makeAll();
+    // The name comes from the page. The demo bosses have their own, because real products use these.
+    const demos = DEMO_BOSSES.map(({ config }, i) => ({
+      ...config,
+      productName: facts[i]?.productName,
+    }));
+    expect(bosses).toEqual(demos);
   });
 
   it.each([

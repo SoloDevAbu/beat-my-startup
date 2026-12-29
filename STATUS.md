@@ -28,9 +28,15 @@ requests before starting anything.
   under `/api/dev/payments` (local only) can also renew, cancel, fail and refund.
 - Makers with Pro can put a boss on their own site with the code on its edit page. It opens
   `/embed/:slug` in a sandboxed frame. A browser test proves that the frame cannot reach the page around it.
+- Prizes: a maker with Launch or Pro and a proven site sets a prize on the edit page. A winner gets the
+  code only after the server accepted the win and the link in an email was opened (`/prize`). Winners who
+  say yes to news are in a CSV for the maker. `/my-data/:id` stops the news or deletes the data. A job
+  in `apps/api/src/worker.ts` deletes unproven addresses every night.
+  No page shows the claim form (`apps/web/src/claim-prize.tsx`) yet: it goes on the end screen of the fight.
 - A boss with `sponsored_until` in the future is marked as sponsored in the API. No page sets it yet.
 - A maker proves that a site is theirs with a meta tag or a DNS TXT record, in the editor. Their games
   of that page then lose the "Unofficial" label. Tested with made-up sites, not with a real one.
+- Ten made-up demo bosses can be played, such as `/g/demo` and `/g/noise-hydra`.
 - After a fight, players can share the link and a clip of that fight (`apps/web/src/clip.ts`). Chrome and
   Safari should make MP4, Firefox makes WebM. Where recording or a share menu is missing, the page saves
   the clip, copies the link or leaves the button out. Turning the phone during a fight drops the clip.
@@ -71,7 +77,9 @@ requests before starting anything.
 3. Phase 6 (in progress): accounts and dashboard.
 4. Phase 5 (in progress): score cards, leaderboards and the weekly featured page.
 5. Phase 7 (in progress): Dodo Payments, prize codes, player emails, CSV export and embed.
-6. Staging and production workflows, rollback steps and the backup guide are part of Phase 8.
+6. The first deployment to staging, with `docs/DEPLOY.md`. The workflows for deploying, rolling back and
+   weekly backups are written, but never ran against a real Cloudflare account. The check of a running
+   site and the restore of a copy worked on a local one.
 
 ## How to run it
 

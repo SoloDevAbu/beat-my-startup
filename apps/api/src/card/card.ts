@@ -1,8 +1,8 @@
 import type { PublicGame } from '@bms/shared';
+import { SPRITES } from '@bms/shared/sprites';
 import { fit, lineHeight, PixelCanvas, textWidth } from './canvas.ts';
 import { GLYPH, toPixelText } from './font.ts';
 import { encodePng } from './png.ts';
-import { SPRITES } from './sprites.ts';
 
 /** The size that social networks ask for. */
 export const CARD_SIZE = { width: 1200, height: 630 } as const;

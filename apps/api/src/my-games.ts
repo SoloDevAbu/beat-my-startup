@@ -20,6 +20,7 @@ import { loadEntitlements } from './billing.ts';
 import { type AppEnv, fail, readJson } from './context.ts';
 import { sign } from './hash.ts';
 import { getMaker, ownsGame } from './maker.ts';
+import { myPrize } from './my-prize.ts';
 import { useLimit } from './rate-limit.ts';
 
 type Game = typeof games.$inferSelect;
@@ -77,6 +78,8 @@ myGames.use('/:slug/*', async (c, next) => {
   c.set('game', game);
   return next();
 });
+
+myGames.route('/', myPrize);
 
 myGames.get('/:slug', async (c) => c.json(toMyGame(c.get('game'), await paidBy(c))));
 
