@@ -43,8 +43,9 @@ requests before starting anything.
   pre-written content and with hand-written answers in place of the AI. One of them tries to give
   the AI orders. Simulated players can beat all of them, and lose when they stand
   still.
-- CI (`.github/workflows/ci.yml`) runs 7 jobs in parallel: types and lint, unit and database tests,
-  build and size, browser tests at phone and desktop size with an accessibility check, secret scan,
+- CI (`.github/workflows/ci.yml`) runs 8 jobs in parallel: types and lint, unit and database tests,
+  build and size, browser tests at phone and desktop size with an accessibility check,
+  shared links in Firefox and WebKit, secret scan,
   dependency scan and code scan. `CI passed` is green only when all of them are.
   A full run took 3 min 4 s. When GitHub is busy, jobs can wait several minutes to start.
 - Proof that CI catches broken changes: PR 5 (type error), PR 6 (failing test) and PR 7 (fake secret)
@@ -69,7 +70,8 @@ Needs Node 22.19 or newer. No keys are needed.
     pnpm preview    # http://localhost:8787, the built app as one Worker
 
 Checks: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm check-migrations`, `pnpm build` and
-`pnpm e2e`. The last one needs `pnpm exec playwright install chromium` once. `pnpm format` fixes
+`pnpm e2e`. The last one needs `pnpm exec playwright install chromium` once. `pnpm e2e:browsers` tests
+shared links in Firefox and WebKit, and needs `pnpm exec playwright install firefox webkit`. `pnpm format` fixes
 formatting.
 
 After a change in `packages/db/src/schema.ts`, run `pnpm --filter @bms/db generate --name <what_changed>`
