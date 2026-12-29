@@ -162,6 +162,11 @@ select {
   }
 }
 
+.stage a,
+.stage .link {
+  color: var(--paper);
+}
+
 .stage h1:focus {
   outline: none;
 }
@@ -256,6 +261,10 @@ legend {
   font:
     bold 1.75rem ui-monospace,
     monospace;
+}
+
+.stage .actions {
+  justify-content: center;
 }
 
 .snippet {
