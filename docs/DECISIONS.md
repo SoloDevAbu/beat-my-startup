@@ -86,7 +86,7 @@ Newest last. Each entry says what was chosen and why.
     the title, preview tags, a readable start and the game data, so the app needs no second request.
     `pnpm dev` serves that page without this step. Use `pnpm preview` to see it.
 37. **We draw preview pictures ourselves, in pixels, as PNG files.** The usual libraries add megabytes to
-    the Worker and need a font file. Ours are about 5 kB. The font has only Latin letters, so a name in
+    the Worker and need a font file. Ours are about 10 kB. The font has only Latin letters, so a name in
     another script is replaced on the picture, but not in the title and description next to it.
 38. **A person's daily limit counts games, a network's limit counts tries.** A mistyped address
     should not cost a game. Clearing cookies gives new games, so the network limit is the real
@@ -157,18 +157,30 @@ Newest last. Each entry says what was chosen and why.
     only shows that the page works without clips there.
 67. **`SERVICES=real` starts only when every setting is there**, and the error names what is missing.
     Half a setup, such as real payments with fake emails, would take money and then fail people.
-68. **Admins are named in the `ADMIN_EMAILS` setting, not in the database.** No bug in the app can then
+68. **All art is drawn by our own code** (`packages/game/src/art`), not loaded from picture files. Any
+    brand colors work, the download stays small and nothing has a third-party license. Bosses are 72 by
+    72 pixels, and one art pixel is 2 by 2 world units everywhere.
+69. **Warnings are drawn into a layer of 180 by 320 pixels** that is scaled up with hard edges. They get the
+    pixel look, and it costs less than drawing them at full size.
+70. **The pixel font writes only letters that it has.** A boss with a Japanese name, for example, uses
+    the system font instead of showing gaps.
+71. **Marked shots follow the laser sweep.** Before, an average simulated player was almost never hit,
+    because one side of the screen was always safe.
+72. **All sound is made while playing, with the browser's own audio.** No sound files, no licenses and
+    nothing to download. A boss always gets the same song, from its body, name and arena.
+73. **A clip has the sound that the player hears.** Someone who muted the fight gets a silent clip.
+74. **Admins are named in the `ADMIN_EMAILS` setting, not in the database.** No bug in the app can then
     make someone an admin. To everyone else the admin API looks like it does not exist.
-69. **A removal request hides nothing by itself.** Anyone can send one, so an admin looks first and
+75. **A removal request hides nothing by itself.** Anyone can send one, so an admin looks first and
     hides the game with one click. A restored game comes back as a draft, and a demo
     boss comes back published.
-70. **A hidden boss blocks its page, not the whole website.** Nobody can publish another boss about the
+76. **A hidden boss blocks its page, not the whole website.** Nobody can publish another boss about the
     same page until they prove that the site is theirs. A block on the whole host would also stop
     unrelated products on hosts such as github.com. Bosses already published stay, and the admin's
     search lists them. Someone who writes the address in another way, such as an encoded letter, can get
     past this, and an admin then hides that boss too.
-71. **The content rules for AI text also count for makers.** The server refuses to save a boss or a prize
+77. **The content rules for AI text also count for makers.** The server refuses to save a boss or a prize
     with an insult, politics or a link, and says which text it is. Without this, our site and our emails
     could carry any message. The filter knows only English and misses things, so an admin can still hide a boss.
-72. **A private repository is scanned by Semgrep instead of CodeQL**, because GitHub charges for CodeQL
+78. **A private repository is scanned by Semgrep instead of CodeQL**, because GitHub charges for CodeQL
     there. The job switches by itself.

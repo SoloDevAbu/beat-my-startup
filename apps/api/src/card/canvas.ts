@@ -1,4 +1,4 @@
-import { GLYPH, GLYPHS } from './font.ts';
+import { GLYPH, GLYPHS } from '@bms/game/art';
 
 /** A small picture made of palette numbers. Drawing outside of it does nothing. */
 export class PixelCanvas {

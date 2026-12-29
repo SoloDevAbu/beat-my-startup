@@ -99,6 +99,39 @@ select {
   overflow: hidden;
 }
 
+/* The health bar of the fight leaves this corner free. */
+.stage-sound {
+  position: fixed;
+  top: max(4px, env(safe-area-inset-top));
+  right: max(4px, env(safe-area-inset-right));
+  width: 44px;
+  height: 44px;
+  padding: 10px;
+  border: 0;
+  color: inherit;
+  background: none;
+  cursor: pointer;
+}
+
+.stage-sound svg {
+  display: block;
+  width: 24px;
+  fill: currentColor;
+}
+
+.stage-calm {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  font-size: 1rem;
+}
+
+.stage-calm input {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
 /* Low enough to keep the boss in view. */
 .stage-screen {
   display: flex;
@@ -126,7 +159,13 @@ select {
 
 /* The result is long enough to cover the boss, so it needs a calm background. */
 .stage-screen.result {
+  padding-top: max(10vh, 4rem);
   background: rgb(10 12 18 / 94%);
+}
+
+/* The name form and the board arrive late. From the top down, they do not move the buttons above. */
+.stage-screen.result::before {
+  content: none;
 }
 
 @media (max-height: 30rem) {
@@ -259,6 +298,12 @@ legend {
 
 .stage .actions {
   justify-content: center;
+}
+
+/* One under the other, so that a button that arrives late does not move the first ones. */
+.stage-screen.result > .actions {
+  flex-direction: column;
+  gap: 0.75rem;
 }
 
 .snippet {

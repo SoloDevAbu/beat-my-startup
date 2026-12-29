@@ -50,9 +50,12 @@ requests before starting anything.
   games there.
 - Fake AI (`packages/ai/src/fake.ts`), email and payments (`apps/api/src/fakes`). The API gets every
   service from `apps/api/src/services.ts`. No page uses them yet.
-- The boss fight in `packages/game`, drawn with plain shapes: 12 attacks, 3 stages, touch, mouse and
-  keyboard. `/g/demo` plays it, with simple start and end screens. Results are not sent to the server
-  yet. In that folder, `pnpm playground` opens it alone at
+- The boss fight in `packages/game`: 12 attacks, 3 stages, touch, mouse and keyboard. It is drawn as
+  pixel art by our own code in `packages/game/src/art`: 8 bosses, 6 arenas and 12 thrown things, in the
+  maker's colors. There are no picture files.
+  Music and effects are made while playing (`packages/game/src/sound`). Every body has its own song,
+  which gets faster and fuller with each stage. The fight has a mute button and a switch for less motion.
+  `/g/demo` plays it, with simple start and end screens. In that folder, `pnpm playground` opens it alone at
   http://localhost:5180 (`dev/main.ts` lists the options) and `pnpm balance` shows how simulated
   players do.
 - The site reader in `packages/ai/src/site`: opens a public website safely and finds the product's
@@ -77,7 +80,7 @@ requests before starting anything.
 
 ## Next
 
-1. Phase 4: art and sound. Phase 2 (the fight) is done and passed its fun check.
+1. A play test with real people on real phones. Phase 2 (the fight) and Phase 4 (art and sound) are done.
 2. Phase 3 (in progress): website URL to boss.
 3. Phase 6 (in progress): accounts and dashboard.
 4. Phase 5 (in progress): score cards, leaderboards and the weekly featured page.
@@ -114,7 +117,8 @@ and commit the migration. Never edit a migration that is already on `main`.
   refund both plans in Dodo's test mode.
 - The fight's balance is an estimate from simulated players (`pnpm balance` in `packages/game`). It
   assumes that new players improve over about six tries. Only a test with real people can confirm it.
-- The fight has no sound yet, and its shapes are placeholders until Phase 4.
+- Nobody has listened to the music and effects yet. We only measured that they play, stay below the
+  maximum volume, and go into clips. The frame rate was not measured on a real phone.
 - The browser tests lose a fight on purpose. No browser test wins one yet.
 - The code scan (CodeQL) and GitHub's own secret scanning are free only while the repo is public.
   In a private one the code scan switches to Semgrep, and the gitleaks secret scan keeps working. See

@@ -104,6 +104,13 @@ const SPELLED: Readonly<Record<string, string>> = {
   '—': '-',
   '·': '-',
   '|': '/',
+  '•': '-',
+  '«': '"',
+  '»': '"',
+  '…': '...',
+  // Spanish opening marks. The closing ones say the same.
+  '¡': '',
+  '¿': '',
 };
 
 /**
@@ -122,4 +129,23 @@ export function toPixelText(text: string): string | null {
     .replace(/\s+/g, ' ')
     .trim();
   return plain && [...plain].every((letter) => GLYPHS.has(letter)) ? plain : null;
+}
+
+/** Breaks text from `toPixelText` into lines, at spaces when it can. */
+export function wrapPixelText(text: string, letters: number): string[] {
+  const lines: string[] = [];
+  let line = '';
+  for (let word of text.split(' ')) {
+    if (line && line.length + 1 + word.length <= letters) {
+      line += ` ${word}`;
+      continue;
+    }
+    if (line) lines.push(line);
+    while (word.length > letters) {
+      lines.push(word.slice(0, letters));
+      word = word.slice(letters);
+    }
+    line = word;
+  }
+  return [...lines, line];
 }
