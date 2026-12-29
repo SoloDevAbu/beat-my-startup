@@ -17,6 +17,7 @@ import { myGames } from './my-games.ts';
 import { playRoutes } from './plays.ts';
 import { prizes } from './prizes.ts';
 import { gamePages, publicGames } from './public-games.ts';
+import { playNames } from './scores.ts';
 import type { Env, Services } from './services.ts';
 import { winnerData } from './winner-data.ts';
 
@@ -60,6 +61,7 @@ export function createApp(getServices: (env: Env) => Services) {
   app.route('/my-data', winnerData);
   app.route('/api/my/account', account);
   app.route('/api/webhooks/payments', paymentWebhook);
+  app.route('/api/plays/name', playNames);
   app.route('/api', playRoutes);
 
   app.get('/api/me', async (c) => {
