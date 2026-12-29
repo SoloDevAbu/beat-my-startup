@@ -140,3 +140,12 @@ Newest last. Each entry says what was chosen and why.
     could not be restored, because rows came before the tables they point to.
 60. **The ten demo bosses are products that do not exist.** We searched for each name. The demos are
     normal games in the database, so every page and test treats them like real ones.
+61. **Every winner of a game gets the same code, and it is sent once per email address.** Shops
+    limit how often a code works, and we cannot make codes for them. A winner keeps the code they won when
+    the maker changes it.
+62. **News from the maker is asked for after the prize is open, never with it.** Only the owner of the
+    address can answer there, and the prize does not depend on the answer. Makers get only the emails of
+    people who said yes, and otherwise only a number.
+63. **Players manage their data with a link, without an account.** It holds a random id and works for
+    one-click unsubscribe in mail apps. Addresses that nobody proves are deleted every night once their
+    link is a day old.

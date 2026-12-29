@@ -10,7 +10,7 @@
     "directory": "../web/dist",
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*", "/g/*", "/embed/*"]
+    "run_worker_first": ["/api/*", "/g/*", "/embed/*", "/my-data/*"]
   },
   "d1_databases": [
     {
@@ -20,6 +20,8 @@
       "migrations_dir": "../../packages/db/migrations"
     }
   ],
+  // Removes personal data that is not needed any more, every night.
+  "triggers": { "crons": ["17 3 * * *"] },
   // SERVICES is not set here on purpose: the dev script passes `fake`, so a deployment never can.
   "dev": { "port": 8787 },
   // The two real websites. docs/DEPLOY.md says how to fill in the marked values. Keys never go here.

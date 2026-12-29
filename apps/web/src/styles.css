@@ -242,3 +242,12 @@ legend {
   overflow-wrap: anywhere;
   user-select: all;
 }
+
+.prize-code {
+  display: block;
+  margin: 1rem 0;
+  padding: 1rem;
+  border: 2px dashed;
+  font-size: 1.5rem;
+  overflow-wrap: anywhere;
+}
