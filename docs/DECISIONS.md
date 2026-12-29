@@ -8,8 +8,7 @@ Newest last. Each entry says what was chosen and why.
    before it accepts a new release (`minimumReleaseAge`), as a guard against malicious packages.
 3. **Packages export TypeScript source.** Vite, Vitest and Wrangler all read it, so internal
    packages need no build step.
-4. **Turborepo** runs tasks and skips packages whose inputs did not change. CI will save its cache
-   between runs once the checks are slow enough to need it.
+4. **Turborepo** runs tasks and skips packages whose inputs did not change, also between CI runs.
 5. **The game measures and the server scores.** The game reports facts (time, damage, hits). The
    server calculates the score with `packages/core`, so a browser can never send a score.
 6. **The page owns the start and end screens.** The game package has only the fight, the HUD and
@@ -32,3 +31,8 @@ Newest last. Each entry says what was chosen and why.
     error, so a bad deployment can never quietly run on fakes.
 15. **Database tests use Miniflare directly.** Cloudflare's Vitest plugin does not support Vitest 5
     yet. Miniflare runs the same D1 engine.
+16. **CI installs gitleaks as a checked binary and uses `pnpm audit`.** This needs fewer third-party
+    actions. High and critical dependency problems block a PR, lower ones do not.
+17. **`CI passed` stands for every CI job.** It fails unless all of them succeeded, so jobs can be
+    added or renamed without changing the repository settings. Code scan findings are the exception:
+    that job only reports them, so a separate rule on `main` blocks high and critical ones.
