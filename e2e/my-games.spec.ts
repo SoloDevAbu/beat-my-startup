@@ -39,7 +39,7 @@ test('a maker edits a draft, signs in, publishes it and deletes it', async ({ pa
   await expect(page.getByLabel('Boss name')).toBeVisible();
   page.once('dialog', (dialog) => dialog.accept());
   await button(page, 'Delete this boss').click();
-  await expect(page.getByText('Nobody to fight yet.')).toBeVisible();
+  await expect(page.getByText('Nothing to play yet.')).toBeVisible();
 
   page.once('dialog', (dialog) => dialog.accept());
   await button(page, 'Delete my account').click();
