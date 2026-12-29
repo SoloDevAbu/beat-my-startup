@@ -120,3 +120,8 @@ Newest last. Each entry says what was chosen and why.
 51. **An embedded boss has its own address, `/embed/:slug`.** Only that page may be framed by other
     sites. The server sends the sandbox rules too, so a maker cannot drop them from the copied code. When
     Pro ends, the frame shows a link to the normal page instead of the game.
+52. **Difficulty is tuned for a player who improves.** "Wins within 3 to 6 tries" is measured with a
+    simulated player that starts as a beginner and is average on the sixth try. A bot that is average
+    from the start wins a normal boss in about 2 tries.
+53. **Green shows only the next safe place in full.** With several walls or rings on the way, a full mark
+    for a later one led players into the first one.

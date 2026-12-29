@@ -55,11 +55,16 @@ export type ZoneShape =
       gaps: number[];
       gapHalf: number;
     }
-  /** Warnings only. The danger arrives as bullets or as the boss itself. */
-  | { shape: 'lane'; x: number; half: number }
+  /**
+   * Warnings only. The danger arrives as bullets or as the boss itself. Lanes and gaps stay marked
+   * until the bullets have passed, and `launch` is when those start, in seconds from the beginning.
+   */
+  | { shape: 'lane'; x: number; half: number; launch: number }
   | { shape: 'fan'; x: number; y: number; angle: number; half: number }
-  | { shape: 'charge-up'; x: number; y: number }
-  | { shape: 'gap'; x: number; half: number };
+  | { shape: 'charge-up'; look: 'ring' }
+  | { shape: 'charge-up'; look: 'spiral'; angle: number; spin: number; arms: number }
+  | { shape: 'charge-up'; look: 'homing'; angles: number[] }
+  | { shape: 'gap'; x: number; half: number; launch: number; speed: number };
 
 export type Zone = ZoneTimes & ZoneShape;
 
@@ -75,6 +80,8 @@ export type SimEvent =
   /** The player dashed through danger and now fires three times as much. */
   | { type: 'counter'; x: number; y: number }
   | { type: 'stage'; stage: 2 | 3 }
+  /** The boss is almost beaten and attacks without rest. */
+  | { type: 'last-stand' }
   | { type: 'over'; outcome: 'win' | 'lose' };
 
 export interface Player {
@@ -131,6 +138,7 @@ export interface Fight {
   hitsTaken: number;
   dashes: number;
   nextId: number;
+  lastStand: boolean;
   /** What happened in the last step. */
   events: SimEvent[];
 }

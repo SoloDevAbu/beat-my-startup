@@ -30,8 +30,16 @@ export const BOSS = {
   driftSpeed: 120,
 } as const;
 
+/** Share of the boss's health where stage 2, stage 3 and the last stand begin. */
+export const STAGE_HP = { second: 0.72, third: 0.4, lastStand: 0.16 } as const;
+
+/** Speeds and starting heights that the simulated players also need. */
+export const RAIN = { top: 150, speed: 430 } as const;
+export const RAM = { top: 104, speed: 1_150 } as const;
+export const WALL = { top: 170, speed: 235 } as const;
+
 export const TIMING = {
-  intro: 1.2,
+  intro: 1.5,
   /** Pause between stages: danger is cleared and the boss cannot be hurt. */
   stageShift: 1.4,
   /** After this the boss stops resting between attacks. */
