@@ -8,6 +8,9 @@
     "node": ">=22.19.0"
   },
   "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "preview": "turbo run build && pnpm --filter @bms/api dev",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
     "lint": "biome ci .",

@@ -1,0 +1,24 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "beat-my-startup",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-12-01",
+  // The site reader opens addresses from strangers, so our own domain gets no special route.
+  "compatibility_flags": ["global_fetch_strictly_public"],
+  // The web app is served by the same Worker, so pages and API share one origin.
+  "assets": {
+    "directory": "../web/dist",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "beat-my-startup-local",
+      "database_id": "local",
+      "migrations_dir": "../../packages/db/migrations"
+    }
+  ],
+  // SERVICES is not set here on purpose: the dev script passes `fake`, so a deployment never can.
+  "dev": { "port": 8787 }
+}

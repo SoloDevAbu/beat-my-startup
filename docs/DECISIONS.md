@@ -26,11 +26,17 @@ Newest last. Each entry says what was chosen and why.
     use the pre-written content.
 12. **Game types have their own entry, `@bms/shared/game`.** They mention `HTMLElement`, which does
     not exist in Cloudflare Workers, so the API must not load them.
-13. **The site reader lives in `packages/ai`, not `apps/api`.** It has no server code: `fetch` and the
+13. **One Worker serves both the pages and the API.** They share an origin, so there is no CORS and
+    cookies stay simple. In development, Vite serves the pages and passes `/api` to the Worker.
+14. **Fake services must be asked for by name** (`SERVICES=fake`). A missing or wrong value is an
+    error, so a bad deployment can never quietly run on fakes.
+15. **Database tests use Miniflare directly.** Cloudflare's Vitest plugin does not support Vitest 5
+    yet. Miniflare runs the same D1 engine.
+16. **The site reader lives in `packages/ai`, not `apps/api`.** It has no server code: `fetch` and the
     DNS lookup are passed in, so it is tested without a network.
-14. **Every name is looked up before it is opened, and again by `fetch`.** Workers cannot pin a
+17. **Every name is looked up before it is opened, and again by `fetch`.** Workers cannot pin a
     connection to a checked address. A name that changes in between is stopped by Cloudflare, which
     refuses private addresses for deployed Workers. Local development does not have that last guard.
-    IP addresses and unusual ports are refused outright. The API must set the
-    `global_fetch_strictly_public` flag and refuse our own domain, because Workers otherwise skip
+    IP addresses and unusual ports are refused outright. The API sets the
+    `global_fetch_strictly_public` flag and must refuse our own domain, because Workers otherwise skip
     Cloudflare's protection when they call their own zone.
