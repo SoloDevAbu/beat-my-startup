@@ -10,6 +10,7 @@ import { type AppEnv, fail } from './context.ts';
 import { createGame } from './create-game.ts';
 import { devInbox } from './dev-inbox.ts';
 import { devPayments } from './dev-payments.ts';
+import { devSites } from './dev-sites.ts';
 import { embedHeaders, embedPages } from './embed.ts';
 import { myGames } from './my-games.ts';
 import { playRoutes } from './plays.ts';
@@ -46,6 +47,7 @@ export function createApp(getServices: (env: Env) => Services) {
   app.on(['GET', 'POST'], '/api/auth/*', (c) => c.get('auth').handler(c.req.raw));
   app.route('/api/dev/inbox', devInbox);
 
+  app.route('/api/dev/sites', devSites);
   app.route(
     '/api/dev/payments',
     devPayments((request, env) => app.fetch(request, env)),

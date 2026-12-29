@@ -26,6 +26,10 @@ requests before starting anything.
   under `/api/dev/payments` (local only) can also renew, cancel, fail and refund.
 - Makers with Pro can put a boss on their own site with the code on its edit page. It opens
   `/embed/:slug` in a sandboxed frame. A browser test proves that the frame cannot reach the page around it.
+- Prizes: a maker with Launch or Pro and a proven site sets a prize on the edit page. A winner gets the
+  code only after the server accepted the win and the link in an email was opened (`/prize`). Winners who
+  say yes to news are in a CSV for the maker. `/my-data/:id` stops the news or deletes the data. A job
+  in `apps/api/src/worker.ts` deletes unproven addresses every night.
 - A boss with `sponsored_until` in the future is marked as sponsored in the API. No page sets it yet.
 - A maker proves that a site is theirs with a meta tag or a DNS TXT record, in the editor. Their games
   of that page then lose the "Unofficial" label. Tested with made-up sites, not with a real one.
