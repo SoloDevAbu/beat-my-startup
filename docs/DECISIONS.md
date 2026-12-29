@@ -72,3 +72,13 @@ Newest last. Each entry says what was chosen and why.
     without AI.** A wrong joke there hurts people. This can change after tests with the real model.
 31. **The text filter is only a first line.** It knows English and misses things, so games stay
     unlisted until their owner is verified, and people can report them.
+32. **A person's daily limit counts games, a network's limit counts tries.** A mistyped address
+    should not cost a game. Clearing cookies gives new games, so the network limit is the real
+    guard. It is higher because an office shares one address.
+33. **Only AI bosses about pages we could read are saved for reuse**, for 30 days, in `site_bosses`.
+    Otherwise a short outage of the AI or the site would decide what everyone gets. What a maker
+    edits is never reused for others.
+34. **With fake services, real websites are still opened.** Reading a site needs no key. Names ending
+    in `.example` never exist, so those give made-up sites for tests.
+35. **One day may use at most a fifth of the monthly AI money.** Limits per network can be passed by
+    someone with many addresses. This keeps such a day from ending AI bosses for the month.

@@ -2,10 +2,13 @@ import { createDb, games } from '@bms/db';
 import { type Me, publicGameSchema, slugSchema } from '@bms/shared';
 import { and, eq } from 'drizzle-orm';
 import { Hono } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
+import { csrf } from 'hono/csrf';
 import { HTTPException } from 'hono/http-exception';
 import { secureHeaders } from 'hono/secure-headers';
 import { createAuth, getSession, googleIsSetUp } from './auth.ts';
 import { type AppEnv, fail } from './context.ts';
+import { createGame } from './create-game.ts';
 import { devInbox } from './dev-inbox.ts';
 import { myGames } from './my-games.ts';
 import type { Env, Services } from './services.ts';
@@ -39,6 +42,8 @@ export function createApp(getServices: (env: Env) => Services) {
       googleSignIn: googleIsSetUp(c.env),
     } satisfies Me);
   });
+
+  app.post('/api/games', csrf(), bodyLimit({ maxSize: 8_000 }), createGame);
 
   app.get('/api/games/:slug', async (c) => {
     const slug = slugSchema.safeParse(c.req.param('slug'));
