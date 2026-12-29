@@ -49,9 +49,9 @@ it('gives every fight its own session, ready before a restart', async () => {
   await saver.prepare();
   expect(saver.begin()).toBe(1);
   await vi.runAllTimersAsync();
-  expect(await saver.finish(stats)).toEqual(receipt);
+  expect(await saver.finish({ stats })).toEqual(receipt);
   expect(saver.begin()).toBe(2);
-  await saver.finish(stats);
+  await saver.finish({ stats });
   expect(submit.mock.calls.map(([play]) => play.token)).toEqual(['token-1', 'token-2']);
 });
 
@@ -60,7 +60,7 @@ it('sends the same result again after a lost answer', async () => {
   saver.begin();
   submit.mockRejectedValueOnce(new TypeError('Failed to fetch'));
   submit.mockRejectedValueOnce(new ApiRequestError('internal', 'Something went wrong.'));
-  const saved = saver.finish(stats);
+  const saved = saver.finish({ stats });
   await vi.runAllTimersAsync();
   expect(await saved).toEqual(receipt);
   expect(new Set(submit.mock.calls.map(([play]) => play.token))).toEqual(new Set(['token-1']));
@@ -70,7 +70,7 @@ it('does not repeat a result that the server refused', async () => {
   await saver.prepare();
   saver.begin();
   submit.mockRejectedValue(new ApiRequestError('invalid-request', 'No.'));
-  expect(await saver.finish(stats)).toBeNull();
+  expect(await saver.finish({ stats })).toBeNull();
   expect(submit).toHaveBeenCalledTimes(1);
 });
 
@@ -80,11 +80,11 @@ it('plays without a session, and gets one for the fight after it', async () => {
   create.mockRejectedValueOnce(new TypeError('Failed to fetch'));
   expect(saver.begin()).toBeGreaterThanOrEqual(0);
   await vi.runAllTimersAsync();
-  expect(await saver.finish(stats)).toBeNull();
+  expect(await saver.finish({ stats })).toBeNull();
   expect(submit).not.toHaveBeenCalled();
   await vi.runAllTimersAsync();
   saver.begin();
-  expect(await saver.finish(stats)).toEqual(receipt);
+  expect(await saver.finish({ stats })).toEqual(receipt);
 });
 
 it('never uses a session that could run out during the fight', async () => {

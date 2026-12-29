@@ -25,6 +25,10 @@ const POSSIBLE = {
   minMsBetweenDashes: 900,
 } as const;
 
+/** False when the game would have ended after now, so that it was not really played. */
+export const isInTime = (durationMs: number, msSinceSessionStart: number): boolean =>
+  durationMs <= msSinceSessionStart + POSSIBLE.slackMs;
+
 /**
  * False for a result that the game cannot produce. This makes cheating harder, not impossible: a
  * browser can still send a believable lie.
@@ -32,7 +36,7 @@ const POSSIBLE = {
 export function isPlausible(stats: PlayStats, msSinceSessionStart: number): boolean {
   const { durationMs, bossDamagePermille, dashes, hitsTaken, outcome } = stats;
   return (
-    durationMs <= msSinceSessionStart + POSSIBLE.slackMs &&
+    isInTime(durationMs, msSinceSessionStart) &&
     durationMs <= POSSIBLE.maxFightMs &&
     bossDamagePermille <= (durationMs / 1_000) * POSSIBLE.maxDamagePermillePerSecond &&
     dashes <= durationMs / POSSIBLE.minMsBetweenDashes + 1 &&

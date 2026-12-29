@@ -1,7 +1,7 @@
 import { FakeAiProvider } from '@bms/ai';
 import { LIMITS } from '@bms/core';
 import { aiCalls, games, rateLimits, siteBosses } from '@bms/db';
-import { apiErrorSchema, createdGameSchema } from '@bms/shared';
+import { apiErrorSchema, createdGameSchema, gameWords } from '@bms/shared';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createSlug } from './create-game.ts';
@@ -100,7 +100,9 @@ describe('POST /api/games', () => {
       lookupTxt: async () => [],
     };
     api.services.site = createSiteAccess(network);
-    expect((await make(api.browser(), 'taskly.example')).config.bossName).toBe('The Deadline');
+    expect(gameWords((await make(api.browser(), 'taskly.example')).config).name).toBe(
+      'The Deadline',
+    );
     expect(await api.db.select().from(siteBosses)).toHaveLength(0);
   });
 
@@ -138,7 +140,7 @@ describe('POST /api/games', () => {
     expect(Number(response.headers.get('retry-after'))).toBeGreaterThan(80_000);
     expect(await errorOf(response)).toMatchObject({
       code: 'rate-limited',
-      message: 'That is enough bosses for today. Try again in 24 hours.',
+      message: 'That is enough new games for today. Try again in 24 hours.',
     });
     await make(api.browser(), 'one-more.example');
   });
@@ -202,7 +204,7 @@ describe('createSiteAccess', () => {
 describe('createSlug', () => {
   it.each([
     ['Café Taskly!', /^cafe-taskly-[a-z2-9]{8}$/],
-    ['日本', /^boss-[a-z2-9]{8}$/],
+    ['日本', /^game-[a-z2-9]{8}$/],
     ['a'.repeat(60), /^a{30}-[a-z2-9]{8}$/],
   ])('makes a web address from "%s"', (name, pattern) => {
     const slug = createSlug(name);

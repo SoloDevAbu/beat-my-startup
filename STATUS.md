@@ -96,8 +96,8 @@ played the maker and player steps. The frame rate on a phone and the fun of the 
   the seventh wins (`packages/game/src/merge`). It can be played alone: `pnpm playground` in
   `packages/game`, then http://localhost:5180/merge.html?set=music (`dev/merge.ts` lists the options).
   `pnpm merge-balance` shows how simulated players do: a new player first wins around try 3. There are
-  6 of about 48 picture sets. No page of the site uses it yet. Next: a game in the database can be a
-  merge game, then the editor, sharing and prizes, then the other sets.
+  6 of about 48 picture sets. Makers choose it on the home page, edit it, publish and share it. Next:
+  names and jokes from the AI, then the other sets, then the home page and a demo.
 
 ## Next
 

@@ -3,6 +3,8 @@
   "introLine": "Every hit starts with one hum.",
   "winLine": "Encore! The neighbors love it. Mostly.",
   "loseLine": "Too loud. The neighbors called.",
+  "arena": "rooftop",
+  "song": "blob",
   "items": [
     {
       "name": "Music note",

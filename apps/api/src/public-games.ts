@@ -1,6 +1,13 @@
 import { gameFeatures, plansOfGame } from '@bms/core';
 import { createDb, games } from '@bms/db';
-import { type Dare, dareText, type PublicGame, publicGameSchema, slugSchema } from '@bms/shared';
+import {
+  type Dare,
+  dareText,
+  gameWords,
+  type PublicGame,
+  publicGameSchema,
+  slugSchema,
+} from '@bms/shared';
 import { and, eq } from 'drizzle-orm';
 import { type Context, Hono } from 'hono';
 import { html, raw } from 'hono/html';
@@ -117,13 +124,14 @@ async function missingPage(c: Context<AppEnv>) {
 
 function gameHead(game: PublicGame, page: URL, play: (CardPlay & { shareId: string }) | null) {
   const { config, revision, official, slug } = game;
+  const words = gameWords(config);
   const title = play
-    ? `${play.playerName ?? 'Someone'} scored ${play.score.toLocaleString('en-US')} against ${config.bossName}`
-    : `Can you beat ${config.bossName}?`;
+    ? `${play.playerName ?? 'Someone'} scored ${play.score.toLocaleString('en-US')} ${words.where}`
+    : words.question;
   const about = official ? config.productName : `${config.productName} (unofficial)`;
   const description = play
-    ? `Can you do better? A 45-second boss fight about ${about}.`
-    : `${config.introLine} A 45-second boss fight about ${about}.`;
+    ? `Can you do better? ${words.about} about ${about}.`
+    : `${config.introLine} ${words.about} about ${about}.`;
   const image = new URL(`/api/games/${slug}/card.png`, page);
   // The revision makes social networks load a new picture after an edit.
   image.searchParams.set('v', String(revision));
@@ -134,8 +142,8 @@ function gameHead(game: PublicGame, page: URL, play: (CardPlay & { shareId: stri
   for (const link of play ? [image, shared] : [])
     link.searchParams.set('play', play?.shareId ?? '');
   const alt = play
-    ? `Score card: ${play.score.toLocaleString('en-US')} points against ${config.bossName}`
-    : `Pixel-art boss ${config.bossName}: ${config.bossTitle}`;
+    ? `Score card: ${play.score.toLocaleString('en-US')} points ${words.where}`
+    : words.picture;
   return html`<title>${title} | Beat My Startup</title>
     <meta name="description" content="${description}" />
     ${official ? '' : html`<meta name="robots" content="noindex" />`}
@@ -156,6 +164,7 @@ function gameHead(game: PublicGame, page: URL, play: (CardPlay & { shareId: stri
 /** Shown until the web app has loaded. The app reads the game from here instead of fetching it. */
 export function gameStart(game: PublicGame, play?: CardPlay) {
   const { config, official, sponsored } = game;
+  const words = gameWords(config);
   // Without "<" the text cannot close the script element.
   const json = (data: unknown) => raw(JSON.stringify(data).replaceAll('<', '\\u003c'));
   const dare: Dare | undefined = play && {
@@ -166,8 +175,8 @@ export function gameStart(game: PublicGame, play?: CardPlay) {
   return html`<main class="page">
       ${official ? '' : html`<p class="tag">Unofficial</p>`}
       ${sponsored ? html`<p class="tag">Sponsored</p>` : ''}
-      <h1>${config.bossName}</h1>
-      <p>${config.bossTitle}</p>
+      <h1>${words.name}</h1>
+      <p>${words.subtitle}</p>
       <blockquote>“${config.introLine}”</blockquote>
       ${dare ? html`<p>${dareText(dare)}</p>` : ''}
     </main>

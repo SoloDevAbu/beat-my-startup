@@ -1,21 +1,27 @@
 import { findOwnNames, isHostile, isSafeText } from '@bms/ai';
 import type { games } from '@bms/db';
-import type { BossConfig } from '@bms/shared';
+import { type GameConfig, isMerge } from '@bms/shared';
 import type { Context } from 'hono';
 import { fail } from './context.ts';
 
-/** Every text of a boss that players see. */
-export const textsOf = (config: BossConfig) => [
-  config.productName,
-  config.bossName,
-  config.bossTitle,
-  config.introLine,
-  config.enrageLine,
-  config.defeatLine,
-  config.victoryLine,
-  ...config.taunts,
-  ...config.attacks.map((attack) => attack.label),
-];
+/** Every text of a game that players see. */
+export function textsOf(config: GameConfig): string[] {
+  const { productName, introLine } = config;
+  if (isMerge(config)) {
+    return [productName, introLine, config.winLine, config.loseLine, ...config.names];
+  }
+  return [
+    productName,
+    introLine,
+    config.bossName,
+    config.bossTitle,
+    config.enrageLine,
+    config.defeatLine,
+    config.victoryLine,
+    ...config.taunts,
+    ...config.attacks.map((attack) => attack.label),
+  ];
+}
 
 /** The first new text that fails the filter. Text that was already there is not checked again. */
 export function findUnsafeText(

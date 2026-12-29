@@ -38,8 +38,10 @@ export const isSensitive = (facts: SiteFacts): boolean =>
   SENSITIVE.test(facts.productName) ||
   topicParts(facts).some(([text, weight]) => weight > 1 && SENSITIVE.test(text));
 
+export type TopicPart = [text: string, weight: number];
+
 /** Words near the top of a page say more about it than words further down. */
-function topicParts(facts: SiteFacts): [text: string, weight: number][] {
+export function topicParts(facts: SiteFacts): TopicPart[] {
   // The ending is left out: "bread.ai" is not about AI.
   const domainWords = siteDomain(facts.key).split('.').slice(0, -1).join(' ').replaceAll('-', ' ');
   return [
@@ -53,25 +55,33 @@ function topicParts(facts: SiteFacts): [text: string, weight: number][] {
 function pickTheme(facts: SiteFacts): FallbackTheme {
   if (isSensitive(facts)) return GENTLE_THEME;
 
-  const parts = topicParts(facts);
-  let best: { theme: FallbackTheme; score: number } | null = null;
-  for (const theme of THEMES) {
-    const words = wordPattern(theme.keywords);
+  const best = findTopic(THEMES, topicParts(facts));
+  if (best) return best;
+  const index = siteHash(facts.key, 'theme') % GENERAL_THEMES.length;
+  return GENERAL_THEMES[index] as FallbackTheme;
+}
+
+/** The topic whose keywords appear most, or null when hardly any do. */
+export function findTopic<T extends { keywords: readonly string[] }>(
+  topics: readonly T[],
+  parts: readonly TopicPart[],
+): T | null {
+  let best: { topic: T; score: number } | null = null;
+  for (const topic of topics) {
+    const words = wordPattern(topic.keywords);
     let score = 0;
     for (const [text, weight] of parts) {
       // Counting each word once stops one repeated word from deciding everything.
       const found = new Set(text.match(words)?.map((word) => word.toLowerCase()));
       score += found.size * weight;
     }
-    if (score > (best?.score ?? 0)) best = { theme, score };
+    if (score > (best?.score ?? 0)) best = { topic, score };
   }
-  if (best && best.score >= 3) return best.theme;
-  const index = siteHash(facts.key, 'theme') % GENERAL_THEMES.length;
-  return GENERAL_THEMES[index] as FallbackTheme;
+  return best && best.score >= 3 ? best.topic : null;
 }
 
 /** Matches whole words and their plurals. A "*" at the end allows any ending. */
-function wordPattern(keywords: string[]): RegExp {
+function wordPattern(keywords: readonly string[]): RegExp {
   const words = keywords.map((word) => (word.endsWith('*') ? word.slice(0, -1) : `${word}s?\\b`));
   return new RegExp(`\\b(?:${words.join('|')})`, 'gi');
 }

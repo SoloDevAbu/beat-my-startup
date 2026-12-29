@@ -1,8 +1,9 @@
-import { PLAYER_NAME_MAX, type PlayReceipt, type PlayStats, type PublicGame } from '@bms/shared';
+import { gameWords, PLAYER_NAME_MAX, type PlayReceipt, type PublicGame } from '@bms/shared';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { dareFor, fetchLeaderboard, fetchScoreCard, messageOf, namePlay } from './api.ts';
 import { ClaimPrizeForm } from './claim-prize.tsx';
 import { compareScores } from './dare.ts';
+import { type Ending, playWords } from './play-game.ts';
 import { ShareButtons } from './share-buttons.tsx';
 import { Title } from './title.tsx';
 import { useLoad } from './use-load.ts';
@@ -12,7 +13,7 @@ const IGNORE_TAPS_MS = 400;
 
 interface Props {
   game: PublicGame;
-  stats: PlayStats;
+  ending: Ending;
   /** Undefined while the result is being saved, null when that failed. */
   receipt: PlayReceipt | null | undefined;
   clip: Blob | null;
@@ -20,39 +21,31 @@ interface Props {
 }
 
 /** The screen after a fight: the score card, sharing and the leaderboard. */
-export function FightResult({ game, stats, receipt, clip, onAgain }: Props) {
+export function FightResult({ game, ending, receipt, clip, onAgain }: Props) {
   const { config, slug } = game;
   const [name, setName] = useState('');
   const saved = receipt?.accepted ? receipt : null;
   const card = useScoreCard(slug, saved?.shareId, name);
 
-  const won = stats.outcome === 'win';
-  const seconds = (stats.durationMs / 1_000).toFixed(1);
-  const left = Math.max(1, Math.round((1_000 - stats.bossDamagePermille) / 10));
-  const result = won
-    ? `${config.bossName} is beaten in ${seconds} seconds.`
-    : `${config.bossName} had ${left}% health left.`;
+  const { won } = ending;
+  const words = gameWords(config);
   const prize = won && game.hasPrize ? game.prizeLabel : null;
   const missed = won ? null : game.prizeLabel;
   const nothing = prize ? 'no points and no prize' : 'no points';
   const score = saved?.score.toLocaleString('en-US');
   const dare = dareFor(slug);
-  const text = score
-    ? `I scored ${score} against ${config.bossName}. Can you beat that?`
-    : won
-      ? `I beat ${config.bossName} in ${seconds} seconds. Can you?`
-      : `${config.bossName} beat me with ${left}% health left. Can you do better?`;
+  const text = score ? `I scored ${score} ${words.where}. Can you beat that?` : ending.boast;
 
   return (
     <>
       <Title>{won ? 'You won!' : 'You lost'}</Title>
-      <p>“{won ? config.defeatLine : config.victoryLine}”</p>
-      <p>{result}</p>
+      <p>“{won ? words.winLine : words.loseLine}”</p>
+      <p>{ending.summary}</p>
       <p className="score" aria-live="polite">
         {score && `${score} points`}
         {receipt === undefined && 'Counting your points…'}
-        {receipt === null && `We could not save this fight, so it has ${nothing}.`}
-        {receipt?.accepted === false && `We could not check this fight, so it has ${nothing}.`}
+        {receipt === null && `We could not save this game, so it has ${nothing}.`}
+        {receipt?.accepted === false && `We could not check this game, so it has ${nothing}.`}
       </p>
       {/* Always there, so that nothing below it moves, and so that screen readers read it out. */}
       {dare && <p aria-live="polite">{saved ? compareScores(saved.score, dare) : '\u00a0'}</p>}
@@ -62,7 +55,14 @@ export function FightResult({ game, stats, receipt, clip, onAgain }: Props) {
         <ClaimPrizeForm playId={saved?.playId} label={prize} productName={config.productName} />
       )}
       <AgainButton onAgain={onAgain}>{won ? 'Play again' : 'One more try'}</AgainButton>
-      <ShareButtons slug={slug} text={text} receipt={receipt ?? null} card={card} clip={clip} />
+      <ShareButtons
+        slug={slug}
+        text={text}
+        receipt={receipt ?? null}
+        card={card}
+        clip={clip}
+        clipName={playWords(config).clip}
+      />
       {saved && <NameForm playId={saved.playId} onSaved={setName} />}
       {saved && <Board slug={slug} name={name} />}
       {game.official && (
@@ -73,7 +73,7 @@ export function FightResult({ game, stats, receipt, clip, onAgain }: Props) {
       {game.showBranding && (
         // A new tab, because this can be a frame on a maker's site.
         <a href="/" target="_blank" rel="noopener">
-          Make a boss for your startup
+          {playWords(config).make}
         </a>
       )}
     </>
@@ -88,11 +88,12 @@ interface PracticeProps {
 
 /** After a test fight, which has no score and nothing to share. */
 export function PracticeResult({ config, won, onAgain }: PracticeProps) {
+  const words = gameWords(config);
   return (
     <>
       <Title>{won ? 'You won!' : 'You lost'}</Title>
-      <p>“{won ? config.defeatLine : config.victoryLine}”</p>
-      <AgainButton onAgain={onAgain}>Fight again</AgainButton>
+      <p>“{won ? words.winLine : words.loseLine}”</p>
+      <AgainButton onAgain={onAgain}>{playWords(config).again}</AgainButton>
     </>
   );
 }

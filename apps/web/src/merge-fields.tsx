@@ -1,0 +1,156 @@
+import {
+  ARENA_IDS,
+  BODY_IDS,
+  type BodyId,
+  DIFFICULTIES,
+  MERGE_NAME_MAX,
+  MERGE_SET_IDS,
+  MERGE_SET_LABELS,
+  type MergeConfig,
+  type MergeSet,
+  type MergeSetId,
+  TEXT_LIMITS,
+} from '@bms/shared';
+import { loadMergeSet } from '@bms/shared/merge-sets';
+import { useRef, useState } from 'react';
+import { ColorFields, SelectField, TextField } from './fields.tsx';
+import { Token, useMergeSet } from './tokens.tsx';
+
+const LINES = {
+  introLine: 'When the game starts',
+  winLine: 'When the player wins',
+  loseLine: 'When the box is too full',
+} as const;
+
+/** The fields as the page calls them. A number follows for the ones in a list. */
+export const MERGE_LABELS: Readonly<Record<string, string>> = {
+  ...LINES,
+  productName: 'Product name',
+  names: 'Name of thing',
+};
+
+/** Each boss has its own song, so these are the same songs under names of their own. */
+const SONG_LABELS: Readonly<Record<BodyId, string>> = {
+  clock: 'Ticking',
+  hydra: 'Wild',
+  golem: 'Stomping',
+  blob: 'Bouncy',
+  spider: 'Sneaky',
+  ghost: 'Dreamy',
+  robot: 'Electric',
+  kraken: 'Deep',
+};
+
+/**
+ * Other pictures bring their own names and jokes, place and music. What the maker wrote or chose
+ * stays as it is.
+ */
+export function withSet(config: MergeConfig, old: MergeSet, next: MergeSet): MergeConfig {
+  const keep = <T,>(mine: T, before: T, after: T) => (mine === before ? after : mine);
+  return {
+    ...config,
+    set: next.id,
+    names: config.names.map((name, i) =>
+      keep(name, old.items[i]?.name ?? '', next.items[i]?.name ?? name),
+    ),
+    introLine: keep(config.introLine, old.introLine, next.introLine),
+    winLine: keep(config.winLine, old.winLine, next.winLine),
+    loseLine: keep(config.loseLine, old.loseLine, next.loseLine),
+    arena: keep(config.arena, old.arena, next.arena),
+    song: keep(config.song, old.song, next.song),
+  };
+}
+
+interface MergeFieldsProps {
+  config: MergeConfig;
+  onChange: (part: Partial<MergeConfig>) => void;
+}
+
+/** Everything a maker can change about a merge game. */
+export function MergeFields({ config, onChange }: MergeFieldsProps) {
+  const set = useMergeSet(config.set);
+  const [failed, setFailed] = useState(false);
+  const latest = useRef(config);
+  latest.current = config;
+  const wanted = useRef<MergeSetId>(config.set);
+
+  const choose = async (id: MergeSetId) => {
+    wanted.current = id;
+    setFailed(false);
+    try {
+      const [old, next] = await Promise.all([loadMergeSet(latest.current.set), loadMergeSet(id)]);
+      // Only the last choice counts, and it must not undo what was typed since.
+      if (wanted.current === id) onChange(withSet(latest.current, old, next));
+    } catch {
+      setFailed(true);
+    }
+  };
+
+  return (
+    <>
+      <TextField
+        label="Product name"
+        value={config.productName}
+        max={TEXT_LIMITS.productName}
+        onChange={(productName) => onChange({ productName })}
+      />
+      <SelectField
+        label="Pictures"
+        value={config.set}
+        options={MERGE_SET_IDS}
+        labels={MERGE_SET_LABELS}
+        onChange={(id) => void choose(id)}
+      />
+      {failed && <p role="alert">These pictures did not load. Please try again.</p>}
+      <fieldset>
+        <legend>The seven things, from the smallest to the goal</legend>
+        {config.names.map((name, i) => (
+          <div key={i} className="thing">
+            {set ? (
+              <Token set={set} palette={config.palette} level={i + 1} />
+            ) : (
+              <span className="token" />
+            )}
+            <TextField
+              label={`Name of thing ${i + 1}`}
+              value={name}
+              max={MERGE_NAME_MAX}
+              onChange={(text) =>
+                onChange({ names: config.names.map((old, at) => (at === i ? text : old)) })
+              }
+            />
+          </div>
+        ))}
+      </fieldset>
+      <SelectField
+        label="Difficulty"
+        value={config.difficulty}
+        options={DIFFICULTIES}
+        onChange={(difficulty) => onChange({ difficulty })}
+      />
+      <SelectField
+        label="Place"
+        value={config.arena}
+        options={ARENA_IDS}
+        onChange={(arena) => onChange({ arena })}
+      />
+      <SelectField
+        label="Music"
+        value={config.song}
+        options={BODY_IDS}
+        labels={SONG_LABELS}
+        onChange={(song) => onChange({ song })}
+      />
+      <ColorFields palette={config.palette} onChange={(palette) => onChange({ palette })} />
+      {(Object.keys(LINES) as (keyof typeof LINES)[]).map((name) => (
+        <TextField
+          key={name}
+          label={LINES[name]}
+          value={config[name]}
+          max={TEXT_LIMITS.line}
+          onChange={(text) => onChange({ [name]: text })}
+        />
+      ))}
+    </>
+  );
+}

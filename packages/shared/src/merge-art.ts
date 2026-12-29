@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { arenaIdSchema, bodyIdSchema } from './boss.ts';
 import { MERGE_LEVELS, MERGE_NAME_MAX, mergeSetIdSchema } from './merge.ts';
 import { plainText, TEXT_LIMITS } from './text.ts';
 
@@ -57,6 +58,9 @@ export const mergeSetSchema = z.strictObject({
   introLine: plainText(TEXT_LIMITS.line),
   winLine: plainText(TEXT_LIMITS.line),
   loseLine: plainText(TEXT_LIMITS.line),
+  /** The place and the music that fit, until a maker picks others. */
+  arena: arenaIdSchema,
+  song: bodyIdSchema,
   /** From the smallest thing to the one that wins. */
   items: z
     .array(

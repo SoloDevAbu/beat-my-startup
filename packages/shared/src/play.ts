@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { difficultySchema } from './boss.ts';
+import { mergeMovesSchema } from './merge.ts';
 import { plainText } from './text.ts';
 
 export const outcomeSchema = z.enum(['win', 'lose']);
@@ -40,6 +42,8 @@ export const playSessionClaimsSchema = z.strictObject({
   /** Revision of the boss config that was played, so later edits don't affect the check. */
   revision: z.int().min(1),
   seed: seedSchema,
+  /** Only for a merge game: what the server needs to play it again, also after an edit. */
+  merge: difficultySchema.optional(),
   /** Unix milliseconds. */
   issuedAt: z.int().min(0),
   expiresAt: z.int().min(0),
@@ -67,7 +71,15 @@ export const PLAYER_NAME_MAX = 16;
 export const playerNameSchema = plainText(PLAYER_NAME_MAX);
 
 /** POST /api/plays request. The browser never sends a score. */
-export const submitPlaySchema = z.strictObject({ token: playTokenSchema, stats: playStatsSchema });
+export const submitPlaySchema = z.union([
+  z.strictObject({ token: playTokenSchema, stats: playStatsSchema }),
+  /** A merge game sends what the player did, and the server plays it again to find the result. */
+  z.strictObject({
+    token: playTokenSchema,
+    rules: z.int().min(1),
+    moves: mergeMovesSchema,
+  }),
+]);
 export type SubmitPlay = z.infer<typeof submitPlaySchema>;
 
 /** POST /api/plays response. */

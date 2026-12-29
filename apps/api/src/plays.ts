@@ -1,10 +1,14 @@
-import { isPlausible, LIMITS, scoreOf } from '@bms/core';
+import { isInTime, isPlausible, LIMITS, scoreOf } from '@bms/core';
 import { createDb, type Db, gameDays, games, plays } from '@bms/db';
+import { MERGE_RULES_VERSION, replayMerge } from '@bms/game/merge-rules';
 import {
   createPlaySessionSchema,
+  isMerge,
   type PlayReceipt,
   type PlaySession,
+  type PlaySessionClaims,
   playReceiptSchema,
+  type SubmitPlay,
   slugSchema,
   submitPlaySchema,
 } from '@bms/shared';
@@ -29,7 +33,7 @@ async function findPublished(db: Db, slug: string | undefined) {
   const parsed = slugSchema.safeParse(slug);
   if (!parsed.success) return undefined;
   const [game] = await db
-    .select({ id: games.id, revision: games.revision })
+    .select({ id: games.id, revision: games.revision, config: games.config })
     .from(games)
     .where(and(eq(games.slug, parsed.data), eq(games.status, 'published')));
   return game;
@@ -62,7 +66,7 @@ playRoutes.post('/games/:slug/sessions', smallBody, async (c) => {
   const game = await findPublished(db, c.req.param('slug'));
   if (!game) return notFound(c);
   if (game.revision !== body.revision) {
-    return fail(c, 409, 'conflict', 'This boss was just changed. Reload to fight the new one.');
+    return fail(c, 409, 'conflict', 'This game was just changed. Reload to play the new one.');
   }
   const now = Date.now();
   const seed = crypto.getRandomValues(new Uint32Array(1))[0] ?? 0;
@@ -72,13 +76,17 @@ playRoutes.post('/games/:slug/sessions', smallBody, async (c) => {
     gameId: game.id,
     revision: game.revision,
     seed,
+    ...(isMerge(game.config) && { merge: game.config.difficulty }),
     issuedAt: now,
     expiresAt: now + LIMITS.playSessionMinutes * 60_000,
   });
   return c.json({ token, seed } satisfies PlaySession);
 });
 
-playRoutes.post('/plays', smallBody, async (c) => {
+/** 540 drops with numbers of five and three digits. */
+const playBody = bodyLimit({ maxSize: 10_000 });
+
+playRoutes.post('/plays', playBody, async (c) => {
   const body = await readJson(c, submitPlaySchema);
   const claims = body && (await readPlayToken(c.env, body.token));
   if (!body || !claims) return fail(c, 400, 'invalid-request', 'This result could not be read.');
@@ -99,23 +107,29 @@ playRoutes.post('/plays', smallBody, async (c) => {
   const [game] = await db.select().from(games).where(eq(games.id, claims.gameId));
   if (game?.status !== 'published') return notFound(c);
 
-  const { stats } = body;
-  const accepted = isPlausible(stats, now - claims.issuedAt);
+  if ('rules' in body && body.rules !== MERGE_RULES_VERSION) {
+    // The page is older than the last change of the rules, so playing it again would be unfair.
+    return fail(c, 409, 'conflict', 'This game was just updated. Reload the page to play on.');
+  }
+  // Playing a game again takes time, and only one answer per session can count.
+  const session = `replay:${claims.sessionId}`;
+  if ('rules' in body && !(await useLimit(db, session, LIMITS.replaysPerSession)).allowed) {
+    return tooMany(c);
+  }
+  const result = checkResult(body, claims, now - claims.issuedAt);
+  if (!result) return fail(c, 400, 'invalid-request', 'This result could not be read.');
   const insert = db.insert(plays).values({
     id: claims.sessionId,
     shareId: crypto.randomUUID(),
     gameId: game.id,
     revision: claims.revision,
-    outcome: stats.outcome,
-    score: scoreOf(stats),
-    durationMs: stats.durationMs,
-    accepted,
+    ...result,
     createdAt: new Date(now),
   });
   try {
     // A batch is one transaction, so a play is counted exactly once.
-    if (accepted) {
-      const wins = stats.outcome === 'win' ? 1 : 0;
+    if (result.accepted) {
+      const wins = result.outcome === 'win' ? 1 : 0;
       await db.batch([insert, countToday(db, game.id, { plays: 1, wins })]);
     } else {
       await insert;
@@ -128,6 +142,24 @@ playRoutes.post('/plays', smallBody, async (c) => {
   }
   return c.json(await findReceipt());
 });
+
+type Result = Pick<typeof plays.$inferInsert, 'outcome' | 'score' | 'durationMs' | 'accepted'>;
+
+/** Null when the page sent the result of another kind of game. */
+function checkResult(body: SubmitPlay, claims: PlaySessionClaims, passedMs: number): Result | null {
+  if ('stats' in body) {
+    if (claims.merge) return null;
+    const { stats } = body;
+    const { outcome, durationMs } = stats;
+    return { outcome, durationMs, score: scoreOf(stats), accepted: isPlausible(stats, passedMs) };
+  }
+  if (!claims.merge) return null;
+  const stats = replayMerge(claims.seed, claims.merge, body.moves);
+  // Saved all the same, so that the session is used up.
+  if (!stats) return { outcome: 'lose', durationMs: 0, score: 0, accepted: false };
+  const { outcome, durationMs, score } = stats;
+  return { outcome, durationMs, score, accepted: isInTime(durationMs, passedMs) };
+}
 
 /** The page calls this when a player shares a score. */
 playRoutes.post('/games/:slug/shares', async (c) => {

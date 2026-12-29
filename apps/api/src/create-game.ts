@@ -2,11 +2,13 @@ import {
   generateDraft,
   PROMPT_VERSION,
   parseSiteUrl,
+  pickMergeSet,
   readSite,
   SiteError,
   type SiteFacts,
   siteCacheKey,
   toBossConfig,
+  toMergeConfig,
 } from '@bms/ai';
 import { LIMITS } from '@bms/core';
 import { createDb, type Db, games, siteBosses } from '@bms/db';
@@ -16,7 +18,9 @@ import {
   bossConfigSchema,
   type CreatedGame,
   createGameSchema,
+  type GameConfig,
 } from '@bms/shared';
+import { loadMergeSet } from '@bms/shared/merge-sets';
 import { and, eq, gt } from 'drizzle-orm';
 import type { Context } from 'hono';
 import { createAiLedger } from './ai-ledger.ts';
@@ -38,7 +42,10 @@ export async function createGame(c: Context<AppEnv>) {
   try {
     const url = parseSiteUrl(body.url);
     const key = siteCacheKey(url);
-    const boss = (await findSavedBoss(db, key)) ?? (await readSite(url, services.site.open()));
+    const { kind, category } = body;
+    const isBoss = kind === 'boss';
+    const saved = isBoss ? await findSavedBoss(db, key) : null;
+    const source = saved ?? (await readSite(url, services.site.open()));
 
     // Counted only now, so that a typing mistake does not use up a game.
     const maker = await getOrCreateMaker(c);
@@ -48,7 +55,10 @@ export async function createGame(c: Context<AppEnv>) {
     });
     if (!today.allowed) return tooMany(c, today.retryAfter);
 
-    const config = 'version' in boss ? boss : await makeBoss(db, services.ai, boss);
+    let config: GameConfig;
+    if ('version' in source) config = source;
+    else if (isBoss) config = await makeBoss(db, services.ai, source);
+    else config = toMergeConfig(source, await loadMergeSet(pickMergeSet(source, category)));
     const slug = createSlug(config.productName);
     const now = new Date();
     await db.insert(games).values({
@@ -113,12 +123,12 @@ export function createSlug(name: string): string {
   const random = crypto.getRandomValues(new Uint8Array(8));
   // 32 letters, so every byte is equally likely to give each of them. No 0, 1, i or o.
   const end = Array.from(random, (byte) => 'abcdefghjklmnpqrstuvwxyz23456789'[byte % 32]).join('');
-  return `${words || 'boss'}-${end}`;
+  return `${words || 'game'}-${end}`;
 }
 
 function tooMany(c: Context, retryAfter: number | null) {
   c.header('retry-after', String(retryAfter ?? 60));
   const hours = Math.ceil((retryAfter ?? 60) / 3_600);
   const when = hours === 1 ? 'an hour' : `${hours} hours`;
-  return fail(c, 429, 'rate-limited', `That is enough bosses for today. Try again in ${when}.`);
+  return fail(c, 429, 'rate-limited', `That is enough new games for today. Try again in ${when}.`);
 }

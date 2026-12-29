@@ -3,6 +3,8 @@
   "introLine": "One frame down. Only 100,000 to go.",
   "winLine": "Standing ovation, and nobody skipped the intro.",
   "loseLine": "Rendering failed at 99%.",
+  "arena": "void",
+  "song": "ghost",
   "items": [
     {
       "name": "Single frame",

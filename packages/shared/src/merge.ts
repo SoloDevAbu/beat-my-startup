@@ -47,6 +47,7 @@ export const mergeConfigSchema = z.strictObject({
 });
 export type MergeConfig = z.infer<typeof mergeConfigSchema>;
 
+/** What `@bms/game` measures. The server never takes it from a browser: it plays the moves again. */
 export interface MergeStats {
   outcome: 'win' | 'lose';
   score: number;
@@ -58,3 +59,10 @@ export interface MergeStats {
 
 /** One drop: the step it happened in, and where. */
 export type MergeMove = readonly [step: number, x: number];
+
+/** A game lasts at most 240 seconds of 60 steps, with 0.45 seconds between two drops. */
+const MAX_STEP = 14_400;
+const MAX_MOVES = 540;
+export const mergeMovesSchema = z
+  .array(z.tuple([z.int().min(1).max(MAX_STEP), z.int().min(0).max(360)]))
+  .max(MAX_MOVES);

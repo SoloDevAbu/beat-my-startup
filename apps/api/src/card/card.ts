@@ -1,5 +1,15 @@
-import { BOSS_SIZE, drawPortrait, EMPTY, GLYPH, toPixelText } from '@bms/game/art';
-import type { BossConfig, Outcome, PublicGame } from '@bms/shared';
+import { BOSS_SIZE, drawPortrait, EMPTY, GLYPH, type Picture, toPixelText } from '@bms/game/art';
+import { drawToken } from '@bms/game/merge-art';
+import {
+  type BossConfig,
+  gameWords,
+  isMerge,
+  MERGE_LEVELS,
+  type MergeConfig,
+  type Outcome,
+  type PublicGame,
+} from '@bms/shared';
+import { loadMergeSet } from '@bms/shared/merge-sets';
 import { fit, lineHeight, PixelCanvas, textWidth } from './canvas.ts';
 import { encodePng } from './png.ts';
 
@@ -36,7 +46,7 @@ export interface CardPlay {
  * The picture that a shared link shows, for the game or for one fight. Text the pixel font cannot
  * write is replaced. `address` is where people can play, because a posted picture has no link.
  */
-export function drawCard(
+export async function drawCard(
   game: PublicGame,
   address: string,
   play?: CardPlay,
@@ -46,7 +56,8 @@ export function drawCard(
 
   const palette = [...COLORS];
   canvas.rect(WINDOW, 0, WIDTH, FLOOR, BACKDROP);
-  drawBoss(canvas, palette, config);
+  if (isMerge(config)) await drawThings(canvas, palette, config);
+  else drawBoss(canvas, palette, config);
 
   let y = MARGIN;
   if (!game.official || game.sponsored) {
@@ -56,15 +67,16 @@ export function drawCard(
     y += 22;
   }
   const column = WINDOW - MARGIN * 2;
-  const boss = toPixelText(config.bossName) ?? 'MYSTERY BOSS';
+  const words = gameWords(config);
+  const name = toPixelText(words.name) ?? (isMerge(config) ? 'MERGE PUZZLE' : 'MYSTERY BOSS');
   const box = { x: MARGIN, y, width: column, height: 82 };
   if (play) {
     y = write(canvas, play.score.toLocaleString('en-US'), [6, 5, 4, 3], box);
-    const player = toPixelText(play.playerName ?? '') ?? 'I';
     const won = play.outcome === 'win';
-    const story = won ? `${player} BEAT ${boss}` : `${boss} BEAT ${player === 'I' ? 'ME' : player}`;
+    const story = isMerge(config) ? mergeStory(config, play) : fightStory(name, play);
     write(canvas, story, [2, 1], { ...box, y: y + 4, height: BRANDING_Y - y - 6 });
-    if (won) {
+    // A puzzle has small pictures there, so its time stands in the story.
+    if (won && !isMerge(config)) {
       const time = `K.O. ${(play.durationMs / 1_000).toFixed(1)}S`;
       const width = textWidth(time, 2) + 12;
       const left = BOSS.x + (BOSS_SIZE * BOSS.cell - width) / 2;
@@ -72,9 +84,9 @@ export function drawCard(
       canvas.text(time, left + 6, FLOOR - 26, 2, PAPER);
     }
   } else {
-    y = write(canvas, boss, [5, 4, 3, 2], box);
+    y = write(canvas, name, [5, 4, 3, 2], box);
     const title = { ...box, y: y + 4, height: BRANDING_Y - y - 6 };
-    write(canvas, toPixelText(config.bossTitle) ?? '', [2, 1], title);
+    write(canvas, toPixelText(words.subtitle) ?? '', [2, 1], title);
   }
   if (game.showBranding) canvas.text('BEAT MY STARTUP', MARGIN, BRANDING_Y, 1, SHADE);
 
@@ -85,6 +97,20 @@ export function drawCard(
   write(canvas, toPixelText(address) ?? '', [2, 1], { ...line, y: FLOOR + 27 }, INK);
 
   return encodePng(canvas, palette, ZOOM);
+}
+
+const playerOf = ({ playerName }: CardPlay) => toPixelText(playerName ?? '') ?? 'I';
+
+function fightStory(boss: string, play: CardPlay): string {
+  const player = playerOf(play);
+  if (play.outcome === 'win') return `${player} BEAT ${boss}`;
+  return `${boss} BEAT ${player === 'I' ? 'ME' : player}`;
+}
+
+function mergeStory({ names }: MergeConfig, play: CardPlay): string {
+  const best = toPixelText(names[MERGE_LEVELS - 1] ?? '') ?? 'THE LAST ONE';
+  if (play.outcome === 'lose') return `${playerOf(play)} ALMOST MADE ${best}`;
+  return `${playerOf(play)} MADE ${best} IN ${Math.round(play.durationMs / 1_000)}S`;
 }
 
 interface Box {
@@ -109,10 +135,38 @@ function write(
   return box.y + lines.length * lineHeight(scale);
 }
 
-/** The same boss as in the fight. Adds its colors to the palette. */
+/** The same boss as in the fight. */
 function drawBoss(canvas: PixelCanvas, palette: number[], { body, palette: brand }: BossConfig) {
-  const { width, pixels } = drawPortrait(body, brand);
-  const { x, y, cell } = BOSS;
+  stamp(canvas, palette, drawPortrait(body, brand), BOSS);
+}
+
+/** The thing that wins, above the ones it grows from. */
+async function drawThings(canvas: PixelCanvas, palette: number[], config: MergeConfig) {
+  const set = await loadMergeSet(config.set);
+  const middle = (WINDOW + WIDTH) / 2;
+  const big = drawToken(set, config.palette, MERGE_LEVELS, 29);
+  stamp(canvas, palette, big, { x: middle - big.width, y: 4, cell: 2 });
+  const small = [1, 2, 3, 4, 5].map((level) => drawToken(set, config.palette, level, 14));
+  small.forEach((picture, i) => {
+    const x = middle + (i - small.length / 2) * (picture.width + 2) + 1;
+    stamp(canvas, palette, picture, { x, y: FLOOR - picture.height - 1, cell: 1 });
+  });
+}
+
+interface Place {
+  x: number;
+  y: number;
+  /** Card pixels for each pixel of the picture. */
+  cell: number;
+}
+
+/** Adds the colors of the picture to the palette. */
+function stamp(
+  canvas: PixelCanvas,
+  palette: number[],
+  { width, pixels }: Picture,
+  { x, y, cell }: Place,
+) {
   pixels.forEach((color, i) => {
     if (color === EMPTY) return;
     let at = palette.indexOf(color);

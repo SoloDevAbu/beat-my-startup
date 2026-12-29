@@ -3,6 +3,8 @@
   "introLine": "It only needs a little more data.",
   "winLine": "It is alive, and it wrote you a poem.",
   "loseLine": "Out of memory. Have you tried a bigger box?",
+  "arena": "server-room",
+  "song": "robot",
   "items": [
     {
       "name": "Spark",
