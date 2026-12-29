@@ -82,13 +82,19 @@ Newest last. Each entry says what was chosen and why.
     without AI.** A wrong joke there hurts people. This can change after tests with the real model.
 35. **The text filter is only a first line.** It knows English and misses things, so games stay
     unlisted until their owner is verified, and people can report them.
-36. **A person's daily limit counts games, a network's limit counts tries.** A mistyped address
+36. **The server fills in the built web page for `/g/:slug`** instead of rendering React there. It adds
+    the title, preview tags, a readable start and the game data, so the app needs no second request.
+    `pnpm dev` serves that page without this step. Use `pnpm preview` to see it.
+37. **We draw preview pictures ourselves, in pixels, as PNG files.** The usual libraries add megabytes to
+    the Worker and need a font file. Ours are about 5 kB. The font has only Latin letters, so a name in
+    another script is replaced on the picture, but not in the title and description next to it.
+38. **A person's daily limit counts games, a network's limit counts tries.** A mistyped address
     should not cost a game. Clearing cookies gives new games, so the network limit is the real
     guard. It is higher because an office shares one address.
-37. **Only AI bosses about pages we could read are saved for reuse**, for 30 days, in `site_bosses`.
+39. **Only AI bosses about pages we could read are saved for reuse**, for 30 days, in `site_bosses`.
     Otherwise a short outage of the AI or the site would decide what everyone gets. What a maker
     edits is never reused for others.
-38. **With fake services, real websites are still opened.** Reading a site needs no key. Names ending
+40. **With fake services, real websites are still opened.** Reading a site needs no key. Names ending
     in `.example` never exist, so those give made-up sites for tests.
-39. **One day may use at most a fifth of the monthly AI money.** Limits per network can be passed by
+41. **One day may use at most a fifth of the monthly AI money.** Limits per network can be passed by
     someone with many addresses. This keeps such a day from ending AI bosses for the month.
