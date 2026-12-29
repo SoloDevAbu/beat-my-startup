@@ -1,4 +1,4 @@
-import type { AiCallRecord, BossConfig } from '@bms/shared';
+import type { AiCallRecord, BossConfig, PaymentEvent } from '@bms/shared';
 import { index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 
 const timestamp = () => integer({ mode: 'timestamp_ms' }).notNull();
@@ -98,6 +98,8 @@ export const games = sqliteTable(
     ownerId: text().references(() => users.id, { onDelete: 'cascade' }),
     /** SHA-256 of the cookie that made this game, so that a visitor can edit it before signing in. */
     makerKeyHash: text(),
+    /** Set by an admin. The boss is featured, with a "Sponsored" label, until then. */
+    sponsoredUntil: integer({ mode: 'timestamp_ms' }),
     createdAt: timestamp(),
     updatedAt: timestamp(),
   },
@@ -133,4 +135,21 @@ export const aiCalls = sqliteTable(
   },
   // The monthly budget check adds up costs by date.
   (table) => [index('ai_calls_created_at').on(table.createdAt)],
+);
+
+/**
+ * Everything the payment service confirmed. Rows are never changed: what an account may use is
+ * worked out from them, so repeated and late events are harmless. There is no link to `users`,
+ * because the record of a payment must outlive the account.
+ */
+export const paymentEvents = sqliteTable(
+  'payment_events',
+  {
+    /** The service's own id, so that a repeated event is saved once. */
+    id: text().primaryKey(),
+    accountId: text().notNull(),
+    event: text({ mode: 'json' }).$type<PaymentEvent>().notNull(),
+    receivedAt: timestamp(),
+  },
+  (table) => [index('payment_events_account_id').on(table.accountId)],
 );

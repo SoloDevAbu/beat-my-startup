@@ -195,3 +195,23 @@ legend {
   border-bottom: 2px solid var(--ink);
   overflow-wrap: anywhere;
 }
+
+.plans {
+  padding: 0;
+  list-style: none;
+}
+
+.plans li {
+  padding: 1.5rem 0;
+  border-top: 2px solid var(--ink);
+}
+
+.plans h2 {
+  margin: 0;
+}
+
+.plans strong {
+  font:
+    bold 1.75rem ui-monospace,
+    monospace;
+}

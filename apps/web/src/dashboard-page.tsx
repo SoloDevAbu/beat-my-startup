@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, Redirect, useLocation } from 'wouter';
 import { fetchMe, fetchMyGames, messageOf, signOut } from './api.ts';
+import { PlanNote } from './plan-note.tsx';
 import { StatusTag } from './status-tag.tsx';
 import { useLoad } from './use-load.ts';
 
@@ -52,6 +53,7 @@ function Dashboard({ email }: { email: string }) {
           </p>
         </>
       )}
+      <PlanNote />
       <p>Signed in as {email}</p>
       {error && <p role="alert">{error}</p>}
       <button

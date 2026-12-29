@@ -5,14 +5,16 @@ import { FakeEmailProvider } from './fakes/email.ts';
 
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
 
+/** Pages that act for a fake service must never answer on a real address. */
+export const isLocal = (url: string) => LOCAL_HOSTS.has(new URL(url).hostname);
+
 /**
  * Shows the emails that the fake service kept, so that signing in works with no keys. Emails hold
  * login links, so this needs both the fake service and a local address.
  */
 export const devInbox = new Hono<AppEnv>().get('/', (c, next) => {
   const { email } = c.get('services');
-  const isLocal = LOCAL_HOSTS.has(new URL(c.req.url).hostname);
-  if (!isLocal || !(email instanceof FakeEmailProvider)) return next();
+  if (!isLocal(c.req.url) || !(email instanceof FakeEmailProvider)) return next();
 
   const messages = email.outbox.toReversed().map((message) => {
     const link = /https?:\/\/\S+/.exec(message.text)?.[0];

@@ -10,6 +10,7 @@
     "dev": "vite"
   },
   "dependencies": {
+    "@bms/core": "workspace:*",
     "@bms/game": "workspace:*",
     "@bms/shared": "workspace:*",
     "react": "19.3.1",

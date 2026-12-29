@@ -96,6 +96,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@bms/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@bms/game':
         specifier: workspace:*
         version: link:../../packages/game

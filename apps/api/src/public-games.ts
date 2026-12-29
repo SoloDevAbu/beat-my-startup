@@ -1,9 +1,11 @@
+import { gameFeatures, plansOfGame } from '@bms/core';
 import { createDb, games } from '@bms/db';
 import { type PublicGame, publicGameSchema, slugSchema } from '@bms/shared';
 import { and, eq } from 'drizzle-orm';
 import { type Context, Hono } from 'hono';
 import { html, raw } from 'hono/html';
 import { siteOrigin } from './auth.ts';
+import { loadEntitlements } from './billing.ts';
 import { CARD_SIZE, drawCard } from './card/card.ts';
 import { type AppEnv, fail } from './context.ts';
 
@@ -11,14 +13,22 @@ import { type AppEnv, fail } from './context.ts';
 async function findPublicGame(c: Context<AppEnv>, slugText: string): Promise<PublicGame | null> {
   const slug = slugSchema.safeParse(slugText);
   if (!slug.success) return null;
-  const [game] = await createDb(c.env.DB)
+  const db = createDb(c.env.DB);
+  const [game] = await db
     .select()
     .from(games)
     .where(and(eq(games.slug, slug.data), eq(games.status, 'published')));
   if (!game) return null;
-  // Plans do not exist yet, so every game is shown as a free one.
-  const free = { sponsored: false, showBranding: true, hasPrize: false, collectsEmail: false };
-  return publicGameSchema.parse({ ...game, ...free });
+  const now = Date.now();
+  const plans = plansOfGame(await loadEntitlements(db, game.ownerId, now), game.id);
+  return publicGameSchema.parse({
+    ...game,
+    sponsored: game.sponsoredUntil !== null && game.sponsoredUntil.getTime() > now,
+    showBranding: !gameFeatures(plans).has('no-branding'),
+    // Prizes do not exist yet.
+    hasPrize: false,
+    collectsEmail: false,
+  });
 }
 
 const notFound = (c: Context) => fail(c, 404, 'not-found', 'This game does not exist.');
