@@ -10,6 +10,9 @@ export default defineConfig({
   projects: [
     { name: 'mobile', use: devices['Pixel 7'] },
     { name: 'desktop', use: devices['Desktop Chrome'] },
+    // Shared links are opened in every browser, so only those tests run in the others too.
+    { name: 'firefox', use: devices['Desktop Firefox'], testMatch: 'sharing.spec.ts' },
+    { name: 'webkit', use: devices['iPhone 15'], testMatch: 'sharing.spec.ts' },
   ],
   webServer: {
     command: 'pnpm preview',
