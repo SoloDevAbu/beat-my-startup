@@ -25,6 +25,7 @@ export async function generateDraft(
       system: SYSTEM_PROMPT,
       user: (problems) => buildUserPrompt(facts, problems),
       jsonSchema: DRAFT_JSON_SCHEMA,
+      maxOutputTokens: 4_000,
       parse: (answer) => parseDraft(answer, names),
     },
     options,

@@ -86,6 +86,8 @@ export function findTopic<T extends { keywords: readonly string[] }>(
 
 /** Matches whole words and their plurals. A "*" at the end allows any ending. */
 function wordPattern(keywords: readonly string[]): RegExp {
-  const words = keywords.map((word) => (word.endsWith('*') ? word.slice(0, -1) : `${word}s?\\b`));
+  // The longest first, or "email" would hide "email api".
+  const longest = [...keywords].sort((a, b) => b.length - a.length);
+  const words = longest.map((word) => (word.endsWith('*') ? word.slice(0, -1) : `${word}s?\\b`));
   return new RegExp(`\\b(?:${words.join('|')})`, 'gi');
 }

@@ -3,7 +3,6 @@ import { costMicros } from './cost.ts';
 
 export const AI_MODEL = 'claude-haiku-5-5';
 
-const MAX_OUTPUT_TOKENS = 4_000;
 /** Below this, a second try would not finish in time. */
 const MIN_RETRY_MS = 3_000;
 
@@ -49,12 +48,14 @@ export interface AiTask<T> {
   /** Gets what was wrong with the answer before, which is nothing at first. */
   user(problems: string[]): string;
   jsonSchema: Record<string, unknown>;
+  /** Long enough for every good answer. It is paid for only when used, but reserved in full. */
+  maxOutputTokens: number;
   parse(answer: string): Parsed<T>;
 }
 
 /** Asks the AI, and tries once more if the answer is bad. Null means: use pre-written content. */
 export async function askAi<T>(
-  { siteKey, system, user, jsonSchema, parse }: AiTask<T>,
+  { siteKey, system, user, jsonSchema, maxOutputTokens, parse }: AiTask<T>,
   { ai, ledger, model = AI_MODEL, timeoutMs = 12_000 }: AskOptions,
 ): Promise<T | null> {
   const deadline = Date.now() + timeoutMs;
@@ -68,7 +69,7 @@ export async function askAi<T>(
       system,
       user: user(problems),
       jsonSchema,
-      maxOutputTokens: MAX_OUTPUT_TOKENS,
+      maxOutputTokens,
       signal,
     };
     const maxCostMicros = highestCost(request);

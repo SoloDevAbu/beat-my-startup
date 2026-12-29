@@ -235,6 +235,6 @@ Newest last. Each entry says what was chosen and why.
     draw a set for it. Related sets share some pictures, but never the whole story.
 99. **The AI writes names and jokes for the pictures, and never draws.** It gets the names of our pictures
     and may only rename them. Without a category it also picks the set. Both tries together cost less than
-    half a cent at most. When it fails, the words of the set are used.
+    one cent, also with the longest website. When it fails, the words of the set are used.
 100. **Saved merge games are in `site_bosses` too**, under `merge:<set>:<address>`, so this needed no new
      table. The set is in the key because one site can come with different categories.

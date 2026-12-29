@@ -51,6 +51,13 @@ const wordsOf = ({ id, items, introLine, winLine, loseLine, arena, song }: Merge
   ...{ introLine, winLine, loseLine, arena, song },
 });
 
+const LINE_KEYS = ['introLine', 'winLine', 'loseLine'] as const;
+
+const wordsOnly = (set: MergeSet) => {
+  const { names, introLine, winLine, loseLine } = wordsOf(set);
+  return { names, introLine, winLine, loseLine };
+};
+
 /**
  * Other pictures bring their own names and jokes, place and music. What the maker wrote or chose
  * since `old` stays as it is.
@@ -71,21 +78,23 @@ export function withWords(config: MergeConfig, old: Words, next: Words): MergeCo
 
 interface MergeFieldsProps {
   config: MergeConfig;
+  /** Nobody changed the game yet, so its words are from us and not from the maker. */
+  isNew: boolean;
   onChange: (part: Partial<MergeConfig>) => void;
 }
 
 /** Everything a maker can change about a merge game. */
-export function MergeFields({ config, onChange }: MergeFieldsProps) {
+export function MergeFields({ config, isNew, onChange }: MergeFieldsProps) {
   const set = useMergeSet(config.set);
   /** Shown at once, while its words still load. */
   const [pending, setPending] = useState<MergeSetId | null>(null);
   const [failed, setFailed] = useState(false);
   const latest = useRef(config);
   latest.current = config;
-  // Its names may be from the AI. They belong to these pictures, and come back with them.
-  const [opened] = useState<Words>(config);
+  // Words from the AI belong to these pictures, and come back with them.
+  const [opened] = useState<Words | null>(isNew ? config : null);
   const wordsFor = async (id: MergeSetId) =>
-    id === opened.set ? opened : wordsOf(await loadMergeSet(id));
+    id === opened?.set ? opened : wordsOf(await loadMergeSet(id));
   const wanted = useRef<MergeSetId>(config.set);
 
   const choose = async (id: MergeSetId) => {
@@ -102,6 +111,12 @@ export function MergeFields({ config, onChange }: MergeFieldsProps) {
     if (wanted.current === id) setPending(null);
   };
 
+  const own = set && wordsOnly(set);
+  const isOwn =
+    own &&
+    LINE_KEYS.every((key) => config[key] === own[key]) &&
+    config.names.every((name, i) => name === own.names[i]);
+
   return (
     <>
       <TextField
@@ -117,6 +132,11 @@ export function MergeFields({ config, onChange }: MergeFieldsProps) {
         labels={MERGE_SET_LABELS}
         onChange={(id) => void choose(id)}
       />
+      {own && !isOwn && (
+        <button type="button" className="link" onClick={() => onChange(own)}>
+          Use the standard words of these pictures
+        </button>
+      )}
       {failed && <p role="alert">These pictures did not load. Please try again.</p>}
       <fieldset>
         <legend>The seven things, from the smallest to the goal</legend>

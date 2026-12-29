@@ -194,7 +194,7 @@ function Editor({ initial }: { initial: MyGame }) {
       <TryBoss ref={tryBoss} game={game} config={config} isReady={isReady} />
       <form onSubmit={submit}>
         {isMerge(config) ? (
-          <MergeFields config={config} onChange={change} />
+          <MergeFields config={config} isNew={game.revision === 1} onChange={change} />
         ) : (
           <BossFields config={config} onChange={change} />
         )}

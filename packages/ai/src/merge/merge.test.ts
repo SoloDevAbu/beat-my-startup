@@ -31,6 +31,8 @@ it.each([
   ['Get more backlinks and rank higher on Google', 'seo'],
   ['AI agents that answer your support tickets', 'ai-agents'],
   ['An applicant tracking system for hiring teams', 'hiring'],
+  ['Email API for developers', 'email'],
+  ['Investigate every noise in your car', 'general'],
   ['Fresh bread, every morning', 'general'],
   ['Help with suicide prevention, now with music', 'general'],
 ])('reads "%s" as %s', (title, set) => {

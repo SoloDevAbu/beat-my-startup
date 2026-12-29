@@ -120,7 +120,7 @@ export const MERGE_TOPICS: readonly MergeTopic[] = [
   topic('blockchain', 'blockchain, smart contract, distributed ledger, validator, block explorer'),
   topic(
     'finance',
-    'finance, financial, invoice, invoicing, accounting, bookkeeping, budget*, expense, bank*, payment, invest*, tax, taxes, payroll, stock market, stocks, personal finance, money',
+    'finance, financial, invoice, invoicing, accounting, bookkeeping, budget*, expense, banking, payment, invest, investing, investor, investment, tax, taxes, payroll, stock market, stocks, personal finance, money',
   ),
   topic(
     'e-commerce',

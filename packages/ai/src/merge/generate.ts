@@ -34,8 +34,6 @@ const mergeDraftSchema = z.strictObject({
 });
 export type MergeDraft = z.infer<typeof mergeDraftSchema>;
 
-const JSON_SCHEMA = z.toJSONSchema(mergeDraftSchema) as Record<string, unknown>;
-
 interface MergeOptions extends AskOptions {
   /** The set of the category that the product is listed under, if we know it. */
   known: MergeSetId | null;
@@ -64,14 +62,18 @@ export async function generateMerge(
   if (isSensitive(facts)) return fallback();
 
   const offered = known ? [find(known)] : sets;
+  const schema = mergeDraftSchema.extend({
+    set: mergeSetIdSchema.extract(offered.map(({ id }) => id)),
+  });
   const own = findOwnNames(facts);
   const draft = await askAi<MergeDraft>(
     {
       siteKey: facts.key,
       system: mergeSystemPrompt(offered),
       user: (problems) => askAbout(facts, 'Write the words for this product.', problems),
-      jsonSchema: JSON_SCHEMA,
-      parse: (answer) => parseMergeDraft(answer, offered, own),
+      jsonSchema: z.toJSONSchema(schema) as Record<string, unknown>,
+      maxOutputTokens: 2_000,
+      parse: (answer) => parseMergeDraft(answer, schema, own),
     },
     options,
   );
@@ -81,15 +83,12 @@ export async function generateMerge(
 
 function parseMergeDraft(
   answer: string,
-  offered: readonly MergeSet[],
+  schema: z.ZodType<MergeDraft>,
   own: OwnNames,
 ): Parsed<MergeDraft> {
-  const result = readAnswer(answer, mergeDraftSchema);
+  const result = readAnswer(answer, schema);
   if (!result.ok) return result;
-  const { set, names, ...lines } = result.draft;
-  if (!offered.some(({ id }) => id === set)) {
-    return { ok: false, problems: ['set: is not in the list'] };
-  }
+  const { set: _set, names, ...lines } = result.draft;
   const texts = { ...lines, ...Object.fromEntries(names.map((name, i) => [`names.${i}`, name])) };
   return refuseUnsafe(result.draft, texts, own);
 }

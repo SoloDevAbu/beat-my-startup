@@ -158,8 +158,9 @@ it('rewards thinking: careful simulated players win much more often than random 
 
 describe.each(MERGE_SET_IDS)('the pictures of %s', (id) => {
   const { palette } = DEMO_MERGES.general.config;
+  const palettes = [palette, DEMO_MERGES.music.config.palette, DEMO_MERGES.ai.config.palette];
 
-  it('fit on their tokens and can be told apart', async () => {
+  it.each(palettes)('fit on their tokens and can be told apart in $primary', async (palette) => {
     const set = await loadMergeSet(id);
     // All in the same size here, so that size does not count as a difference.
     const pictures = set.items.map((_, i) => drawToken(set, palette, i + 1, 24));

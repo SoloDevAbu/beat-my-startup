@@ -32,7 +32,7 @@ it('offers only the pictures of a category that we know', async () => {
   const made = await generateMerge(sampleFacts, { ai, ledger, known: 'music', sets });
   expect(ai.requests[0]?.system).toContain('- music (');
   expect(ai.requests[0]?.system).not.toContain('- productivity (');
-  expect(ai.requests[1]?.user).toContain('set: is not in the list');
+  expect(ai.requests[1]?.user).toContain('- set: ');
   expect(made.config.set).toBe('music');
 });
 
@@ -60,12 +60,13 @@ it('never asks the AI about a sensitive site, and stays neutral', async () => {
   expect(made.config.set).toBe('general');
 });
 
-it('stays below one cent, also when both tries are as long as they can be', async () => {
+it.each([
+  ['long', 'word '.repeat(5_000)],
+  ['full of signs that take more room', '<'.repeat(5_000)],
+])('stays below one cent for two tries with a text that is %s', async (_name, text) => {
   const ledger = plenty();
-  await generateMerge(
-    { ...sampleFacts, text: 'word '.repeat(5_000) },
-    { ai: new FakeAiProvider('nope'), ledger, known: null, sets },
-  );
+  const long = { ...sampleFacts, description: text.slice(0, 500), text };
+  await generateMerge(long, { ai: new FakeAiProvider('nope'), ledger, known: null, sets });
   expect(ledger.reserved).toHaveLength(2);
   expect(ledger.reserved.reduce((sum, call) => sum + call.maxCostMicros, 0)).toBeLessThan(10_000);
 });
