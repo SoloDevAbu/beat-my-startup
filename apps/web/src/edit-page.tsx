@@ -26,6 +26,7 @@ import {
 import { DomainSection } from './domain-section.tsx';
 import { EmbedSection } from './embed-section.tsx';
 import { LaunchOffer } from './launch-offer.tsx';
+import { StatsSection } from './stats-section.tsx';
 import { StatusTag } from './status-tag.tsx';
 import { useLoad } from './use-load.ts';
 
@@ -297,6 +298,7 @@ function Editor({ initial }: { initial: MyGame }) {
         </p>
       </form>
 
+      {game.saved && <StatsSection slug={game.slug} />}
       {game.saved && game.status !== 'hidden' && <LaunchOffer game={game} isChanged={isChanged} />}
       {game.saved && <DomainSection slug={game.slug} />}
       {gameFeatures(game.plans).has('embed') && <EmbedSection game={game} />}

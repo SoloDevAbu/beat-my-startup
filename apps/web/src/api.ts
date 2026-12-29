@@ -8,6 +8,8 @@ import {
   type DomainProof,
   domainProofSchema,
   type ErrorCode,
+  type GameStats,
+  gameStatsSchema,
   type Me,
   type MyGame,
   type MyGames,
@@ -106,6 +108,9 @@ export const saveMyGame = async (slug: string, update: UpdateGame): Promise<MyGa
 
 export const setPublished = async (slug: string, published: boolean): Promise<MyGame> =>
   myGameSchema.parse(await send(`${myGame(slug)}/${published ? 'publish' : 'unpublish'}`, {}));
+
+export const fetchStats = async (slug: string, signal: AbortSignal): Promise<GameStats> =>
+  gameStatsSchema.parse(await request(`${myGame(slug)}/stats`, { signal }));
 
 export const deleteMyGame = (slug: string) => send(myGame(slug), {}, 'DELETE');
 
