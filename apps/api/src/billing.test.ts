@@ -144,6 +144,10 @@ describe('Pro', () => {
 
     const { reference } = active;
     const occurredAt = active.occurredAt + 1;
+    const endsAt = active.occurredAt + DAY;
+    await send({ type: 'pro.canceled', id: 'evt-end', occurredAt, accountId, reference, endsAt });
+    expect(await code(await buy(browser, { plan: 'pro' }))).toBe('conflict');
+    expect((await buy(browser, { plan: 'launch', slug: 'pro-game' })).status).toBe(200);
     await send({ type: 'pro.refunded', id: 'evt-pro-refund', occurredAt, accountId, reference });
     expect((await billing(browser)).pro).toBeNull();
     expect((await publicGame('pro-game')).showBranding).toBe(true);

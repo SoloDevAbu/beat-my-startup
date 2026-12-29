@@ -4,6 +4,16 @@ import { PLANS } from './plans.ts';
 
 const GRACE_MS = LIMITS.proGraceDays * 86_400_000;
 
+/** Decides between events of the same moment, so that the order of arrival never does. */
+const SAME_TIME: readonly PaymentEvent['type'][] = [
+  'launch.paid',
+  'launch.refunded',
+  'pro.active',
+  'pro.payment-failed',
+  'pro.canceled',
+  'pro.refunded',
+];
+
 export interface Entitlements {
   pro: { state: ProState; until: number } | null;
   /** Ids of the games that have Launch. */
@@ -17,7 +27,9 @@ export interface Entitlements {
  * repeat them and send them late, so only the time inside each event counts.
  */
 export function readEntitlements(events: readonly PaymentEvent[], now: number): Entitlements {
-  const sorted = events.toSorted((a, b) => a.occurredAt - b.occurredAt);
+  const sorted = events.toSorted(
+    (a, b) => a.occurredAt - b.occurredAt || SAME_TIME.indexOf(a.type) - SAME_TIME.indexOf(b.type),
+  );
   const refunded = new Set(
     sorted.filter((e) => e.type === 'launch.refunded').map((e) => e.reference),
   );
@@ -38,20 +50,23 @@ export function readEntitlements(events: readonly PaymentEvent[], now: number): 
 
 function readSubscription(events: readonly PaymentEvent[], now: number): Entitlements['pro'] {
   let until = 0;
+  let paidUntil = 0;
   let refundedUntil = 0;
   let state: ProState = 'active';
   for (const event of events) {
     if (event.type === 'pro.active') {
       until = event.paidUntil;
+      paidUntil = Math.max(paidUntil, event.paidUntil);
       state = 'active';
     } else if (event.type === 'pro.payment-failed') {
       state = 'payment-failed';
-    } else if (event.type === 'pro.canceled' && until > 0) {
-      until = event.endsAt;
+    } else if (event.type === 'pro.canceled') {
+      // Never later than what was paid for, whatever the service says.
+      until = Math.min(until, event.endsAt);
       state = 'ending';
     } else if (event.type === 'pro.refunded') {
       // Only a payment for a later period turns Pro on again. Other news about it does not.
-      refundedUntil = until;
+      refundedUntil = paidUntil;
     }
   }
   const end = state === 'ending' ? until : until + GRACE_MS;

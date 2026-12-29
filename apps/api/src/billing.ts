@@ -94,7 +94,9 @@ billing.post('/checkout', async (c) => {
   if (!allowed) return fail(c, 429, 'rate-limited', 'Too many tries. Please wait an hour.');
 
   const paid = await loadEntitlements(db, accountId, Date.now());
-  if (paid.pro) return fail(c, 409, 'conflict', 'You have Pro, and it includes this already.');
+  // Someone who cancelled Pro may keep one boss going with Launch.
+  const canBuy = !paid.pro || (body.plan === 'launch' && paid.pro.state === 'ending');
+  if (!canBuy) return fail(c, 409, 'conflict', 'You have Pro, and it includes this already.');
 
   let purchase: CheckoutRequest['purchase'] = { plan: 'pro' };
   if (body.plan === 'launch') {

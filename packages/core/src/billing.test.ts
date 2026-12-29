@@ -72,6 +72,23 @@ describe('Pro', () => {
     expect(pro([...events, active(30 * DAY, 60 * DAY)], 31 * DAY)).not.toBeNull();
   });
 
+  it('never runs longer than what was paid for, whatever a cancellation says', () => {
+    const unpaid = [active(0, 30 * DAY), failed(30 * DAY), canceled(31 * DAY, 60 * DAY)];
+    expect(pro(unpaid, 45 * DAY)).toBeNull();
+    const back = [active(0, 30 * DAY), refunded(5 * DAY), canceled(6 * DAY, 30 * DAY + 1)];
+    expect(pro(back, 7 * DAY)).toBeNull();
+  });
+
+  it('blocks the refunded period also when it was canceled at once before', () => {
+    const events = [active(0, 30 * DAY), canceled(5 * DAY, 5 * DAY), refunded(6 * DAY)];
+    expect(pro([...events, active(7 * DAY, 30 * DAY)], 8 * DAY)).toBeNull();
+  });
+
+  it('does not depend on the order of events from the same moment', () => {
+    expect(pro([active(0, 30 * DAY), refunded(0)], DAY)).toBeNull();
+    expect(pro([active(0, 30 * DAY), canceled(0, 30 * DAY)], DAY)?.state).toBe('ending');
+  });
+
   it('is not turned on by a cancellation alone', () => {
     expect(pro([canceled(0, 30 * DAY)], DAY)).toBeNull();
   });

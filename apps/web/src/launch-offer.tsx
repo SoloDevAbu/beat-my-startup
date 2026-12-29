@@ -1,17 +1,22 @@
 import type { MyGame } from '@bms/shared';
 import { Link } from 'wouter';
-import { openCheckout } from './api.ts';
+import { fetchBilling, openCheckout } from './api.ts';
 import { price } from './price.ts';
 import { useAction } from './use-action.ts';
+import { useLoad } from './use-load.ts';
 
 /** The upgrade of one boss, on its edit page. */
 export function LaunchOffer({ game, isChanged }: { game: MyGame; isChanged: boolean }) {
   const { busy, error, run } = useAction();
-  if (game.plans.includes('pro')) return <p>Pro is on for this boss.</p>;
+  const hasPro = game.plans.includes('pro');
+  const billing = useLoad('billing', fetchBilling);
+  const pro = billing && 'data' in billing ? billing.data.pro : null;
+  if (hasPro && pro?.state !== 'ending') return <p>Pro is on for this boss.</p>;
   if (game.plans.includes('launch')) return <p>Launch is on for this boss.</p>;
   return (
     <section>
       <h2>Give this boss a launch</h2>
+      {hasPro && <p>Your Pro is ending. Launch keeps this boss going.</p>}
       <p>
         {price('launch')} once, for this boss: no Beat My Startup branding, a prize code for
         winners, and their emails as a list you can download.{' '}
