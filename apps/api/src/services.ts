@@ -29,6 +29,8 @@ export interface Env {
   /** Address of the site, for example https://example.com. Not used with fake services. */
   APP_ORIGIN?: string;
   BETTER_AUTH_SECRET?: string;
+  /** Signs play sessions, so that a browser cannot make up its own. */
+  PLAY_SESSION_SECRET?: string;
   /** Google sign-in is offered only when both are set. */
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_CLIENT_SECRET?: string;

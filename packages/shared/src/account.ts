@@ -14,6 +14,16 @@ export type Me = z.infer<typeof meSchema>;
 /** `hidden` means an admin took it down. Only an admin can bring it back. */
 export const gameStatusSchema = z.enum(['draft', 'published', 'hidden']);
 
+const countsSchema = z.object({ plays: z.int(), wins: z.int(), shares: z.int() });
+
+/** GET /api/my/games/:slug/stats response. */
+export const gameStatsSchema = z.object({
+  total: countsSchema,
+  /** The last 30 days that had a play or a share, newest first. Null without the full stats. */
+  days: z.array(countsSchema.extend({ day: z.string() })).nullable(),
+});
+export type GameStats = z.infer<typeof gameStatsSchema>;
+
 /** GET /api/my/games response, newest first. */
 export const myGamesSchema = z.object({
   games: z.array(
@@ -23,6 +33,7 @@ export const myGamesSchema = z.object({
       siteUrl: z.string(),
       status: gameStatusSchema,
       official: z.boolean(),
+      total: countsSchema,
     }),
   ),
   /** How many games this account may have published at once. */

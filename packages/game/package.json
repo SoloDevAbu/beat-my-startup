@@ -19,6 +19,7 @@
     "phaser": "4.3.0"
   },
   "devDependencies": {
+    "@bms/core": "workspace:*",
     "@types/node": "catalog:",
     "typescript": "catalog:",
     "vite": "8.4.6",

@@ -32,6 +32,9 @@ requests before starting anything.
 - After a fight, players can share the link and a clip of that fight (`apps/web/src/clip.ts`). Chrome and
   Safari should make MP4, Firefox makes WebM. Where recording or a share menu is missing, the page saves
   the clip, copies the link or leaves the button out. Turning the phone during a fight drops the clip.
+- Fights can be saved: `POST /api/games/:slug/sessions` signs a session, `POST /api/plays` checks and
+  scores the result, `POST /api/games/:slug/shares` counts a share. Makers see totals in the dashboard.
+  Cheating is made harder, not impossible. No page saves a fight yet.
 - Fake AI (`packages/ai/src/fake.ts`), email and payments (`apps/api/src/fakes`). The API gets every
   service from `apps/api/src/services.ts`. No page uses them yet.
 - The boss fight in `packages/game`, drawn with plain shapes: 12 attacks, 3 stages, touch, mouse and
@@ -111,6 +114,7 @@ and commit the migration. Never edit a migration that is already on `main`.
   serious code scan findings. Until then GitHub does not stop a merge on red, so check it by hand.
 - **Google sign-in:** create an OAuth client in Google Cloud Console. Its redirect address is
   `<APP_ORIGIN>/api/auth/callback/google`. Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
+- **Fights:** set another random value as `PLAY_SESSION_SECRET`. It signs play sessions.
 - **Login itself:** set `APP_ORIGIN` and a random `BETTER_AUTH_SECRET` (`openssl rand -base64 32`).
 - **Payments:** in Dodo Payments, first in test mode, create a one-time product for Launch and a monthly
   one for Pro with the prices in `packages/core/src/plans.ts`. Add a webhook to

@@ -120,3 +120,9 @@ Newest last. Each entry says what was chosen and why.
 51. **An embedded boss has its own address, `/embed/:slug`.** Only that page may be framed by other
     sites. The server sends the sandbox rules too, so a maker cannot drop them from the copied code. When
     Pro ends, the frame shows a link to the normal page instead of the game.
+52. **Stats are counters per game and UTC day.** Reading them never touches the plays, so a popular
+    game stays cheap. Only plausible results count.
+53. **Sending a result twice returns the first receipt.** A page can safely try again when an answer
+    gets lost, and a second, better result for the same session changes nothing.
+54. **A play has two ids.** `playId` proves a win and goes only to the player. `shareId` is for score
+    cards and links that anyone may see.
