@@ -8,6 +8,7 @@ import {
   fetchRemovals,
   messageOf,
   setHidden,
+  setSponsored,
 } from './api.ts';
 import { StatusTag } from './status-tag.tsx';
 import { useLoad } from './use-load.ts';
@@ -106,6 +107,12 @@ export function AdminPage() {
           onHide={(slug, hidden) =>
             act(setHidden(slug, hidden), `${slug} is ${hidden ? 'hidden' : 'no longer hidden'}.`)
           }
+          onSponsor={(slug, sponsored) =>
+            act(
+              setSponsored(slug, sponsored),
+              `${slug} is ${sponsored ? 'sponsored for a week' : 'no longer sponsored'}.`,
+            )
+          }
         />
       )}
     </main>
@@ -161,9 +168,10 @@ function Removals({ removals, open, onSearch, onClose }: RemovalsProps) {
 interface GamesProps {
   list: AdminGames['games'];
   onHide: (slug: string, hidden: boolean) => void;
+  onSponsor: (slug: string, sponsored: boolean) => void;
 }
 
-function Games({ list, onHide }: GamesProps) {
+function Games({ list, onHide, onSponsor }: GamesProps) {
   if (list.length === 0) return <p>No games found.</p>;
   return (
     <>
@@ -176,14 +184,30 @@ function Games({ list, onHide }: GamesProps) {
             <small>
               {game.slug}, about {game.siteUrl}
             </small>
-            <br />
-            <button
-              type="button"
-              className="link"
-              onClick={() => onHide(game.slug, game.status !== 'hidden')}
-            >
-              {game.status === 'hidden' ? 'Restore' : 'Hide'} {game.slug}
-            </button>
+            {game.sponsoredUntil && (
+              <p>
+                Sponsored until {new Date(game.sponsoredUntil).toLocaleString()}
+                {game.status !== 'published' && ', but not shown while it is not live'}
+              </p>
+            )}
+            <div className="actions">
+              <button
+                type="button"
+                className="link"
+                onClick={() => onHide(game.slug, game.status !== 'hidden')}
+              >
+                {game.status === 'hidden' ? 'Restore' : 'Hide'} {game.slug}
+              </button>
+              {(game.sponsoredUntil || (game.status === 'published' && game.official)) && (
+                <button
+                  type="button"
+                  className="link"
+                  onClick={() => onSponsor(game.slug, !game.sponsoredUntil)}
+                >
+                  {game.sponsoredUntil ? 'End sponsoring' : 'Sponsor for a week'}: {game.slug}
+                </button>
+              )}
+            </div>
           </li>
         ))}
       </ul>

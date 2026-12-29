@@ -118,6 +118,8 @@ function gameHead(game: PublicGame, page: URL, play: (CardPlay & { shareId: stri
   const image = new URL(`/api/games/${slug}/card.png`, page);
   // The revision makes social networks load a new picture after an edit.
   image.searchParams.set('v', String(revision));
+  // So does the label, when a sponsored week starts or ends.
+  if (game.sponsored) image.searchParams.set('sponsored', '1');
   // Social networks read `og:url` again instead of the link they got, so it must name the fight.
   const shared = new URL(page);
   for (const link of play ? [image, shared] : [])
@@ -144,11 +146,12 @@ function gameHead(game: PublicGame, page: URL, play: (CardPlay & { shareId: stri
 
 /** Shown until the web app has loaded. The app reads the game from here instead of fetching it. */
 export function gameStart(game: PublicGame) {
-  const { config, official } = game;
+  const { config, official, sponsored } = game;
   // Without "<" the text cannot close the script element.
   const json = JSON.stringify(game).replaceAll('<', '\\u003c');
   return html`<main class="page">
       ${official ? '' : html`<p class="tag">Unofficial</p>`}
+      ${sponsored ? html`<p class="tag">Sponsored</p>` : ''}
       <h1>${config.bossName}</h1>
       <p>${config.bossTitle}</p>
       <blockquote>“${config.introLine}”</blockquote>
