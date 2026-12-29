@@ -23,6 +23,8 @@ export const LIMITS = {
   leaderboardSize: 10,
   /** Shares of one game by one visitor that count in the stats. */
   sharesPerVisitor: { max: 5, windowSeconds: 86_400 },
+  /** "Remove my site" requests. */
+  removalRequestsPerVisitor: { max: 5, windowSeconds: 86_400 },
   /** Login requests from one visitor, for any address. */
   loginTriesPerVisitor: { max: 10, windowSeconds: 60 },
   /** Links to one address, asked for by one visitor. */

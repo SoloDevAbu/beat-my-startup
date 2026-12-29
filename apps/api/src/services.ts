@@ -29,6 +29,8 @@ const REAL_SETTINGS = [
   'BETTER_AUTH_SECRET',
   /** Signs play sessions, so that a browser cannot make up its own. */
   'PLAY_SESSION_SECRET',
+  /** Who may use /admin, separated by commas. Without one, nobody could take a boss down. */
+  'ADMIN_EMAILS',
   'ANTHROPIC_API_KEY',
   'RESEND_API_KEY',
   'EMAIL_FROM',
