@@ -117,12 +117,21 @@ async function assertPublicHost(host: string, resolveHost: ResolveHost, signal: 
   }
 }
 
+/** Standard, and tested in Workers, but Cloudflare's types do not list `min` yet. */
+interface ByteReader {
+  read(
+    view: Uint8Array<ArrayBuffer>,
+    options: { min: number },
+  ): Promise<{ done: boolean; value: Uint8Array<ArrayBuffer> | undefined }>;
+  cancel(): Promise<void>;
+}
+
 /**
  * Fills one buffer and asks for large pieces. Keeping many tiny pieces instead lets a hostile server
  * use gigabytes of memory in Workers with a small file. Node does not show that problem.
  */
 async function readUpTo(response: Response, maxBytes: number): Promise<Uint8Array> {
-  const reader = response.body?.getReader({ mode: 'byob' });
+  const reader = response.body?.getReader({ mode: 'byob' }) as ByteReader | undefined;
   if (!reader) return new Uint8Array();
   let buffer = new ArrayBuffer(maxBytes);
   let size = 0;
