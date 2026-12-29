@@ -114,3 +114,14 @@ export const weeklySchema = z.object({
   ),
 });
 export type Weekly = z.infer<typeof weeklySchema>;
+
+/** The fight behind a shared link, which the server puts in the page next to the game. */
+export const dareSchema = z.object({
+  slug: z.string(),
+  name: z.string().nullable(),
+  score: z.int(),
+});
+export type Dare = z.infer<typeof dareSchema>;
+
+export const dareText = ({ name, score }: Dare) =>
+  `${name ?? 'A friend'} scored ${score.toLocaleString('en-US')} points. Can you beat that?`;

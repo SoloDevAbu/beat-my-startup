@@ -491,8 +491,14 @@ legend {
   overflow-wrap: anywhere;
 }
 
+.page.wide {
+  max-width: 60rem;
+}
+
 .posters {
   display: grid;
+  /* Two columns where there is room, without a media query. */
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr));
   gap: 2rem;
   padding: 0;
   list-style: none;
@@ -500,6 +506,9 @@ legend {
 }
 
 .posters img {
+  /* The picture has the same color as the page. */
+  box-sizing: border-box;
+  border: 2px solid var(--line);
   display: block;
   width: 100%;
   height: auto;

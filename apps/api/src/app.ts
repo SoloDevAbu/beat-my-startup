@@ -90,6 +90,7 @@ export function createApp(getServices: (env: Env) => Services) {
   app.post('/api/games', csrf(), bodyLimit({ maxSize: 8_000 }), createGame);
   app.route('/api/games', publicGames);
   app.route('/g', gamePages);
+  app.route('/G', gamePages);
   app.route('/api/weekly', weekly);
   app.route('/', weeklyPages);
   app.route('/embed', embedPages);

@@ -18,8 +18,11 @@ const game: PublicGame = {
   prizeLabel: null,
   collectsEmail: false,
 };
+const ADDRESS = 'bms.example/g/taskly';
 const draw = async (change: Partial<PublicGame>, config: Partial<PublicGame['config']> = {}) =>
-  Buffer.from(await drawCard({ ...game, ...change, config: { ...sampleBoss, ...config } }));
+  Buffer.from(
+    await drawCard({ ...game, ...change, config: { ...sampleBoss, ...config } }, ADDRESS),
+  );
 
 describe('the preview picture', () => {
   it('is a complete PNG of the size that social networks ask for', async () => {
@@ -45,6 +48,11 @@ describe('the preview picture', () => {
     expect(new Set(pictures.map((png) => png.toString('base64'))).size).toBe(pictures.length);
   });
 
+  it('says where to play, because a posted picture has no link', async () => {
+    const elsewhere = Buffer.from(await drawCard(game, 'other.example/g/taskly'));
+    expect(elsewhere).not.toEqual(await draw({}));
+  });
+
   it('shows the result of a fight, whatever the name of the player', async () => {
     const win: CardPlay = { outcome: 'win', score: 12_480, durationMs: 32_140, playerName: null };
     const pictures = await Promise.all(
@@ -55,10 +63,10 @@ describe('the preview picture', () => {
         { ...win, outcome: 'lose' as const },
         { ...win, durationMs: 599_900 },
         { ...win, playerName: 'W'.repeat(16) },
-      ].map(async (play) => Buffer.from(await drawCard(game, play)).toString('base64')),
+      ].map(async (play) => Buffer.from(await drawCard(game, ADDRESS, play)).toString('base64')),
     );
     expect(new Set(pictures).size).toBe(pictures.length);
-    const unreadable = await drawCard(game, { ...win, playerName: '日本' });
+    const unreadable = await drawCard(game, ADDRESS, { ...win, playerName: '日本' });
     expect(Buffer.from(unreadable).toString('base64')).toBe(pictures[1]);
   });
 
@@ -86,6 +94,11 @@ describe('the pixel font', () => {
     ['🚀', null],
   ])('writes %s as %s', (text, expected) => {
     expect(toPixelText(text)).toBe(expected);
+  });
+
+  it('never cuts a long address', () => {
+    const address = `beat-my-startup.example.com/g/${'x'.repeat(48)}`;
+    expect(fit(address, [2, 1], 368, 18).lines.join('')).toBe(address);
   });
 
   it('keeps all text inside its box', () => {

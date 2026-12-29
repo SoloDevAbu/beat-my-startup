@@ -202,3 +202,5 @@ Newest last. Each entry says what was chosen and why.
     compared. Each boss shows its best player, and has its own list of players after a fight.
 85. **The bosses of the week are chosen by play counts**, so nobody has to pick them. Only sponsors come
     first, and they are labelled.
+86. **Every picture shows the address of its game, also without our branding.** A posted picture has no
+    link, so without the address nobody could find the fight. It is not an advertisement.

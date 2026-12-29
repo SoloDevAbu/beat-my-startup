@@ -11,7 +11,9 @@ import {
   type CreatedGame,
   type CreateRemoval,
   createdGameSchema,
+  type Dare,
   type DomainProof,
+  dareSchema,
   domainProofSchema,
   type ErrorCode,
   type GameStats,
@@ -82,9 +84,16 @@ const send = (path: string, body: unknown, method = 'POST') =>
  * The game that the server put in the page. Read here, because React replaces that part. It is used
  * once, so that a player who comes back after an edit gets the new boss.
  */
-let pageGame = publicGameSchema.safeParse(
-  JSON.parse(document.getElementById('game-data')?.textContent ?? 'null'),
-).data;
+let pageGame = publicGameSchema.safeParse(pageData('game-data')).data;
+
+/** The friend's fight, when the player came from a shared link. */
+const pageDare = dareSchema.safeParse(pageData('dare-data')).data;
+export const dareFor = (slug: string): Dare | undefined =>
+  pageDare?.slug === slug ? pageDare : undefined;
+
+function pageData(id: string): unknown {
+  return JSON.parse(document.getElementById(id)?.textContent ?? 'null');
+}
 
 export async function fetchGame(slug: string, signal: AbortSignal): Promise<PublicGame> {
   const ready = pageGame;
