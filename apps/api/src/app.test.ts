@@ -68,6 +68,7 @@ it('starts real services only with every setting, and names the ones that are mi
     SERVICES: 'real',
     APP_ORIGIN: 'https://bms.example',
     BETTER_AUTH_SECRET: 'x'.repeat(32),
+    PLAY_SESSION_SECRET: 'y'.repeat(32),
     ANTHROPIC_API_KEY: 'x',
     RESEND_API_KEY: 'x',
     EMAIL_FROM: 'boss@bms.example',
@@ -89,6 +90,7 @@ it('starts real services only with every setting, and names the ones that are mi
     { APP_ORIGIN: 'https://bms.example/' },
     { APP_ORIGIN: 'http://bms.example' },
     { BETTER_AUTH_SECRET: 'short' },
+    { PLAY_SESSION_SECRET: 'short' },
   ]) {
     const [name = ''] = Object.keys(wrong);
     expect(() => createServices({ ...settings, ...wrong })).toThrow(name);

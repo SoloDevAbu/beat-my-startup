@@ -27,6 +27,8 @@ const REAL_SETTINGS = [
   /** Address of the site, for example https://example.com. */
   'APP_ORIGIN',
   'BETTER_AUTH_SECRET',
+  /** Signs play sessions, so that a browser cannot make up its own. */
+  'PLAY_SESSION_SECRET',
   'ANTHROPIC_API_KEY',
   'RESEND_API_KEY',
   'EMAIL_FROM',
@@ -76,8 +78,8 @@ export function createServices(env: Env): Services {
   if (!/^https:\/\/[^/?#]+$/.test(setting('APP_ORIGIN'))) {
     throw new Error('APP_ORIGIN must look like https://example.com, with no slash at the end');
   }
-  if (setting('BETTER_AUTH_SECRET').length < 32) {
-    throw new Error('BETTER_AUTH_SECRET needs at least 32 random characters');
+  for (const name of ['BETTER_AUTH_SECRET', 'PLAY_SESSION_SECRET'] as const) {
+    if (setting(name).length < 32) throw new Error(`${name} needs at least 32 random characters`);
   }
   return {
     ai: createAnthropicProvider({ apiKey: setting('ANTHROPIC_API_KEY') }),

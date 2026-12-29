@@ -120,5 +120,20 @@ Newest last. Each entry says what was chosen and why.
 51. **An embedded boss has its own address, `/embed/:slug`.** Only that page may be framed by other
     sites. The server sends the sandbox rules too, so a maker cannot drop them from the copied code. When
     Pro ends, the frame shows a link to the normal page instead of the game.
-52. **`SERVICES=real` starts only when every setting is there**, and the error names what is missing.
+52. **Stats are counters per game and UTC day.** Reading them never touches the plays, so a popular
+    game stays cheap. Only plausible results count.
+53. **Sending a result twice returns the first receipt.** A page can safely try again when an answer
+    gets lost, and a second, better result for the same session changes nothing.
+54. **A play has two ids.** `playId` proves a win and goes only to the player. `shareId` is for score
+    cards and links that anyone may see.
+55. **Every winner of a game gets the same code, and it is sent once per email address.** Shops
+    limit how often a code works, and we cannot make codes for them. A winner keeps the code they won when
+    the maker changes it.
+56. **News from the maker is asked for after the prize is open, never with it.** Only the owner of the
+    address can answer there, and the prize does not depend on the answer. Makers get only the emails of
+    people who said yes, and otherwise only a number.
+57. **Players manage their data with a link, without an account.** It holds a random id and works for
+    one-click unsubscribe in mail apps. Addresses that nobody proves are deleted every night once their
+    link is a day old.
+58. **`SERVICES=real` starts only when every setting is there**, and the error names what is missing.
     Half a setup, such as real payments with fake emails, would take money and then fail people.

@@ -223,4 +223,8 @@ it('never offers the fake payment pages on a real address', async () => {
   expect((await browser.request(path)).status).toBe(200);
   const real = await api.app.request(`https://bms.example${path}`, {}, api.env);
   expect(real.status).toBe(404);
+  const site = { host: 'a.example', html: '' };
+  const init = { method: 'POST', body: JSON.stringify(site) };
+  const sites = await api.app.request('https://bms.example/api/dev/sites', init, api.env);
+  expect(sites.status).toBe(404);
 });

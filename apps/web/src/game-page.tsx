@@ -1,5 +1,6 @@
 import { Link } from 'wouter';
 import { fetchGame, messageOf } from './api.ts';
+import { Fight } from './fight.tsx';
 import { useLoad } from './use-load.ts';
 
 export function GamePage({ slug }: { slug: string }) {
@@ -18,17 +19,10 @@ export function GamePage({ slug }: { slug: string }) {
 
   const { config, official } = state.data;
   return (
-    <main className="page">
+    <Fight config={config}>
       {!official && <p className="tag">Unofficial</p>}
       <h1>{config.bossName}</h1>
       <p>{config.bossTitle}</p>
-      <blockquote>“{config.introLine}”</blockquote>
-      <h2>Watch out for</h2>
-      <ul>
-        {config.attacks.map((attack) => (
-          <li key={attack.id}>{attack.label}</li>
-        ))}
-      </ul>
-    </main>
+    </Fight>
   );
 }

@@ -3,6 +3,7 @@ import {
   type Billing,
   billingSchema,
   type Checkout,
+  type ClaimPrize,
   type CreatedGame,
   createdGameSchema,
   type DomainProof,
@@ -11,13 +12,18 @@ import {
   type Me,
   type MyGame,
   type MyGames,
+  type MyPrize,
   meSchema,
   myGameSchema,
   myGamesSchema,
+  myPrizeSchema,
+  type Prize,
   type PublicGame,
   paymentPageSchema,
   publicGameSchema,
+  type UnlockedPrize,
   type UpdateGame,
+  unlockedPrizeSchema,
 } from '@bms/shared';
 
 /** An error whose message can be shown to people. */
@@ -130,3 +136,21 @@ export const fetchDomainProof = async (slug: string, signal: AbortSignal): Promi
 
 export const checkDomain = async (slug: string): Promise<DomainProof> =>
   domainProofSchema.parse(await send(`${myGame(slug)}/domain`, {}));
+
+export const fetchMyPrize = async (slug: string, signal: AbortSignal): Promise<MyPrize> =>
+  myPrizeSchema.parse(await request(`${myGame(slug)}/prize`, { signal }));
+
+export const saveMyPrize = async (slug: string, prize: Prize): Promise<MyPrize> =>
+  myPrizeSchema.parse(await send(`${myGame(slug)}/prize`, prize, 'PUT'));
+
+export const removeMyPrize = async (slug: string): Promise<MyPrize> =>
+  myPrizeSchema.parse(await send(`${myGame(slug)}/prize`, {}, 'DELETE'));
+
+export const emailListUrl = (slug: string) => `${myGame(slug)}/emails.csv`;
+
+export const claimPrize = (claim: ClaimPrize) => send('/api/prizes/claims', claim);
+
+export const unlockPrize = async (token: string): Promise<UnlockedPrize> =>
+  unlockedPrizeSchema.parse(await send('/api/prizes/unlock', { token }));
+
+export const agreeToNews = (token: string) => send('/api/prizes/news', { token });

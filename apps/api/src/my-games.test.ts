@@ -27,6 +27,7 @@ describe('makers cannot reach each other', () => {
     ['delete', '', { method: 'DELETE' }],
     ['publish', '/publish', { method: 'POST' }],
     ['unpublish', '/unpublish', { method: 'POST' }],
+    ['see the stats of', '/stats', {}],
     ['see the site proof of', '/domain', {}],
     ['check the site of', '/domain', { method: 'POST' }],
   ] as const;

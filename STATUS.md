@@ -9,7 +9,7 @@ requests before starting anything.
 ## What works
 
 - The app runs locally with no keys: a home page, and `/g/demo`, which reads a demo boss from a local
-  D1 database through the API and shows it as text. There is no fight yet.
+  D1 database through the API.
 - Shared contracts in `packages/shared`: boss config, game API, play sessions, plans, API shapes, and
   the AI, payment and email interfaces.
 - Plans and limits in `packages/core`.
@@ -26,13 +26,22 @@ requests before starting anything.
   under `/api/dev/payments` (local only) can also renew, cancel, fail and refund.
 - Makers with Pro can put a boss on their own site with the code on its edit page. It opens
   `/embed/:slug` in a sandboxed frame. A browser test proves that the frame cannot reach the page around it.
+- Prizes: a maker with Launch or Pro and a proven site sets a prize on the edit page. A winner gets the
+  code only after the server accepted the win and the link in an email was opened (`/prize`). Winners who
+  say yes to news are in a CSV for the maker. `/my-data/:id` stops the news or deletes the data. A job
+  in `apps/api/src/worker.ts` deletes unproven addresses every night.
+  No page shows the claim form (`apps/web/src/claim-prize.tsx`) yet: it goes on the end screen of the fight.
 - A boss with `sponsored_until` in the future is marked as sponsored in the API. No page sets it yet.
 - A maker proves that a site is theirs with a meta tag or a DNS TXT record, in the editor. Their games
   of that page then lose the "Unofficial" label. Tested with made-up sites, not with a real one.
+- Fights can be saved: `POST /api/games/:slug/sessions` signs a session, `POST /api/plays` checks and
+  scores the result, `POST /api/games/:slug/shares` counts a share. Makers see totals in the dashboard.
+  Cheating is made harder, not impossible. No page saves a fight yet.
 - Fake AI (`packages/ai/src/fake.ts`), email and payments (`apps/api/src/fakes`). The API gets every
   service from `apps/api/src/services.ts`. No page uses them yet.
 - The boss fight in `packages/game`, drawn with plain shapes: 12 attacks, 3 stages, touch, mouse and
-  keyboard. No page mounts it yet. In that folder, `pnpm playground` opens it alone at
+  keyboard. `/g/demo` plays it, with simple start and end screens. Results are not sent to the server
+  yet. In that folder, `pnpm playground` opens it alone at
   http://localhost:5180 (`dev/main.ts` lists the options) and `pnpm balance` shows how simulated
   players do.
 - The site reader in `packages/ai/src/site`: opens a public website safely and finds the product's
@@ -89,7 +98,7 @@ and commit the migration. Never edit a migration that is already on `main`.
   services. Before launch, try the AI on the ten sample sites and read the jokes, and buy, cancel and
   refund both plans in Dodo's test mode.
 - The fight's balance is a first guess: the average simulated player wins too often. There is no sound.
-- The browser tests do not play a fight yet. Phase 2 must add that.
+- The browser tests lose a fight on purpose. No browser test wins one yet.
 - The code scan (CodeQL) and GitHub's own secret scanning are free only while the repo is public.
   Before making it private, buy GitHub Advanced Security or replace the `code` job. The gitleaks
   secret scan keeps working.
@@ -103,6 +112,7 @@ and commit the migration. Never edit a migration that is already on `main`.
   serious code scan findings. Until then GitHub does not stop a merge on red, so check it by hand.
 - **Google sign-in:** create an OAuth client in Google Cloud Console. Its redirect address is
   `<APP_ORIGIN>/api/auth/callback/google`. Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
+- **Fights:** set another random value as `PLAY_SESSION_SECRET`. It signs play sessions.
 - **Login itself:** set `APP_ORIGIN` and a random `BETTER_AUTH_SECRET` (`openssl rand -base64 32`).
 - **Payments:** in Dodo Payments, first in test mode, create a one-time product for Launch and a monthly
   one for Pro with the prices in `packages/core/src/plans.ts`. Add a webhook to

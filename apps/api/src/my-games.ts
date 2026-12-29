@@ -1,8 +1,9 @@
 import { bareHost, ownershipProof, provesOwnership, SITE_LIMITS } from '@bms/ai';
 import { type Entitlements, LIMITS, maxPublished, plansOfGame } from '@bms/core';
-import { createDb, games } from '@bms/db';
+import { createDb, gameDays, games } from '@bms/db';
 import {
   domainProofSchema,
+  gameStatsSchema,
   type MyGame,
   type MyGames,
   myGameSchema,
@@ -19,9 +20,17 @@ import { loadEntitlements } from './billing.ts';
 import { type AppEnv, fail, readJson } from './context.ts';
 import { sign } from './hash.ts';
 import { getMaker, ownsGame } from './maker.ts';
+import { myPrize } from './my-prize.ts';
 import { useLimit } from './rate-limit.ts';
 
 type Game = typeof games.$inferSelect;
+
+// Zero when a game has no days yet.
+const total = {
+  plays: sql<number>`coalesce(sum(${gameDays.plays}), 0)`,
+  wins: sql<number>`coalesce(sum(${gameDays.wins}), 0)`,
+  shares: sql<number>`coalesce(sum(${gameDays.shares}), 0)`,
+};
 
 const notFound = (c: Context) => fail(c, 404, 'not-found', 'This game does not exist.');
 const toMyGame = (game: Game, paid: Entitlements): MyGame =>
@@ -43,11 +52,17 @@ myGames.get('/', async (c) => {
   if (!userId) return fail(c, 401, 'not-signed-in', 'Please sign in first.');
   const db = createDb(c.env.DB);
   const rows = await db
-    .select()
+    .select({ game: games, total })
     .from(games)
+    .leftJoin(gameDays, eq(gameDays.gameId, games.id))
     .where(eq(games.ownerId, userId))
+    .groupBy(games.id)
     .orderBy(desc(games.createdAt));
-  const list = rows.map((game) => ({ ...game, bossName: game.config.bossName }));
+  const list = rows.map(({ game, total }) => ({
+    ...game,
+    bossName: game.config.bossName,
+    total,
+  }));
   const max = maxPublished(await loadEntitlements(db, userId, Date.now()));
   return c.json(myGamesSchema.parse({ games: list, maxPublished: max }) satisfies MyGames);
 });
@@ -63,6 +78,8 @@ myGames.use('/:slug/*', async (c, next) => {
   c.set('game', game);
   return next();
 });
+
+myGames.route('/', myPrize);
 
 myGames.get('/:slug', async (c) => c.json(toMyGame(c.get('game'), await paidBy(c))));
 
@@ -116,6 +133,14 @@ myGames.post('/:slug/unpublish', async (c) => {
     .where(and(eq(games.id, c.get('game').id), ne(games.status, 'hidden')))
     .returning();
   return saved ? c.json(toMyGame(saved, await paidBy(c))) : hidden(c);
+});
+
+myGames.get('/:slug/stats', async (c) => {
+  const db = createDb(c.env.DB);
+  const ofGame = eq(gameDays.gameId, c.get('game').id);
+  const [sum] = await db.select(total).from(gameDays).where(ofGame);
+  // Numbers per day are part of Pro. No page shows them yet, so there are none.
+  return c.json(gameStatsSchema.parse({ total: sum, days: null }));
 });
 
 myGames.use('/:slug/domain', async (c, next) => {

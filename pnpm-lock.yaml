@@ -99,6 +99,9 @@ importers:
       '@bms/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@bms/game':
+        specifier: workspace:*
+        version: link:../../packages/game
       '@bms/shared':
         specifier: workspace:*
         version: link:../../packages/shared
@@ -218,6 +221,9 @@ importers:
         specifier: 4.3.0
         version: 4.3.0
     devDependencies:
+      '@bms/core':
+        specifier: workspace:*
+        version: link:../core
       '@types/node':
         specifier: 'catalog:'
         version: 22.20.8

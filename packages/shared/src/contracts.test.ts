@@ -113,6 +113,7 @@ describe('API shapes', () => {
       sponsored: false,
       showBranding: true,
       hasPrize: true,
+      prizeLabel: '30% off',
       siteUrl: 'https://example.com',
       collectsEmail: true,
     };

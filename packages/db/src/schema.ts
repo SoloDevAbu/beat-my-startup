@@ -1,5 +1,12 @@
 import type { AiCallRecord, BossConfig, PaymentEvent } from '@bms/shared';
-import { index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+import {
+  index,
+  integer,
+  primaryKey,
+  sqliteTable,
+  text,
+  uniqueIndex,
+} from 'drizzle-orm/sqlite-core';
 
 const timestamp = () => integer({ mode: 'timestamp_ms' }).notNull();
 
@@ -118,6 +125,45 @@ export const siteBosses = sqliteTable('site_bosses', {
   config: text({ mode: 'json' }).$type<BossConfig>().notNull(),
   createdAt: timestamp(),
 });
+/** One finished fight. Its id is that of the play session, so a session is saved only once. */
+export const plays = sqliteTable(
+  'plays',
+  {
+    /** Proof of a win, so only the player's own browser may get it. */
+    id: text().primaryKey(),
+    /** For public links, such as score cards. */
+    shareId: text().notNull().unique(),
+    gameId: text()
+      .notNull()
+      .references(() => games.id, { onDelete: 'cascade' }),
+    revision: integer().notNull(),
+    outcome: text({ enum: ['win', 'lose'] }).notNull(),
+    score: integer().notNull(),
+    durationMs: integer().notNull(),
+    /** False when the result failed a plausibility check: no stats, leaderboard or prize. */
+    accepted: integer({ mode: 'boolean' }).notNull(),
+    /** What the player chose to be called on the leaderboard. Null until they enter it. */
+    playerName: text(),
+    createdAt: timestamp(),
+  },
+  (table) => [index('plays_game_score').on(table.gameId, table.accepted, table.score)],
+);
+
+/** Counters per game and UTC day, so that stats never have to read every play. */
+export const gameDays = sqliteTable(
+  'game_days',
+  {
+    gameId: text()
+      .notNull()
+      .references(() => games.id, { onDelete: 'cascade' }),
+    /** For example 2026-12-29. */
+    day: text().notNull(),
+    plays: integer().notNull(),
+    wins: integer().notNull(),
+    shares: integer().notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.gameId, table.day] })],
+);
 
 export const aiCalls = sqliteTable(
   'ai_calls',
@@ -152,4 +198,52 @@ export const paymentEvents = sqliteTable(
     receivedAt: timestamp(),
   },
   (table) => [index('payment_events_account_id').on(table.accountId)],
+);
+
+/** What a maker gives to the winners of a game. */
+export const prizes = sqliteTable('prizes', {
+  gameId: text()
+    .primaryKey()
+    .references(() => games.id, { onDelete: 'cascade' }),
+  label: text().notNull(),
+  /** Read it only for the maker and for a verified winner. */
+  code: text().notNull(),
+});
+
+/** An email address that a winner typed, and the link that was sent to it. Removed after a day. */
+export const prizeClaims = sqliteTable(
+  'prize_claims',
+  {
+    /** SHA-256 of the token in the link. */
+    tokenHash: text().primaryKey(),
+    gameId: text()
+      .notNull()
+      .references(() => games.id, { onDelete: 'cascade' }),
+    playId: text().notNull(),
+    email: text().notNull(),
+    expiresAt: timestamp(),
+  },
+  (table) => [index('prize_claims_expires_at').on(table.expiresAt)],
+);
+
+/** People who won and proved their email. One row, and so one prize, per game and email. */
+export const winners = sqliteTable(
+  'winners',
+  {
+    /** Random. The "manage your data" link holds it, so never show it anywhere else. */
+    id: text().primaryKey(),
+    gameId: text()
+      .notNull()
+      .references(() => games.id, { onDelete: 'cascade' }),
+    email: text().notNull(),
+    /** One win gives a prize to one person. */
+    playId: text().notNull().unique(),
+    /** What they won. A new prize of the maker is for later winners. */
+    prizeLabel: text().notNull(),
+    prizeCode: text().notNull(),
+    verifiedAt: timestamp(),
+    /** When they agreed to get news from the maker. Null means no, and the maker never sees them. */
+    newsConsentAt: integer({ mode: 'timestamp_ms' }),
+  },
+  (table) => [uniqueIndex('winners_game_id_email').on(table.gameId, table.email)],
 );
