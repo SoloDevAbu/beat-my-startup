@@ -48,6 +48,8 @@ test('a maker with Pro puts a boss on another site', async ({ page, baseURL }) =
   const boss = page.frameLocator('iframe[title="Boss fight"]');
   await expect(boss.getByRole('heading', { name: 'The Deadline' })).toBeVisible();
   await page.screenshot({ path: test.info().outputPath('embedded.png'), fullPage: true });
+  await boss.getByRole('button', { name: 'Fight!' }).click();
+  await expect(boss.getByRole('heading', { name: 'The Deadline' })).toBeHidden();
 
   // The frame can neither read the shop nor send its visitors somewhere else.
   const frame = page.frame({ url: `${baseURL}/embed/${slug}` });

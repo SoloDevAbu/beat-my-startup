@@ -9,7 +9,7 @@ requests before starting anything.
 ## What works
 
 - The app runs locally with no keys: a home page, and `/g/demo`, which reads a demo boss from a local
-  D1 database through the API and shows it as text. There is no fight yet.
+  D1 database through the API.
 - Shared contracts in `packages/shared`: boss config, game API, play sessions, plans, API shapes, and
   the AI, payment and email interfaces.
 - Plans and limits in `packages/core`.
@@ -32,7 +32,8 @@ requests before starting anything.
 - Fake AI (`packages/ai/src/fake.ts`), email and payments (`apps/api/src/fakes`). The API gets every
   service from `apps/api/src/services.ts`. No page uses them yet.
 - The boss fight in `packages/game`, drawn with plain shapes: 12 attacks, 3 stages, touch, mouse and
-  keyboard. No page mounts it yet. In that folder, `pnpm playground` opens it alone at
+  keyboard. `/g/demo` plays it, with simple start and end screens. Results are not sent to the server
+  yet. In that folder, `pnpm playground` opens it alone at
   http://localhost:5180 (`dev/main.ts` lists the options) and `pnpm balance` shows how simulated
   players do.
 - The site reader in `packages/ai/src/site`: opens a public website safely and finds the product's
@@ -91,7 +92,7 @@ and commit the migration. Never edit a migration that is already on `main`.
 - Dodo Payments and Resend (`apps/api/src/providers`) are written and tested against copied message
   formats only, never with real keys. They are not switched on: `SERVICES` accepts only `fake`.
 - The fight's balance is a first guess: the average simulated player wins too often. There is no sound.
-- The browser tests do not play a fight yet. Phase 2 must add that.
+- The browser tests lose a fight on purpose. No browser test wins one yet.
 - The code scan (CodeQL) and GitHub's own secret scanning are free only while the repo is public.
   Before making it private, buy GitHub Advanced Security or replace the `code` job. The gitleaks
   secret scan keeps working.
