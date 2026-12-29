@@ -4,6 +4,7 @@ import { bodyLimit } from 'hono/body-limit';
 import { csrf } from 'hono/csrf';
 import { HTTPException } from 'hono/http-exception';
 import { secureHeaders } from 'hono/secure-headers';
+import { account } from './account.ts';
 import { createAuth, getSession, googleIsSetUp } from './auth.ts';
 import { billing, paymentWebhook } from './billing.ts';
 import { type AppEnv, fail } from './context.ts';
@@ -51,6 +52,7 @@ export function createApp(getServices: (env: Env) => Services) {
 
   app.route('/api/my/games', myGames);
   app.route('/api/my/billing', billing);
+  app.route('/api/my/account', account);
   app.route('/api/webhooks/payments', paymentWebhook);
   app.route('/api', playRoutes);
 

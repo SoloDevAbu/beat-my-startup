@@ -1,5 +1,5 @@
 import { type Entitlements, LIMITS, plansOfGame, readEntitlements } from '@bms/core';
-import { createDb, type Db, games, paymentEvents } from '@bms/db';
+import { createDb, type Db, games, paymentEvents, users } from '@bms/db';
 import {
   type Billing,
   billingSchema,
@@ -42,10 +42,16 @@ export const paymentWebhook = new Hono<AppEnv>().post(
       const { payments } = c.get('services');
       const event = await payments.readWebhook(await c.req.text(), c.req.raw.headers);
       if (event) {
-        await createDb(c.env.DB)
+        const db = createDb(c.env.DB);
+        await db
           .insert(paymentEvents)
           .values({ id: event.id, accountId: event.accountId, event, receivedAt: new Date() })
           .onConflictDoNothing();
+        const [user] = await db.select().from(users).where(eq(users.id, event.accountId));
+        if (!user && (event.type === 'pro.active' || event.type === 'launch.paid')) {
+          // Someone paid on a page that was still open after they deleted their account.
+          console.error(`Payment ${event.id} has no account. Cancel and refund it by hand.`);
+        }
       }
     } catch (error) {
       if (!(error instanceof InvalidWebhookError)) throw error;
