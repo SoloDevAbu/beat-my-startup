@@ -18,7 +18,8 @@ requests before starting anything.
   Google sign-in is built but only its redirect was tested, because it needs real keys.
 - Fake AI (`packages/ai/src/fake.ts`), email and payments (`apps/api/src/fakes`). The API gets every
   service from `apps/api/src/services.ts`. No page uses them yet.
-- Safe website reader in `packages/ai/src/site`. The API does not use it yet.
+- The site reader in `packages/ai/src/site`: opens a public website safely and finds the product's
+  name, words and brand colors. Tested with a fake network only, and nothing uses it yet.
 - CI (`.github/workflows/ci.yml`) runs 7 jobs in parallel: types and lint, unit and database tests,
   build and size, browser tests at phone and desktop size with an accessibility check, secret scan,
   dependency scan and code scan. `CI passed` is green only when all of them are.

@@ -95,6 +95,7 @@ describe('siteCacheKey', () => {
     ];
     expect(new Set(same.map(key))).toEqual(new Set(['example.com']));
     expect(key('example.com/?b=2&a=1')).toBe(key('example.com/?a=1&b=2'));
+    expect(key('example.com/a//')).toBe('example.com/a');
   });
 
   it('keeps different pages apart', () => {
