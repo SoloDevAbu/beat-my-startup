@@ -3,7 +3,7 @@
 Update this file after every merge. A new session must be able to continue from it alone.
 
 **Now:** Phase 1 (Foundation) is done, except that the owner must still protect
-`main` (see the end). Phases 2, 3 and 6 are in progress, each in its own branch. Check the open pull
+`main` (see the end). Phases 2, 3, 5 and 6 are in progress, each in its own branch. Check the open pull
 requests before starting anything.
 
 ## What works
@@ -18,6 +18,9 @@ requests before starting anything.
   Google sign-in is built but only its redirect was tested, because it needs real keys.
 - Makers edit, publish and delete their games on `/edit/:slug`, and see them on `/dashboard`. Tests
   prove that nobody else can. No page creates a game yet: tests put one in the database.
+- Shared links: the server puts the title, preview tags and game data into `/g/:slug`
+  (`apps/api/src/public-games.ts`). The preview picture is `/api/games/:slug/card.png`, drawn in
+  `apps/api/src/card`. Unofficial games are labelled and noindex. No real social network has read it.
 - Fake AI (`packages/ai/src/fake.ts`), email and payments (`apps/api/src/fakes`). The API gets every
   service from `apps/api/src/services.ts`. No page uses them yet.
 - The site reader in `packages/ai/src/site`: opens a public website safely and finds the product's
@@ -34,7 +37,8 @@ requests before starting anything.
 1. Phase 2 (in progress): the fight. Add a full fight to `e2e/app.spec.ts` with it.
 2. Phase 3 (in progress): website URL to boss.
 3. Phase 6 (in progress): accounts and dashboard.
-4. Staging and production workflows, rollback steps and the backup guide are part of Phase 8.
+4. Phase 5 (in progress): score cards, clips, leaderboards and the weekly featured page.
+5. Staging and production workflows, rollback steps and the backup guide are part of Phase 8.
 
 ## How to run it
 

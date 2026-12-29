@@ -63,3 +63,9 @@ Newest last. Each entry says what was chosen and why.
     which drafts exist.
 27. **A maker cannot delete a game that an admin took down.** The record stops them from starting
     again with the same boss.
+28. **The server fills in the built web page for `/g/:slug`** instead of rendering React there. It adds
+    the title, preview tags, a readable start and the game data, so the app needs no second request.
+    `pnpm dev` serves that page without this step. Use `pnpm preview` to see it.
+29. **We draw preview pictures ourselves, in pixels, as PNG files.** The usual libraries add megabytes to
+    the Worker and need a font file. Ours are about 5 kB. The font has only Latin letters, so a name in
+    another script is replaced on the picture, but not in the title and description next to it.

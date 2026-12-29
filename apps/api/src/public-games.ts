@@ -1,0 +1,109 @@
+import { createDb, games } from '@bms/db';
+import { type PublicGame, publicGameSchema, slugSchema } from '@bms/shared';
+import { and, eq } from 'drizzle-orm';
+import { type Context, Hono } from 'hono';
+import { html, raw } from 'hono/html';
+import { siteOrigin } from './auth.ts';
+import { CARD_SIZE, drawCard } from './card/card.ts';
+import { type AppEnv, fail } from './context.ts';
+
+/** A published game as anyone may see it. Drafts and hidden games answer null. */
+async function findPublicGame(c: Context<AppEnv>, slugText: string): Promise<PublicGame | null> {
+  const slug = slugSchema.safeParse(slugText);
+  if (!slug.success) return null;
+  const [game] = await createDb(c.env.DB)
+    .select()
+    .from(games)
+    .where(and(eq(games.slug, slug.data), eq(games.status, 'published')));
+  if (!game) return null;
+  // Plans do not exist yet, so every game is shown as a free one.
+  const free = { sponsored: false, showBranding: true, hasPrize: false, collectsEmail: false };
+  return publicGameSchema.parse({ ...game, ...free });
+}
+
+const notFound = (c: Context) => fail(c, 404, 'not-found', 'This game does not exist.');
+
+/** What anyone may read about a game, at /api/games. */
+export const publicGames = new Hono<AppEnv>()
+  .get('/:slug', async (c) => {
+    const game = await findPublicGame(c, c.req.param('slug'));
+    return game ? c.json(game) : notFound(c);
+  })
+  // The picture that a shared link shows.
+  .get('/:slug/card.png', async (c) => {
+    const game = await findPublicGame(c, c.req.param('slug'));
+    if (!game) return notFound(c);
+    c.header('content-type', 'image/png');
+    // Short, so that a game that is taken down also disappears here soon.
+    c.header('cache-control', 'public, max-age=300');
+    if (!game.official) c.header('x-robots-tag', 'noindex');
+    return c.body(await drawCard(game));
+  });
+
+/**
+ * The page behind a shared link, at /g/:slug. Social networks do not run scripts, so the server
+ * fills in the title, the preview and a readable start. The web app then takes over.
+ */
+export const gamePages = new Hono<AppEnv>().get('/:slug', async (c) => {
+  const [game, shell] = await Promise.all([
+    findPublicGame(c, c.req.param('slug')),
+    c.env.ASSETS.fetch(new URL('/', c.req.url)),
+  ]);
+  if (!shell.ok) throw new Error(`The web app is missing: status ${shell.status}`);
+  const page = await shell.text();
+  c.header('cache-control', 'no-cache');
+  if (!game?.official) c.header('x-robots-tag', 'noindex');
+
+  if (!game) {
+    const head = html`<title>No boss here | Beat My Startup</title>`;
+    return c.html(fillPage(page, `${await head}`, ''), 404);
+  }
+  const url = new URL(`/g/${game.slug}`, siteOrigin(c.env, c.req.url)).href;
+  return c.html(fillPage(page, `${await gameHead(game, url)}`, `${await gameStart(game)}`));
+});
+
+function gameHead({ config, revision, official, slug }: PublicGame, url: string) {
+  const title = `Can you beat ${config.bossName}?`;
+  const about = official ? config.productName : `${config.productName} (unofficial)`;
+  const description = `${config.introLine} A 45-second boss fight about ${about}.`;
+  // The revision makes social networks load a new picture after an edit.
+  const image = new URL(`/api/games/${slug}/card.png?v=${revision}`, url).href;
+  const alt = `Pixel-art boss ${config.bossName}: ${config.bossTitle}`;
+  return html`<title>${title} | Beat My Startup</title>
+    <meta name="description" content="${description}" />
+    ${official ? '' : html`<meta name="robots" content="noindex" />`}
+    <link rel="canonical" href="${url}" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Beat My Startup" />
+    <meta property="og:url" content="${url}" />
+    <meta property="og:title" content="${title}" />
+    <meta property="og:description" content="${description}" />
+    <meta property="og:image" content="${image}" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="${CARD_SIZE.width}" />
+    <meta property="og:image:height" content="${CARD_SIZE.height}" />
+    <meta property="og:image:alt" content="${alt}" />
+    <meta name="twitter:card" content="summary_large_image" />`;
+}
+
+/** Shown until the web app has loaded. The app reads the game from here instead of fetching it. */
+function gameStart(game: PublicGame) {
+  const { config, official } = game;
+  // Without "<" the text cannot close the script element.
+  const json = JSON.stringify(game).replaceAll('<', '\\u003c');
+  return html`<main class="page">
+      ${official ? '' : html`<p class="tag">Unofficial</p>`}
+      <h1>${config.bossName}</h1>
+      <p>${config.bossTitle}</p>
+      <blockquote>“${config.introLine}”</blockquote>
+    </main>
+    <script type="application/json" id="game-data">${raw(json)}</script>`;
+}
+
+/** `apps/web/index.html` marks the two places. */
+function fillPage(page: string, head: string, body: string): string {
+  const parts = /^(.*)<!--head-->.*<!--\/head-->(.*)<!--app-->(.*)$/s.exec(page);
+  if (!parts) throw new Error('The web app has no marks for the server to fill');
+  const [, start, middle, end] = parts;
+  return `${start}${head}${middle}${body}${end}`;
+}

@@ -1,0 +1,97 @@
+import { games } from '@bms/db';
+import { publicGameSchema } from '@bms/shared';
+import { sampleBoss } from '@bms/shared/testing';
+import { afterAll, beforeAll, expect, it } from 'vitest';
+import { createTestApi } from './testing.ts';
+
+let api: Awaited<ReturnType<typeof createTestApi>>;
+const get = (path: string) => api.browser().request(path);
+const NASTY = '</script><b>"$&\'';
+
+beforeAll(async () => {
+  api = await createTestApi();
+  const base = {
+    siteUrl: 'https://example.com/',
+    siteKey: 'example.com',
+    config: sampleBoss,
+    createdAt: new Date(),
+    updatedAt: new Date(),
+  };
+  await api.db.insert(games).values([
+    { ...base, id: '1', slug: 'official', status: 'published', official: true, revision: 4 },
+    { ...base, id: '2', slug: 'unofficial', status: 'published' },
+    { ...base, id: '3', slug: 'removed', status: 'hidden' },
+    { ...base, id: '4', slug: 'unfinished', status: 'draft' },
+    {
+      ...base,
+      id: '5',
+      slug: 'nasty',
+      status: 'published',
+      config: { ...sampleBoss, bossName: NASTY, introLine: NASTY },
+    },
+  ]);
+});
+afterAll(() => api.dispose());
+
+const meta = (page: string, name: string) =>
+  new RegExp(`<meta (?:name|property)="${name}" content="([^"]*)"`).exec(page)?.[1];
+
+it('gives an official game a full preview and lets search engines list it', async () => {
+  const response = await get('/g/official');
+  const page = await response.text();
+  expect(response.status).toBe(200);
+  expect(response.headers.get('x-robots-tag')).toBeNull();
+  expect(page).not.toContain('noindex');
+  expect(page.match(/<title>/g)).toHaveLength(1);
+  expect(page).toContain('<title>Can you beat The Deadline? | Beat My Startup</title>');
+  expect(meta(page, 'og:url')).toBe('http://localhost/g/official');
+  expect(meta(page, 'og:image')).toBe('http://localhost/api/games/official/card.png?v=4');
+  expect(meta(page, 'twitter:card')).toBe('summary_large_image');
+  expect(page).toContain('<script type="module"');
+});
+
+it('labels an unofficial game and keeps it out of search engines', async () => {
+  const response = await get('/g/unofficial');
+  const page = await response.text();
+  expect(response.headers.get('x-robots-tag')).toBe('noindex');
+  expect(meta(page, 'robots')).toBe('noindex');
+  expect(page).toContain('Unofficial');
+  expect(meta(page, 'og:description')).toContain('Taskly (unofficial)');
+  const picture = await get('/api/games/unofficial/card.png');
+  expect(picture.headers.get('x-robots-tag')).toBe('noindex');
+});
+
+it('hands the game to the web app', async () => {
+  const page = await (await get('/g/official')).text();
+  const json = /<script type="application\/json" id="game-data">(.*?)<\/script>/s.exec(page)?.[1];
+  const fromApi = await (await get('/api/games/official')).json();
+  expect(publicGameSchema.strict().parse(JSON.parse(json ?? ''))).toEqual(fromApi);
+});
+
+it('never lets the text of a boss become part of the page', async () => {
+  const page = await (await get('/g/nasty')).text();
+  expect(page).not.toContain('</script><b>');
+  expect(page).not.toContain('<b>');
+  const json = /id="game-data">(.*?)<\/script>/s.exec(page)?.[1];
+  expect(JSON.parse(json ?? '').config.bossName).toBe(NASTY);
+});
+
+it.each(['missing', 'removed', 'unfinished'])('shows nothing about the game "%s"', async (slug) => {
+  const response = await get(`/g/${slug}`);
+  const page = await response.text();
+  expect(response.status).toBe(404);
+  expect(response.headers.get('x-robots-tag')).toBe('noindex');
+  expect(page).toContain('No boss here');
+  expect(page).not.toContain('The Deadline');
+  expect((await get(`/api/games/${slug}/card.png`)).status).toBe(404);
+});
+
+it('serves the preview picture to other sites', async () => {
+  const response = await get('/api/games/official/card.png');
+  expect(response.status).toBe(200);
+  expect(response.headers.get('content-type')).toBe('image/png');
+  expect(response.headers.get('cross-origin-resource-policy')).toBe('cross-origin');
+  expect((await get('/api/games/official')).headers.get('cross-origin-resource-policy')).toBe(
+    'same-origin',
+  );
+});
