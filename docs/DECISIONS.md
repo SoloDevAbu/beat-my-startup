@@ -126,23 +126,26 @@ Newest last. Each entry says what was chosen and why.
     gets lost, and a second, better result for the same session changes nothing.
 54. **A play has two ids.** `playId` proves a win and goes only to the player. `shareId` is for score
     cards and links that anyone may see.
-55. **Difficulty is tuned for a player who improves.** "Wins within 3 to 6 tries" is measured with a
+55. **Deleting an account removes everything except payment records and bosses that we took down.** Such
+    a boss stays hidden, without its maker. Someone whose Pro subscription can still renew must cancel
+    first, because they could not sign in to cancel later.
+56. **Difficulty is tuned for a player who improves.** "Wins within 3 to 6 tries" is measured with a
     simulated player that starts as a beginner and is average on the sixth try. A bot that is average
     from the start wins a normal boss in about 2 tries.
-56. **Green shows only the next safe place in full.** With several walls or rings on the way, a full mark
+57. **Green shows only the next safe place in full.** With several walls or rings on the way, a full mark
     for a later one led players into the first one.
-57. **Every winner of a game gets the same code, and it is sent once per email address.** Shops
+58. **Every winner of a game gets the same code, and it is sent once per email address.** Shops
     limit how often a code works, and we cannot make codes for them. A winner keeps the code they won when
     the maker changes it.
-58. **News from the maker is asked for after the prize is open, never with it.** Only the owner of the
+59. **News from the maker is asked for after the prize is open, never with it.** Only the owner of the
     address can answer there, and the prize does not depend on the answer. Makers get only the emails of
     people who said yes, and otherwise only a number.
-59. **Players manage their data with a link, without an account.** It holds a random id and works for
+60. **Players manage their data with a link, without an account.** It holds a random id and works for
     one-click unsubscribe in mail apps. Addresses that nobody proves are deleted every night once their
     link is a day old.
-60. **Points are counted after the fight, and playing never waits for them.** The page fetches the next
+61. **Points are counted after the fight, and playing never waits for them.** The page fetches the next
     session early. If the server cannot be reached, the fight works and simply has no points.
-61. **One name appears once on a leaderboard, and anyone may use any name.** Names are not accounts. They
+62. **One name appears once on a leaderboard, and anyone may use any name.** Names are not accounts. They
     pass the same word filter as boss text, which is only a first filter.
-62. **The tests cannot prove clips in Safari.** Playwright's WebKit on Linux has no video recorder, so CI
+63. **The tests cannot prove clips in Safari.** Playwright's WebKit on Linux has no video recorder, so CI
     only shows that the page works without clips there.
