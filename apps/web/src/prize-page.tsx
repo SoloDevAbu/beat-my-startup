@@ -55,7 +55,7 @@ export function PrizePage() {
   }
   return (
     <main className="page">
-      <h1>The boss dropped something</h1>
+      <h1>You won something</h1>
       {token ? (
         <button
           type="button"

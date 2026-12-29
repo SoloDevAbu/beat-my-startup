@@ -20,6 +20,7 @@ it.each([
   ['Open your online store in a day', 'shop'],
   ['To-do lists for teams', 'tasks'],
   ['An AI assistant for lawyers', 'ai'],
+  ['Notes that sync. On the App Store and the Play Store', 'tasks'],
   ['Fresh bread, every morning', 'general'],
   ['Help with suicide prevention, now with music', 'general'],
 ])('reads "%s" as %s', (title, set) => {

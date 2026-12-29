@@ -69,6 +69,8 @@ interface MergeFieldsProps {
 /** Everything a maker can change about a merge game. */
 export function MergeFields({ config, onChange }: MergeFieldsProps) {
   const set = useMergeSet(config.set);
+  /** Shown at once, while its words still load. */
+  const [pending, setPending] = useState<MergeSetId | null>(null);
   const [failed, setFailed] = useState(false);
   const latest = useRef(config);
   latest.current = config;
@@ -76,14 +78,16 @@ export function MergeFields({ config, onChange }: MergeFieldsProps) {
 
   const choose = async (id: MergeSetId) => {
     wanted.current = id;
+    setPending(id);
     setFailed(false);
     try {
       const [old, next] = await Promise.all([loadMergeSet(latest.current.set), loadMergeSet(id)]);
       // Only the last choice counts, and it must not undo what was typed since.
       if (wanted.current === id) onChange(withSet(latest.current, old, next));
     } catch {
-      setFailed(true);
+      if (wanted.current === id) setFailed(true);
     }
+    if (wanted.current === id) setPending(null);
   };
 
   return (
@@ -96,7 +100,7 @@ export function MergeFields({ config, onChange }: MergeFieldsProps) {
       />
       <SelectField
         label="Pictures"
-        value={config.set}
+        value={pending ?? config.set}
         options={MERGE_SET_IDS}
         labels={MERGE_SET_LABELS}
         onChange={(id) => void choose(id)}

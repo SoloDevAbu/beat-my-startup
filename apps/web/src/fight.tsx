@@ -85,23 +85,29 @@ export function Fight({ game: shown, children, practice = false }: FightProps) {
     ]);
     const mount = async () => {
       if (!parent.current) return;
-      const handle = await mountAny(config, parent.current, (event) => {
-        if (left) return;
-        if (event.type === 'started') {
-          starting.current = false;
-          setPhase({ at: 'fighting' });
-          startClip();
-        }
-        if (event.type === 'ended') {
-          void finishClip();
-          void saveResult(event.ending.result);
-          setPhase({ at: 'ended', ending: event.ending });
-        }
-        if (event.type === 'failed') {
-          recording.current?.cancel();
-          setPhase({ at: 'failed' });
-        }
-      });
+      const handle = await mountAny(
+        config,
+        parent.current,
+        (event) => {
+          if (left) return;
+          if (event.type === 'started') {
+            starting.current = false;
+            setPhase({ at: 'fighting' });
+            startClip();
+          }
+          if (event.type === 'ended') {
+            void finishClip();
+            void saveResult(event.ending.result);
+            setPhase({ at: 'ended', ending: event.ending });
+          }
+          if (event.type === 'failed') {
+            recording.current?.cancel();
+            setPhase({ at: 'failed' });
+          }
+        },
+        () => left,
+      );
+      if (!handle) return;
       if (left) return handle.destroy();
       game.current = handle;
       handle.setMuted(latest.current.muted);

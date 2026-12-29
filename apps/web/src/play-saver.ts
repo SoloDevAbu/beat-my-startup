@@ -6,12 +6,15 @@ import type { PlayResult } from './play-game.ts';
 const MAX_AGE_MS = 50 * 60_000;
 const RETRY_AFTER_MS = [1_000, 3_000];
 
+const isConflict = (error: unknown) =>
+  error instanceof ApiRequestError && error.code === 'conflict';
+
 /**
  * Gets a signed session before each fight and sends the result after it. The next session is fetched
  * early, so that a restart never waits. Without a session the fight still works, but has no score.
  */
 export class PlaySaver {
-  /** True when the maker changed the game, so the page has to load it again. */
+  /** True when the game or its rules changed, so the page has to load again. */
   outdated = false;
   private next: { session: PlaySession; at: number } | null = null;
   private current: PlaySession | null = null;
@@ -29,7 +32,7 @@ export class PlaySaver {
       const session = await createSession(this.game.slug, this.game.revision);
       this.next = { session, at: Date.now() };
     } catch (error) {
-      if (error instanceof ApiRequestError && error.code === 'conflict') this.outdated = true;
+      if (isConflict(error)) this.outdated = true;
     }
   }
 
@@ -60,6 +63,8 @@ export class PlaySaver {
       try {
         return await submitPlay({ token: session.token, ...result });
       } catch (error) {
+        // This page is older than the rules on the server.
+        if (isConflict(error)) this.outdated = true;
         // The server understood and refused, so asking again gives the same answer.
         if (error instanceof ApiRequestError && error.code !== 'internal') return null;
         if (wait === null) return null;

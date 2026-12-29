@@ -54,14 +54,17 @@ export const PLAY_WORDS: Readonly<
 
 export const playWords = (config: GameConfig) => PLAY_WORDS[isMerge(config) ? 'merge' : 'boss'];
 
-/** Loads the engine of this kind of game, and only that one. */
+/** Loads the engine of this kind of game, and only that one. Null when the player has left. */
 export async function mountAny(
   config: GameConfig,
   parent: HTMLElement,
   onEvent: (event: PlayEvent) => void,
-): Promise<GameHandle> {
+  /** Loading takes a while, and the player may leave before the engine starts. */
+  hasLeft: () => boolean,
+): Promise<GameHandle | null> {
   if (isMerge(config)) {
     const { mountMerge } = await import('@bms/game/merge');
+    if (hasLeft()) return null;
     return mountMerge({
       parent,
       config,
@@ -74,6 +77,7 @@ export async function mountAny(
     });
   }
   const { mountGame } = await import('@bms/game');
+  if (hasLeft()) return null;
   return mountGame({
     parent,
     config,

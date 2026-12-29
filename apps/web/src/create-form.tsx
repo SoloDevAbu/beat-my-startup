@@ -30,11 +30,16 @@ export function CreateForm() {
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const url = String(new FormData(event.currentTarget).get('url')).trim();
-    const category = params.get('category')?.trim().slice(0, 60);
+    // The category belongs to the address in the link, not to one typed over it.
+    const category = url === params.get('url')?.trim() ? params.get('category')?.trim() : null;
     setBusy(true);
     setError(null);
     try {
-      const { slug } = await createGame({ url, kind, ...(category && { category }) });
+      const { slug } = await createGame({
+        url,
+        kind,
+        ...(category && { category: category.slice(0, 60) }),
+      });
       navigate(`/edit/${slug}`);
     } catch (problem) {
       setError(messageOf(problem));

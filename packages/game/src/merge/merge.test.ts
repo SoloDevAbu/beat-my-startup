@@ -182,3 +182,13 @@ describe.each(MERGE_SET_IDS)('the pictures of %s', (id) => {
     expect(new Set(sizes).size).toBe(MERGE_LEVELS);
   });
 });
+
+it('gives any win more points than any loss', () => {
+  const games = Array.from({ length: 12 }, (_, seed) => simulateMerge(seed, MERGE_SKILLS.average));
+  const scores = (outcome: string) =>
+    games.filter((game) => game.outcome === outcome).map(({ score }) => score);
+  expect(scores('win').length).toBeGreaterThan(0);
+  expect(scores('lose').length).toBeGreaterThan(0);
+  expect(Math.min(...scores('win'))).toBeGreaterThan(Math.max(...scores('lose')));
+  expect(Math.max(...scores('lose'))).toBeLessThan(10_000);
+});

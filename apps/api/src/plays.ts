@@ -154,7 +154,10 @@ function checkResult(body: SubmitPlay, claims: PlaySessionClaims, passedMs: numb
     return { outcome, durationMs, score: scoreOf(stats), accepted: isPlausible(stats, passedMs) };
   }
   if (!claims.merge) return null;
-  const stats = replayMerge(claims.seed, claims.merge, body.moves);
+  // Not worth the time to play it again.
+  const lastStep = body.moves.at(-1)?.[0] ?? 0;
+  const isEarly = !isInTime((lastStep / 60) * 1_000, passedMs);
+  const stats = isEarly ? null : replayMerge(claims.seed, claims.merge, body.moves);
   // Saved all the same, so that the session is used up.
   if (!stats) return { outcome: 'lose', durationMs: 0, score: 0, accepted: false };
   const { outcome, durationMs, score } = stats;

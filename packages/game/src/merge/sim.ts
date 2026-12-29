@@ -32,6 +32,9 @@ export const RULES = {
   growTime: 0.14,
   /** Seconds. Long enough to think about every drop. A game that is still running then is lost. */
   limit: 240,
+  /** Any win beats any loss, and a quick win is worth more. The rest comes from the merges. */
+  winPoints: 10_000,
+  pointsPerSecondLeft: 20,
 } as const;
 
 const GRAVITY = 1_700;
@@ -292,6 +295,12 @@ export class MergeSim {
   private end(outcome: MergeStats['outcome'], why: 'made-it' | 'full' | 'time'): void {
     if (this.outcome) return;
     this.outcome = outcome;
+    if (outcome === 'win') {
+      const left = Math.floor(RULES.limit - this.seconds);
+      this.score += RULES.winPoints + left * RULES.pointsPerSecondLeft;
+    } else {
+      this.score = Math.min(this.score, RULES.winPoints - 1);
+    }
     this.events.push({ type: 'end', outcome, why });
   }
 }

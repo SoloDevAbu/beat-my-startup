@@ -227,3 +227,6 @@ Newest last. Each entry says what was chosen and why.
 96. **The category decides the pictures before the website does.** Another site can send makers to
     `/?game=merge&url=example.com&category=Music`. It only fills in the form: a link that made a game by
     itself could use up a maker's games. The words we look for are in `packages/ai/src/merge/topics.ts`.
+97. **Any win in the merge game beats any loss**, like in the boss fight: 10,000 points and 20 for every
+    second left. A program that plays with the seed of its session can still win honestly by the rules.
+    Stopping that needs more than a replay, so a prize should be worth less than such work.

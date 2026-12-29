@@ -37,7 +37,15 @@ export const MERGE_TOPICS: readonly MergeTopic[] = [
   {
     set: 'shop',
     keywords: [
-      ...['shop*', 'e-commerce', 'ecommerce', 'store', 'storefront', 'marketplace', 'retail*'],
+      ...[
+        'shop*',
+        'e-commerce',
+        'ecommerce',
+        'online store',
+        'storefront',
+        'marketplace',
+        'retail*',
+      ],
       ...['checkout', 'cart', 'merchant', 'dropship*', 'seller', 'inventory', 'order fulfil*'],
     ],
   },

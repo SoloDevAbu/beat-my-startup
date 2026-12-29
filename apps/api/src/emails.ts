@@ -38,8 +38,8 @@ export function verifyPlayerEmail(to: string, link: string, idempotencyKey: stri
     kind: 'verify-player-email',
     to,
     subject: 'Confirm your email to get your prize',
-    text: `You beat the boss! Open this link to get your prize:\n\n${link}\n\n${note}\n`,
-    html: `<p>You beat the boss!</p><p><a href="${escapeHtml(link)}">Get your prize</a></p><p>${note}</p>`,
+    text: `You won! Open this link to get your prize:\n\n${link}\n\n${note}\n`,
+    html: `<p>You won!</p><p><a href="${escapeHtml(link)}">Get your prize</a></p><p>${note}</p>`,
     idempotencyKey,
   };
 }

@@ -100,3 +100,11 @@ it('notices that the maker changed the boss', async () => {
   await saver.prepare();
   expect(saver.outdated).toBe(true);
 });
+
+it('asks for a new page when the rules on the server are newer', async () => {
+  await saver.prepare();
+  saver.begin();
+  submit.mockRejectedValue(new ApiRequestError('conflict', 'Reload.'));
+  expect(await saver.finish({ rules: 1, moves: [] })).toBeNull();
+  expect(saver.outdated).toBe(true);
+});
