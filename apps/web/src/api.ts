@@ -1,8 +1,26 @@
-import { apiErrorSchema, type Me, meSchema, type PublicGame, publicGameSchema } from '@bms/shared';
+import {
+  apiErrorSchema,
+  type ErrorCode,
+  type Me,
+  type MyGame,
+  type MyGames,
+  meSchema,
+  myGameSchema,
+  myGamesSchema,
+  type PublicGame,
+  publicGameSchema,
+  type UpdateGame,
+} from '@bms/shared';
 
 /** An error whose message can be shown to people. */
 export class ApiRequestError extends Error {
   override name = 'ApiRequestError';
+  readonly code: ErrorCode;
+
+  constructor(code: ErrorCode, message: string) {
+    super(message);
+    this.code = code;
+  }
 }
 
 /** Text for any failure. Errors we did not write ourselves are too technical to show. */
@@ -14,17 +32,17 @@ async function request(path: string, init?: RequestInit): Promise<unknown> {
   const body: unknown = await response.json().catch(() => null);
   if (response.ok) return body;
   const parsed = apiErrorSchema.safeParse(body);
-  if (parsed.success) throw new ApiRequestError(parsed.data.error.message);
+  if (parsed.success) throw new ApiRequestError(parsed.data.error.code, parsed.data.error.message);
   // The login library has its own error format, so give the one case people can hit.
   if (response.status === 429) {
-    throw new ApiRequestError('Too many tries. Please wait a while and try again.');
+    throw new ApiRequestError('rate-limited', 'Too many tries. Please wait a while and try again.');
   }
   throw new Error(`Status ${response.status}`);
 }
 
-const send = (path: string, body: unknown) =>
+const send = (path: string, body: unknown, method = 'POST') =>
   request(path, {
-    method: 'POST',
+    method,
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(body),
   });
@@ -51,3 +69,19 @@ export async function startGoogleLogin(next: string): Promise<string> {
 }
 
 export const signOut = () => send('/api/auth/sign-out', {});
+
+const myGame = (slug: string) => `/api/my/games/${encodeURIComponent(slug)}`;
+
+export const fetchMyGames = async (signal: AbortSignal): Promise<MyGames> =>
+  myGamesSchema.parse(await request('/api/my/games', { signal }));
+
+export const fetchMyGame = async (slug: string, signal: AbortSignal): Promise<MyGame> =>
+  myGameSchema.parse(await request(myGame(slug), { signal }));
+
+export const saveMyGame = async (slug: string, update: UpdateGame): Promise<MyGame> =>
+  myGameSchema.parse(await send(myGame(slug), update, 'PUT'));
+
+export const setPublished = async (slug: string, published: boolean): Promise<MyGame> =>
+  myGameSchema.parse(await send(`${myGame(slug)}/${published ? 'publish' : 'unpublish'}`, {}));
+
+export const deleteMyGame = (slug: string) => send(myGame(slug), {}, 'DELETE');

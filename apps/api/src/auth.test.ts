@@ -1,6 +1,5 @@
 import { games, sessions, users, verifications } from '@bms/db';
 import { meSchema } from '@bms/shared';
-import { sampleBoss } from '@bms/shared/testing';
 import { eq } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { afterAll, beforeAll, expect, it } from 'vitest';
@@ -126,11 +125,11 @@ it('lets only one of several uses of a link at the same moment sign in', async (
 it('limits login requests per visitor', async () => {
   const { request } = api.browser();
   const statuses: number[] = [];
-  for (let i = 0; i < 7; i++) {
+  for (let i = 0; i < 12; i++) {
     const json = { email: `visitor${i}@example.com` };
     statuses.push((await request('/api/auth/sign-in/magic-link', { json })).status);
   }
-  expect(statuses).toEqual([200, 200, 200, 200, 200, 429, 429]);
+  expect(statuses).toEqual([...Array(10).fill(200), 429, 429]);
 });
 
 it('shows the fake inbox on a local address only', async () => {
@@ -165,38 +164,32 @@ it('needs its own address and secret when services are real', () => {
   expect(() => createAuth(real, services, 'https://example.com')).toThrow('must be set');
 });
 
-/** The route that creates games belongs to another part of the API, so this stands in for it. */
-async function makeDraft(browser: ReturnType<typeof api.browser>, slug: string) {
-  const response = await new Hono<AppEnv>()
-    .use((c, next) => {
-      c.set('auth', createAuth(c.env, { email: api.email } as never, c.req.url));
-      return next();
-    })
-    .get('/', async (c) => c.json(await getOrCreateMaker(c)))
-    .request('http://localhost/', {}, api.env);
-  const { makerKeyHash } = (await response.json()) as { makerKeyHash: string };
-  const cookie = response.headers.getSetCookie()[0] ?? '';
+it('gives a new maker a cookie, and keeps the same key while renewing it', async () => {
+  const visit = (cookie = '') =>
+    new Hono<AppEnv>()
+      .use((c, next) => {
+        c.set('auth', createAuth(c.env, { email: api.email } as never, c.req.url));
+        return next();
+      })
+      .get('/', async (c) => c.json(await getOrCreateMaker(c)))
+      .request('http://localhost/', { headers: { cookie } }, api.env);
+  const first = await visit();
+  const cookie = first.headers.getSetCookie()[0] ?? '';
   expect(cookie).toMatch(/^bms_maker=[0-9a-f]{64};.*HttpOnly.*SameSite=Lax/);
-  browser.cookies.set('bms_maker', cookie.split(/[=;]/)[1] ?? '');
-  await api.db.insert(games).values({
-    id: slug,
-    slug,
-    makerKeyHash,
-    siteUrl: 'https://example.com/',
-    siteKey: 'example.com',
-    config: sampleBoss,
-    createdAt: new Date(),
-    updatedAt: new Date(),
-  });
-  return makerKeyHash;
-}
+  const second = await visit(cookie.split(';')[0]);
+  expect(second.headers.getSetCookie()).toEqual([cookie]);
+  const { makerKeyHash } = (await first.json()) as { makerKeyHash: string };
+  expect(cookie).not.toContain(makerKeyHash);
+  expect(await second.json()).toEqual({ userId: null, makerKeyHash });
+});
+
 const ownerOf = async (slug: string) =>
   (await api.db.select().from(games).where(eq(games.slug, slug)))[0]?.ownerId;
 
 it('moves games made before login to the account, and removes them with the account', async () => {
   const browser = api.browser();
-  await makeDraft(browser, 'mine');
-  await makeDraft(api.browser(), 'other');
+  await api.makeDraft(browser, 'mine');
+  await api.makeDraft(api.browser(), 'other');
   await browser.signIn('drafts@example.com');
   const [account] = await api.db.select().from(users).where(eq(users.email, 'drafts@example.com'));
   expect(await ownerOf('mine')).toBe(account?.id);
@@ -209,7 +202,7 @@ it('moves games made before login to the account, and removes them with the acco
 
 it("does not give a maker's drafts to a stranger whose login link they open", async () => {
   const victim = api.browser();
-  await makeDraft(victim, 'wanted');
+  await api.makeDraft(victim, 'wanted');
   await api
     .browser()
     .request('/api/auth/sign-in/magic-link', { json: { email: 'thief@example.com' } });

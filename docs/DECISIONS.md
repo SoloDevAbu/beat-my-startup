@@ -57,12 +57,18 @@ Newest last. Each entry says what was chosen and why.
     would otherwise install a second copy of Drizzle whose types do not match the first.
 24. **Check `ON DELETE` in generated migrations.** drizzle-kit drops it when it adds a column with a
     foreign key, so migration 0001 was corrected by hand before it was merged.
-25. **The product name comes from the site, never from the AI.** Otherwise a site could talk the AI
+25. **A plan limits published games, not drafts.** Drafts cost nothing to keep, and refusing to save
+    one would lose a maker's work. Creating games has its own daily limit.
+26. **A game that is not yours answers exactly like one that does not exist**, so nobody can find out
+    which drafts exist.
+27. **A maker cannot delete a game that an admin took down.** The record stops them from starting
+    again with the same boss.
+28. **The product name comes from the site, never from the AI.** Otherwise a site could talk the AI
     into showing another name. A rude or hateful name becomes "This startup".
-26. **AI money is set aside before each call and corrected after it.** Many games made at once
+29. **AI money is set aside before each call and corrected after it.** Many games made at once
     therefore cannot pass the monthly limit together. A call that ran out of time is counted at its
     highest price, because we cannot know what it cost.
-27. **Sites about illness, grief, violence or money trouble get a gentle boss about paperwork,
+30. **Sites about illness, grief, violence or money trouble get a gentle boss about paperwork,
     without AI.** A wrong joke there hurts people. This can change after tests with the real model.
-28. **The text filter is only a first line.** It knows English and misses things, so games stay
+31. **The text filter is only a first line.** It knows English and misses things, so games stay
     unlisted until their owner is verified, and people can report them.

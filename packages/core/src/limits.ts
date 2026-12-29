@@ -7,6 +7,8 @@ export const LIMITS = {
   aiCostPerGameMicros: 10_000,
   playSessionMinutes: 15,
   loginLinkMinutes: 15,
+  /** Login requests from one visitor, for any address. */
+  loginTriesPerVisitor: { max: 10, windowSeconds: 60 },
   /** Links to one address, asked for by one visitor. */
   loginEmailsPerVisitor: { max: 3, windowSeconds: 3_600 },
   /** Links to one address, whoever asks. Higher, because a stranger can use these up. */
