@@ -11,7 +11,7 @@ import { and, eq } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { csrf } from 'hono/csrf';
-import { getSession } from './auth.ts';
+import { getSession, siteOrigin } from './auth.ts';
 import { type AppEnv, fail, readJson } from './context.ts';
 import { useLimit } from './rate-limit.ts';
 
@@ -114,7 +114,7 @@ billing.post('/checkout', async (c) => {
     purchase = { plan: 'launch', gameId: game.id };
   }
 
-  const { origin } = new URL(c.get('auth').options.baseURL);
+  const origin = siteOrigin(c.env, c.req.url);
   const { url } = await c.get('services').payments.createCheckout({
     purchase,
     accountId,
@@ -130,7 +130,7 @@ billing.post('/portal', async (c) => {
   if (!session) return fail(c, 401, 'not-signed-in', 'Please sign in first.');
   const paid = await loadEntitlements(createDb(c.env.DB), session.user.id, Date.now());
   if (!paid.customerId) return fail(c, 404, 'not-found', 'You have no subscription.');
-  const { origin } = new URL(c.get('auth').options.baseURL);
+  const origin = siteOrigin(c.env, c.req.url);
   const { url } = await c
     .get('services')
     .payments.createPortal(paid.customerId, `${origin}/dashboard`);

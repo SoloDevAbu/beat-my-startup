@@ -3,7 +3,7 @@
 Update this file after every merge. A new session must be able to continue from it alone.
 
 **Now:** Phase 1 (Foundation) is done, except that the owner must still protect
-`main` (see the end). Phases 2, 3 and 6 are in progress, each in its own branch. Check the open pull
+`main` (see the end). Phases 2, 3, 5 and 6 are in progress, each in its own branch. Check the open pull
 requests before starting anything.
 
 ## What works
@@ -18,6 +18,9 @@ requests before starting anything.
   Google sign-in is built but only its redirect was tested, because it needs real keys.
 - Makers edit, publish and delete their games on `/edit/:slug`, and see them on `/dashboard`. Tests
   prove that nobody else can. No page creates a game yet: tests put one in the database.
+- Shared links: the server puts the title, preview tags and game data into `/g/:slug`
+  (`apps/api/src/public-games.ts`). The preview picture is `/api/games/:slug/card.png`, drawn in
+  `apps/api/src/card`. Unofficial games are labelled and noindex. No real social network has read it.
 - Plans can be bought with the fake payment service: Pro on `/pricing`, and Launch on the edit page of
   a boss. Webhooks turn on what was paid for: no branding and more live games. The fake payment pages
   under `/api/dev/payments` (local only) can also renew, cancel, fail and refund.
@@ -47,8 +50,9 @@ requests before starting anything.
 1. Phase 2 (in progress): the fight. Add a full fight to `e2e/app.spec.ts` with it.
 2. Phase 3 (in progress): website URL to boss.
 3. Phase 6 (in progress): accounts and dashboard.
-4. Phase 7 (in progress): Dodo Payments, prize codes, player emails, CSV export and embed.
-5. Staging and production workflows, rollback steps and the backup guide are part of Phase 8.
+4. Phase 5 (in progress): score cards, clips, leaderboards and the weekly featured page.
+5. Phase 7 (in progress): Dodo Payments, prize codes, player emails, CSV export and embed.
+6. Staging and production workflows, rollback steps and the backup guide are part of Phase 8.
 
 ## How to run it
 
@@ -69,12 +73,15 @@ and commit the migration. Never edit a migration that is already on `main`.
 ## Known problems
 
 - Pages have no Content-Security-Policy or frame rules yet. Phase 8 (security review) needs one.
-- Real AI, email and payment services are not built. `SERVICES` accepts only `fake`.
+- Dodo Payments and Resend (`apps/api/src/providers`) are written and tested against copied message
+  formats only, never with real keys. They are not switched on: `SERVICES` accepts only `fake`.
 - The fight's balance is a first guess: the average simulated player wins too often. There is no sound.
 - The browser tests do not play a fight yet. Phase 2 must add that.
 - The code scan (CodeQL) and GitHub's own secret scanning are free only while the repo is public.
   Before making it private, buy GitHub Advanced Security or replace the `code` job. The gitleaks
   secret scan keeps working.
+- Every request for a preview picture draws it again (about 6 ms in Node). Measure it in the Phase 8 load
+  test, and store pictures in Cloudflare's cache if it matters.
 
 ## Only the owner can do
 
@@ -84,5 +91,10 @@ and commit the migration. Never edit a migration that is already on `main`.
 - **Google sign-in:** create an OAuth client in Google Cloud Console. Its redirect address is
   `<APP_ORIGIN>/api/auth/callback/google`. Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
 - **Login itself:** set `APP_ORIGIN` and a random `BETTER_AUTH_SECRET` (`openssl rand -base64 32`).
+- **Payments:** in Dodo Payments, first in test mode, create a one-time product for Launch and a monthly
+  one for Pro with the prices in `packages/core/src/plans.ts`. Add a webhook to
+  `<APP_ORIGIN>/api/webhooks/payments` for payment, subscription, refund and dispute events. Then set the
+  `DODO_` values in `.env.example`.
+- **Emails:** verify your domain at Resend, then set `RESEND_API_KEY` and `EMAIL_FROM`.
 - **Sponsor contact:** set `VITE_CONTACT_EMAIL` when building the site. Without it the pricing page says
   that Sponsor is not open yet.

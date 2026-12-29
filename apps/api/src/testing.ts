@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { FakeAiProvider } from '@bms/ai';
 import { createDb, games } from '@bms/db';
 import { createTestD1 } from '@bms/db/testing';
@@ -23,7 +24,10 @@ export async function createTestApi(extraEnv: Partial<Env> = {}) {
     payments,
   };
   const app = createApp(() => services);
-  const env: Env = { DB: d1, SERVICES: 'fake', ...extraEnv };
+  // The page before the build, which has the same marks as the built one.
+  const page = await readFile(new URL('../../web/index.html', import.meta.url), 'utf8');
+  const ASSETS = { fetch: async () => new Response(page) };
+  const env: Env = { DB: d1, ASSETS, SERVICES: 'fake', ...extraEnv };
   let visitors = 0;
 
   /** A browser of its own: it keeps cookies and has its own IP address. */

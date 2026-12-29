@@ -82,13 +82,23 @@ Newest last. Each entry says what was chosen and why.
     without AI.** A wrong joke there hurts people. This can change after tests with the real model.
 35. **The text filter is only a first line.** It knows English and misses things, so games stay
     unlisted until their owner is verified, and people can report them.
-36. **Paid access is worked out from saved payment events, never stored as a status.** Services repeat
+36. **The server fills in the built web page for `/g/:slug`** instead of rendering React there. It adds
+    the title, preview tags, a readable start and the game data, so the app needs no second request.
+    `pnpm dev` serves that page without this step. Use `pnpm preview` to see it.
+37. **We draw preview pictures ourselves, in pixels, as PNG files.** The usual libraries add megabytes to
+    the Worker and need a font file. Ours are about 5 kB. The font has only Latin letters, so a name in
+    another script is replaced on the picture, but not in the title and description next to it.
+38. **Dodo and Resend are called with `fetch`, without their libraries.** We need four requests, and the
+    Dodo library alone covers hundreds. Field names come from the types in `dodopayments` 2.68.
+39. **A partial refund changes nothing, a full one ends the plan.** Money back as a favour should not
+    take a boss away. A lost or unanswered dispute counts as a full refund.
+40. **Paid access is worked out from saved payment events, never stored as a status.** Services repeat
     events and send them late. `payment_events` only grows, and `readEntitlements` in
     `packages/core` sorts by the time inside each event, so order and repeats cannot matter.
-37. **Pro stays on for 3 extra days after an unpaid renewal**, because confirmations and card retries
+41. **Pro stays on for 3 extra days after an unpaid renewal**, because confirmations and card retries
     take time. A canceled Pro ends exactly on its last day and a refunded one at once.
-38. **Live games stay live when Pro ends**, with our branding and without paid features. Breaking
+42. **Live games stay live when Pro ends**, with our branding and without paid features. Breaking
     links that a maker already shared would punish their players.
-39. **The payment service sends receipts and invoices**, not us. Dodo Payments is the legal seller.
-40. **A visitor returns to `/thanks` after paying, and that page only waits.** The webhook is the one
+43. **The payment service sends receipts and invoices**, not us. Dodo Payments is the legal seller.
+44. **A visitor returns to `/thanks` after paying, and that page only waits.** The webhook is the one
     thing that gives access.

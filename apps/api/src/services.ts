@@ -13,6 +13,8 @@ export interface Services {
 
 export interface Env {
   DB: D1Database;
+  /** The built web app. */
+  ASSETS: { fetch(url: URL): Promise<Response> };
   /** `fake` needs no keys. Anything else must be a real setup. */
   SERVICES: string;
   /** Address of the site, for example https://example.com. Not used with fake services. */
