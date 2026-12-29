@@ -3,8 +3,8 @@
 Update this file after every merge. A new session must be able to continue from it alone.
 
 **Now:** Phase 1 (Foundation) is done, except that the owner must still protect
-`main` (see the end). Phase 2 (the fight) is done too. Phases 3, 5, 6 and 7 are in progress, each in its own branch. Check the open pull
-requests before starting anything.
+`main` (see the end). Phase 2 (the fight) and Phase 7 (payments and prizes) are done too. Phases 3, 5 and 6 are in
+progress, each in its own branch. Check the open pull requests before starting anything.
 
 ## What works
 
@@ -87,7 +87,8 @@ requests before starting anything.
 2. Phase 3 (in progress): website URL to boss.
 3. Phase 6 (in progress): accounts and dashboard.
 4. Phase 5 (in progress): score cards, leaderboards and the weekly featured page.
-5. Phase 7 (in progress): Dodo Payments, prize codes, player emails, CSV export and embed.
+5. Phase 7 is built and tested with fakes. Before launch, test Dodo in its test mode (buy, renew, cancel,
+   refund) and send one real email of each kind.
 6. The first deployment to staging, with `docs/DEPLOY.md`. The workflows for deploying, rolling back and
    weekly backups are written, but never ran against a real Cloudflare account. The check of a running
    site and the restore of a copy worked on a local one.
