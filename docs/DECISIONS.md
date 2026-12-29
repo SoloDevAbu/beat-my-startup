@@ -126,14 +126,28 @@ Newest last. Each entry says what was chosen and why.
     gets lost, and a second, better result for the same session changes nothing.
 54. **A play has two ids.** `playId` proves a win and goes only to the player. `shareId` is for score
     cards and links that anyone may see.
-55. **Every winner of a game gets the same code, and it is sent once per email address.** Shops
+55. **Deleting an account removes everything except payment records and bosses that we took down.** Such
+    a boss stays hidden, without its maker. Someone whose Pro subscription can still renew must cancel
+    first, because they could not sign in to cancel later.
+56. **Difficulty is tuned for a player who improves.** "Wins within 3 to 6 tries" is measured with a
+    simulated player that starts as a beginner and is average on the sixth try. A bot that is average
+    from the start wins a normal boss in about 2 tries.
+57. **Green shows only the next safe place in full.** With several walls or rings on the way, a full mark
+    for a later one led players into the first one.
+58. **Deployments start by hand, never from a merge.** Production also needs the word `production` typed in.
+    A failed check puts the version before back by itself.
+59. **The weekly database copy holds the tables first and the rows after them.** One normal export
+    could not be restored, because rows came before the tables they point to.
+60. **The ten demo bosses are products that do not exist.** We searched for each name. The demos are
+    normal games in the database, so every page and test treats them like real ones.
+61. **Every winner of a game gets the same code, and it is sent once per email address.** Shops
     limit how often a code works, and we cannot make codes for them. A winner keeps the code they won when
     the maker changes it.
-56. **News from the maker is asked for after the prize is open, never with it.** Only the owner of the
+62. **News from the maker is asked for after the prize is open, never with it.** Only the owner of the
     address can answer there, and the prize does not depend on the answer. Makers get only the emails of
     people who said yes, and otherwise only a number.
-57. **Players manage their data with a link, without an account.** It holds a random id and works for
+63. **Players manage their data with a link, without an account.** It holds a random id and works for
     one-click unsubscribe in mail apps. Addresses that nobody proves are deleted every night once their
     link is a day old.
-58. **`SERVICES=real` starts only when every setting is there**, and the error names what is missing.
+64. **`SERVICES=real` starts only when every setting is there**, and the error names what is missing.
     Half a setup, such as real payments with fake emails, would take money and then fail people.

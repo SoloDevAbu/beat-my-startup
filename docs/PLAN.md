@@ -30,7 +30,8 @@ and a fake secret are blocked.
 
 The full fight with plain shapes, 3 stages, all 12 attack patterns and simulated players.
 **Done when:** a fresh reviewer finds the fight fair, clear and well paced from recordings and
-simulation results. Average simulated players win within about 3 to 6 tries (an estimate), and a
+simulation results. Simulated new players, who improve with each try,
+win within about 3 to 6 tries (an estimate), and a
 restart takes under 1 second.
 
 ### 3. URL to boss
