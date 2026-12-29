@@ -20,6 +20,8 @@ export const adminGamesSchema = z.object({
       siteUrl: z.string(),
       status: gameStatusSchema,
       official: z.boolean(),
+      /** Unix milliseconds. Null when the boss is not sponsored now. */
+      sponsoredUntil: z.int().nullable(),
     }),
   ),
 });

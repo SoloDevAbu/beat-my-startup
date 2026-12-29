@@ -1,4 +1,3 @@
-import { execFileSync } from 'node:child_process';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { expect, type Page, test } from '@playwright/test';
@@ -34,14 +33,6 @@ test('a maker buys Launch for one boss', async ({ page }) => {
   // Only the app draws this button. The server already sends the name of the boss.
   await expect(button(page, 'Fight!')).toBeVisible({ timeout: 20_000 });
   await expect(ourLink).toBeHidden();
-
-  // An admin sets the sponsored week by hand. Until there is a page for that, the database does.
-  const until = Date.now() + 60_000;
-  const sql = `UPDATE games SET sponsored_until = ${until} WHERE slug = '${slug}'`;
-  const command = '--filter @bms/api exec wrangler d1 execute DB --local --command'.split(' ');
-  execFileSync('pnpm', [...command, sql], { stdio: ['ignore', 'ignore', 'inherit'] });
-  await page.reload();
-  await expect(page.getByText('Sponsored', { exact: true })).toBeVisible();
 });
 
 test('a maker with Pro puts a boss on another site', async ({ page, baseURL }) => {

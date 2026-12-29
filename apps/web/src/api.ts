@@ -202,6 +202,9 @@ export const fetchRemovals = async (signal: AbortSignal): Promise<AdminRemovals>
 export const setHidden = (slug: string, hidden: boolean) =>
   send(`/api/admin/games/${encodeURIComponent(slug)}/${hidden ? 'hide' : 'restore'}`, {});
 
+export const setSponsored = (slug: string, sponsored: boolean) =>
+  send(`/api/admin/games/${encodeURIComponent(slug)}/${sponsored ? 'sponsor' : 'end-sponsor'}`, {});
+
 export const closeRemoval = (id: string) =>
   send(`/api/admin/removals/${encodeURIComponent(id)}/close`, {});
 

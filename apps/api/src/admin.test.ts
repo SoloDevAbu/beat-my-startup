@@ -1,5 +1,5 @@
 import { games, removalRequests, users } from '@bms/db';
-import { adminGamesSchema, adminRemovalsSchema } from '@bms/shared';
+import { adminGamesSchema, adminRemovalsSchema, publicGameSchema } from '@bms/shared';
 import { DEMO_BOSSES } from '@bms/shared/demo';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
@@ -38,6 +38,8 @@ it.each([
   ['/api/admin/removals', 'GET'],
   ['/api/admin/games/their-game/hide', 'POST'],
   ['/api/admin/games/their-game/restore', 'POST'],
+  ['/api/admin/games/their-game/sponsor', 'POST'],
+  ['/api/admin/games/their-game/end-sponsor', 'POST'],
   ['/api/admin/removals/x/close', 'POST'],
 ])('hides %s from everyone who is not an admin', async (path, method) => {
   for (const browser of [api.browser(), maker]) {
@@ -191,6 +193,49 @@ it('finds games by link, website or a part of them', async () => {
     expect((await search(`https://hub.example/${page}`))[0], page).toBe('hub-mine');
   }
   expect(await search(`${'a.'.repeat(60)}example`)).toEqual([]);
+});
+
+it('starts and ends a sponsored week, only for a live boss of a proven site', async () => {
+  const send = async (action: string, slug = 'their-game') =>
+    (await admin.request(`/api/admin/games/${slug}/${action}`, { method: 'POST' })).status;
+  const ofSlug = eq(games.slug, 'their-game');
+  const set = (values: Partial<typeof games.$inferInsert>) =>
+    api.db.update(games).set(values).where(ofSlug);
+  const state = async () => {
+    const list = await admin.request('/api/admin/games?q=their-game');
+    const seen = await api.browser().request('/api/games/their-game');
+    const found = adminGamesSchema.parse(await list.json()).games;
+    const game = found.find(({ slug }) => slug === 'their-game');
+    return {
+      until: game?.sponsoredUntil,
+      shown: publicGameSchema.parse(await seen.json()).sponsored,
+    };
+  };
+  await set({ status: 'published', official: false });
+  expect(await send('sponsor')).toBe(409);
+  await set({ status: 'draft', official: true });
+  expect(await send('sponsor')).toBe(409);
+  await set({ status: 'published' });
+  expect(await state()).toEqual({ until: null, shown: false });
+
+  expect(await send('sponsor')).toBe(200);
+  const { until, shown } = await state();
+  expect(shown).toBe(true);
+  const page = await (await api.browser().request('/g/their-game')).text();
+  expect(page).toContain('Sponsored</p>');
+  expect(page).toContain('sponsored=1');
+  // A second click must not give a longer week.
+  expect(await send('sponsor')).toBe(409);
+  expect((await state()).until).toBe(until);
+  expect(Math.abs((until ?? 0) - Date.now() - 7 * 86_400_000)).toBeLessThan(60_000);
+  expect(await send('end-sponsor')).toBe(200);
+  expect(await state()).toEqual({ until: null, shown: false });
+  await set({ sponsoredUntil: new Date(Date.now() - 1_000) });
+  expect(await state()).toEqual({ until: null, shown: false });
+
+  expect(await send('sponsor', 'nothing')).toBe(404);
+  expect(await send('end-sponsor', 'nothing')).toBe(404);
+  await set({ official: false, sponsoredUntil: null });
 });
 
 it('keeps a removal request, tells the admins, and closes it', async () => {
