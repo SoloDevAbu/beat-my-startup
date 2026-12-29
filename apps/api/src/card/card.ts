@@ -1,6 +1,6 @@
+import { GLYPH, toPixelText } from '@bms/game/art';
 import type { PublicGame } from '@bms/shared';
 import { fit, lineHeight, PixelCanvas, textWidth } from './canvas.ts';
-import { GLYPH, toPixelText } from './font.ts';
 import { encodePng } from './png.ts';
 import { SPRITES } from './sprites.ts';
 

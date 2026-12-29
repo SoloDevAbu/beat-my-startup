@@ -31,8 +31,9 @@ requests before starting anything.
   of that page then lose the "Unofficial" label. Tested with made-up sites, not with a real one.
 - Fake AI (`packages/ai/src/fake.ts`), email and payments (`apps/api/src/fakes`). The API gets every
   service from `apps/api/src/services.ts`. No page uses them yet.
-- The boss fight in `packages/game`, drawn with plain shapes: 12 attacks, 3 stages, touch, mouse and
-  keyboard. `/g/demo` plays it, with simple start and end screens. Results are not sent to the server
+- The boss fight in `packages/game`: 12 attacks, 3 stages, touch, mouse and keyboard. It is drawn as
+  pixel art by our own code in `packages/game/src/art`: 8 bosses, 6 arenas and 12 thrown things, in the
+  maker's colors. There are no picture files. `/g/demo` plays it, with simple start and end screens. Results are not sent to the server
   yet. In that folder, `pnpm playground` opens it alone at
   http://localhost:5180 (`dev/main.ts` lists the options) and `pnpm balance` shows how simulated
   players do.
@@ -93,7 +94,7 @@ and commit the migration. Never edit a migration that is already on `main`.
   formats only, never with real keys. They are not switched on: `SERVICES` accepts only `fake`.
 - The fight's balance is an estimate from simulated players (`pnpm balance` in `packages/game`). It
   assumes that new players improve over about six tries. Only a test with real people can confirm it.
-- The fight has no sound yet, and its shapes are placeholders until Phase 4.
+- The fight has no sound yet. It comes next in Phase 4.
 - The browser tests lose a fight on purpose. No browser test wins one yet.
 - The code scan (CodeQL) and GitHub's own secret scanning are free only while the repo is public.
   Before making it private, buy GitHub Advanced Security or replace the `code` job. The gitleaks

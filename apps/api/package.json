@@ -16,6 +16,7 @@
     "@bms/ai": "workspace:*",
     "@bms/core": "workspace:*",
     "@bms/db": "workspace:*",
+    "@bms/game": "workspace:*",
     "@bms/shared": "workspace:*",
     "better-auth": "1.7.32",
     "drizzle-orm": "catalog:",

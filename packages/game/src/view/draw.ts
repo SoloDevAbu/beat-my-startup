@@ -1,21 +1,29 @@
 import type { GameObjects } from 'phaser';
-import { BOSS, FIELD, PLAYER, STAGE_HP, WALL, WORLD } from '../sim/constants.ts';
+import type { Light } from '../art/arenas.ts';
+import type { Eye } from '../art/bosses.ts';
+import { INK } from '../art/sculpture.ts';
+import { BOSS, PLAYER, STAGE_HP, WALL, WORLD } from '../sim/constants.ts';
 import { gapsAhead, greenInset } from '../sim/hazards.ts';
 import type { Boss, Fight, Player, Zone } from '../sim/types.ts';
 import { SIGNAL, type Theme } from './colors.ts';
+import { PIXEL } from './textures.ts';
 
 type Pen = GameObjects.Graphics;
 /** Longer than any line inside the world. */
 const FAR = 760;
 const DANGER_TOP = WALL.top;
+/** The health bar. The page's sound button has the space on its right. */
+const BAR = { x: 14, y: 32, width: 292 } as const;
 
-export function drawArena(g: Pen, theme: Theme): void {
+/** Lamps of the arena. `seconds` makes them blink. Pass 0 to keep them all on. */
+export function drawLights(g: Pen, lights: readonly Light[], seconds: number): void {
   g.clear();
-  g.fillStyle(theme.background).fillRect(0, 0, WORLD.width, WORLD.height);
-  g.lineStyle(1, theme.line);
-  for (let x = 0; x <= WORLD.width; x += 40) g.lineBetween(x, 0, x, WORLD.height);
-  for (let y = 0; y <= WORLD.height; y += 40) g.lineBetween(0, y, WORLD.width, y);
-  g.lineStyle(2, theme.line).lineBetween(0, FIELD.top - 20, WORLD.width, FIELD.top - 20);
+  for (const { x, y, width, height, color, every, shift } of lights) {
+    const on = seconds === 0 || (seconds / every + shift) % 1 < 0.65;
+    if (!on) continue;
+    g.fillStyle(color);
+    g.fillRect(Math.floor(x) * PIXEL, Math.floor(y) * PIXEL, width * PIXEL, height * PIXEL);
+  }
 }
 
 /** Covers what leaves the world on screens with another shape than the fight. */
@@ -24,7 +32,9 @@ export function drawFrame(g: Pen, theme: Theme): void {
   g.clear();
   g.fillStyle(theme.outside);
   g.fillRect(-big, -big, big, big * 3).fillRect(WORLD.width, -big, big, big * 3);
-  g.fillRect(-big, -big, big * 3, big).fillRect(-big, WORLD.height, big * 3, big);
+  // Above and below, the arena goes on in the dark.
+  g.fillStyle(theme.outside, 0.7);
+  g.fillRect(0, -big, WORLD.width, big).fillRect(0, WORLD.height, WORLD.width, big);
 }
 
 export function drawZones(g: Pen, { zones, boss, player }: Fight): void {
@@ -117,7 +127,7 @@ function drawWarning(g: Pen, z: Zone, ready: number, boss: Boss): void {
       break;
     }
     case 'fan':
-      wedge(g, z.x, z.y, 90 + ready * 380, z.angle - z.half, z.angle + z.half, warning, alpha / 2);
+      drawFan(g, z, ready);
       break;
     case 'charge-up':
       drawChargeUp(g, z, ready, boss);
@@ -131,6 +141,17 @@ function drawWarning(g: Pen, z: Zone, ready: number, boss: Boss): void {
       break;
     }
   }
+}
+
+/** The area that a burst is about to cover, with edges and a front that grows with it. */
+function drawFan(g: Pen, z: Extract<Zone, { shape: 'fan' }>, ready: number): void {
+  const { warning } = SIGNAL;
+  const [from, to] = [z.angle - z.half, z.angle + z.half];
+  const reach = 90 + ready * 380;
+  wedge(g, z.x, z.y, FAR, from, to, warning, 0.07);
+  wedge(g, z.x, z.y, reach, from, to, warning, 0.12 + ready * 0.12);
+  for (const edge of [from, to]) ray(g, z.x, z.y, edge, 2, warning, 0.4 + ready * 0.4);
+  arc(g, z.x, z.y, reach, from, to, 4, warning);
 }
 
 /** Three warnings around the boss that look different, because each needs a different answer. */
@@ -183,10 +204,11 @@ function drawChargeUp(
 function drawDanger(g: Pen, z: Zone): void {
   const { danger, dangerCore } = SIGNAL;
   if (z.shape === 'circle') {
-    g.fillStyle(danger, 0.85).fillCircle(z.x, z.y, z.radius);
+    g.fillStyle(danger).fillCircle(z.x, z.y, z.radius);
+    g.fillStyle(0xff8f5a).fillCircle(z.x, z.y, z.radius * 0.8);
     g.fillStyle(dangerCore).fillCircle(z.x, z.y, z.radius * 0.6);
   } else if (z.shape === 'beam') {
-    ray(g, z.x, z.y, z.angle, z.half * 2 + 6, danger, 0.45);
+    ray(g, z.x, z.y, z.angle, z.half * 2 + 10, danger, 0.35);
     ray(g, z.x, z.y, z.angle, z.half * 2, danger, 1);
     ray(g, z.x, z.y, z.angle, z.half * 0.8, dangerCore, 1);
   } else if (z.shape === 'ring') {
@@ -232,95 +254,67 @@ function arc(
   g.lineStyle(width, color).beginPath().arc(x, y, radius, from, to).strokePath();
 }
 
-/** A plain-shape boss. Phase 4 replaces it with art for each body. */
-export function drawBoss(g: Pen, fight: Fight, theme: Theme, seconds: number, hit: boolean): void {
-  const { boss, player } = fight;
-  const { stage } = boss;
-  const r = BOSS.radius;
+/** Pupils follow the player, one art pixel at a time. */
+export function drawPupils(g: Pen, eyes: readonly Eye[], boss: Boss, player: Player): void {
   g.clear();
-  g.setPosition(boss.x, boss.y);
-  // Harmless while it climbs back up after a slam.
-  g.setAlpha(!boss.ramming && boss.y > BOSS.home.y + 40 ? 0.45 : 1);
-  const spikes = 5 + stage * 3;
-  const turn = seconds * (0.3 + stage * 0.4 + (fight.lastStand ? 1.5 : 0));
-  const point = (angle: number, distance: number) =>
-    [Math.cos(angle) * distance, Math.sin(angle) * distance] as const;
-  g.fillStyle(theme.bossTrim);
-  for (let i = 0; i < spikes; i++) {
-    const a = turn + (i / spikes) * Math.PI * 2;
-    g.fillTriangle(
-      ...point(a - 0.13, r * 0.95),
-      ...point(a + 0.13, r * 0.95),
-      ...point(a, r + 5 + stage * 4),
-    );
+  for (const { x, y, size, color } of eyes) {
+    const angle = Math.atan2(player.y - boss.y - y * PIXEL, player.x - boss.x - x * PIXEL);
+    const reach = size > 2 ? 1.6 : 1;
+    const left = Math.round(x - size / 2 + Math.cos(angle) * reach);
+    const top = Math.round(y - size / 2 + Math.sin(angle) * reach);
+    g.fillStyle(color).fillRect(left * PIXEL, top * PIXEL, size * PIXEL, size * PIXEL);
+    if (size > 2) g.fillStyle(0xffffff).fillRect(left * PIXEL, top * PIXEL, PIXEL, PIXEL);
   }
-  if (fight.lastStand) {
-    // A slow heartbeat, about once a second.
-    const beat = 0.5 + 0.5 * Math.sin(seconds * 7);
-    g.fillStyle(SIGNAL.danger, 0.25).fillCircle(0, 0, r + 12 + beat * 8);
-  }
-  g.fillStyle(theme.boss).fillCircle(0, 0, r);
-  if (fight.lastStand) g.fillStyle(SIGNAL.danger, 0.45).fillCircle(0, 0, r);
-  // Shots land ten times a second, so a hit makes the boss glow steadily. Real flashing at that
-  // speed can trigger seizures.
-  if (hit) g.fillStyle(SIGNAL.dangerCore, 0.3).fillCircle(0, 0, r);
-  g.lineStyle(4, theme.bossDark).strokeCircle(0, 0, r - 5);
-  // The eyes follow the player. The eyebrows drop with every stage.
-  const [lookX, lookY] = point(Math.atan2(player.y - boss.y, player.x - boss.x), 4);
-  for (const side of [-1, 1]) {
-    g.fillStyle(SIGNAL.dangerCore).fillCircle(side * 15, -4, 10);
-    g.fillStyle(theme.bossDark).fillCircle(side * 15 + lookX, -4 + lookY, 5);
-    const drop = stage * 4;
-    g.lineStyle(5, theme.bossDark).lineBetween(side * 28, -18 - drop / 2, side * 6, -18 + drop);
-  }
-  const open = fight.zones.some((z) => z.warn > 0) ? 9 : 4;
-  g.fillStyle(theme.bossDark).fillRoundedRect(-13, 14, 26, open + stage * 2, 3);
 }
 
-/** `seconds` drives the blinking after a hit. Pass 0 for a steady, faded ship instead. */
-export function drawPlayer(g: Pen, p: Player, seconds: number): void {
+/** The part of the ship that can be hit, its engine flame and the wait for the next dash. */
+export function drawShipParts(g: Pen, p: Player, seconds: number): void {
   g.clear();
-  const { player, playerDim, dangerCore } = SIGNAL;
-  const faded = p.dashSafe > 0 || (p.hurt > 0 && Math.floor(seconds * 6) % 2 === 0);
-  g.fillStyle(p.counter > 0 ? dangerCore : player, faded ? 0.4 : 1);
-  g.fillTriangle(p.x, p.y - 17, p.x - 13, p.y + 12, p.x + 13, p.y + 12);
-  // The part that can be hit.
-  g.fillStyle(0x0b1512).fillCircle(p.x, p.y, PLAYER.radius + 1.5);
+  const { player, playerDim, warning, dangerCore } = SIGNAL;
   g.fillStyle(0xffffff).fillCircle(p.x, p.y, PLAYER.radius - 1.5);
+  const long = Math.floor(seconds * 14) % 2 === 0 ? 8 : 4;
+  const boost = p.dash > 0 ? 8 : 0;
+  g.fillStyle(p.counter > 0 ? dangerCore : warning, 0.9);
+  g.fillRect(p.x - 3, p.y + 16, 6, long + boost);
+  g.fillStyle(dangerCore).fillRect(p.x - 1, p.y + 16, 2, long / 2 + boost);
   if (p.dashCooldown > 0) {
     const share = 1 - p.dashCooldown / PLAYER.dashCooldown;
-    const top = -Math.PI / 2;
-    g.lineStyle(3, playerDim, 0.9).strokeCircle(p.x, p.y, 22);
-    arc(g, p.x, p.y, 22, top, top + share * Math.PI * 2, 3, player);
+    g.fillStyle(0x0b1512, 0.8).fillRect(p.x - 18, p.y + 30, 36, 6);
+    g.fillStyle(playerDim).fillRect(p.x - 16, p.y + 32, 32, 2);
+    g.fillStyle(player).fillRect(p.x - 16, p.y + 32, Math.round(share * 16) * PIXEL, 2);
   }
 }
 
+/** Solid, because bullets that fly past the boss must not hide the health or the hearts. */
 export function drawBars(g: Pen, fight: Fight, theme: Theme, shownHp: number): void {
   g.clear();
   const { boss, player, tuning } = fight;
-  const x = 12;
-  const y = 32;
-  const width = WORLD.width - x * 2;
-  g.fillStyle(0x000000, 0.5).fillRect(x - 2, y - 2, width + 4, 14);
-  g.fillStyle(SIGNAL.dangerCore).fillRect(x, y, (width * shownHp) / boss.maxHp, 10);
-  g.fillStyle(fight.lastStand ? SIGNAL.danger : theme.boss).fillRect(
-    x,
-    y,
-    (width * boss.hp) / boss.maxHp,
-    10,
-  );
-  g.fillStyle(0x000000, 0.8);
-  for (const part of [STAGE_HP.second, STAGE_HP.third]) {
-    g.fillRect(x + width * part - 1.5, y - 2, 3, 14);
+  const { x, y, width } = BAR;
+  const [shadow, , , shine] = theme.colors.main;
+  g.fillStyle(INK)
+    .fillRect(x - 4, y - 2, width + 8, 14)
+    .fillRect(x - 2, y - 4, width + 4, 18);
+  g.fillStyle(shadow).fillRect(x, y, width, 10);
+  const part = (hp: number) => Math.ceil(((width / PIXEL) * hp) / boss.maxHp) * PIXEL;
+  g.fillStyle(SIGNAL.dangerCore).fillRect(x, y, part(shownHp), 10);
+  g.fillStyle(fight.lastStand ? SIGNAL.danger : theme.boss).fillRect(x, y, part(boss.hp), 10);
+  g.fillStyle(fight.lastStand ? 0xff9a8a : shine).fillRect(x, y, part(boss.hp), 2);
+  g.fillStyle(INK);
+  for (const share of [STAGE_HP.second, STAGE_HP.third]) {
+    g.fillRect(x + Math.round((width * share) / PIXEL) * PIXEL, y, PIXEL, 10);
   }
-  for (let i = 0; i < tuning.hearts; i++) {
-    const full = i < player.hp;
-    drawHeart(g, x + 9 + i * 21, 59, full ? SIGNAL.danger : 0x000000, full ? 1 : 0.45);
-  }
+  for (let i = 0; i < tuning.hearts; i++) drawHeart(g, x - 2 + i * 22, y + 18, i < player.hp);
 }
 
-function drawHeart(g: Pen, x: number, y: number, color: number, alpha: number): void {
-  g.fillStyle(color, alpha);
-  g.fillCircle(x - 3.6, y - 2, 4.4).fillCircle(x + 3.6, y - 2, 4.4);
-  g.fillTriangle(x - 7.6, y, x + 7.6, y, x, y + 8);
+const HEART = ['.kk.kk..', 'krrkrrk.', 'krwrrrdk', 'krrrrrdk', '.krrrdk.', '..krdk..', '...kk...'];
+
+function drawHeart(g: Pen, x: number, y: number, full: boolean): void {
+  HEART.forEach((row, dy) => {
+    [...row].forEach((dot, dx) => {
+      if (dot === '.') return;
+      const inside = { r: SIGNAL.danger, w: SIGNAL.dangerCore, d: 0xb3263f }[dot];
+      g.fillStyle(inside === undefined ? INK : full ? inside : 0x3a2a38);
+      g.fillRect(x + dx * PIXEL, y + dy * PIXEL, PIXEL, PIXEL);
+    });
+  });
 }
