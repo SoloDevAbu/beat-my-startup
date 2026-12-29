@@ -186,14 +186,13 @@ export function drawBoss(g: Pen, fight: Fight, theme: Theme, seconds: number, hi
   g.fillStyle(theme.bossDark).fillRoundedRect(-13, 14, 26, open + stage * 2, 3);
 }
 
+/** `seconds` drives the blinking after a hit. Pass 0 for a steady, faded ship instead. */
 export function drawPlayer(g: Pen, p: Player, seconds: number): void {
   g.clear();
   const { player, playerDim, dangerCore } = SIGNAL;
-  const blinking = p.hurt > 0 && Math.floor(seconds * 14) % 2 === 0;
-  if (!blinking) {
-    g.fillStyle(p.counter > 0 ? dangerCore : player, p.dashSafe > 0 ? 0.55 : 1);
-    g.fillTriangle(p.x, p.y - 17, p.x - 13, p.y + 12, p.x + 13, p.y + 12);
-  }
+  const faded = p.dashSafe > 0 || (p.hurt > 0 && Math.floor(seconds * 6) % 2 === 0);
+  g.fillStyle(p.counter > 0 ? dangerCore : player, faded ? 0.4 : 1);
+  g.fillTriangle(p.x, p.y - 17, p.x - 13, p.y + 12, p.x + 13, p.y + 12);
   // The part that can be hit.
   g.fillStyle(0x0b1512).fillCircle(p.x, p.y, PLAYER.radius + 1.5);
   g.fillStyle(0xffffff).fillCircle(p.x, p.y, PLAYER.radius - 1.5);

@@ -46,7 +46,7 @@ export class FightScene extends Phaser.Scene {
   private readonly theme: Theme;
   private fight: Fight;
   private running = false;
-  private broken = false;
+  private paused = false;
   /** Seconds left of the ending, after the fight is decided. */
   private ending = 0;
   /** Seconds that everything stands still for after a hit. */
@@ -121,7 +121,7 @@ export class FightScene extends Phaser.Scene {
   begin(seed: number): void {
     this.fight = createFight(this.options.config, seed);
     this.running = true;
-    this.broken = false;
+    this.paused = false;
     this.ending = 0;
     this.freeze = 0;
     this.clock = 0;
@@ -135,21 +135,23 @@ export class FightScene extends Phaser.Scene {
     this.tweens.killAll();
     this.hurtFlash.setAlpha(0);
     this.cameras.main.resetFX();
-    if (this.controls) {
-      this.controls.reset();
-      this.controls.enabled = true;
-    }
+    this.controls?.setEnabled(true);
     this.say(this.options.config.introLine, 2.6);
     this.options.onEvent({ type: 'started', seed });
   }
 
+  /** Drawing goes on during a pause, so that the canvas survives a resize. */
+  setPaused(paused: boolean): void {
+    this.paused = paused;
+    this.controls?.setEnabled(this.running && !paused);
+  }
+
   override update(_time: number, delta: number): void {
-    if (this.broken) return;
     try {
       this.play(delta);
     } catch (error) {
-      this.broken = true;
       this.running = false;
+      this.controls?.setEnabled(false);
       this.options.onEvent({
         type: 'failed',
         message: error instanceof Error ? error.message : 'Unknown error',
@@ -158,7 +160,7 @@ export class FightScene extends Phaser.Scene {
   }
 
   private play(delta: number): void {
-    if (this.running && !this.options.manualClock) {
+    if (this.running && !this.paused && !this.options.manualClock) {
       // After a long gap, continue from here instead of rushing to catch up.
       this.clock += Math.min(delta / 1_000, 0.1);
       while (this.running && this.clock >= DT) {
@@ -197,7 +199,7 @@ export class FightScene extends Phaser.Scene {
 
   private finish(stats: PlayStats): void {
     this.running = false;
-    if (this.controls) this.controls.enabled = false;
+    this.controls?.setEnabled(false);
     this.options.onEvent({ type: 'ended', stats });
   }
 
@@ -299,10 +301,11 @@ export class FightScene extends Phaser.Scene {
     const moving = this.freeze > 0 || this.ending > 0 ? 0 : ahead;
     drawZones(this.zones, fight.zones, fight.boss);
     const beaten = fight.outcome === 'win';
-    this.boss.setVisible(!beaten || (this.ending > 0 && Math.floor(this.ending * 12) % 2 === 0));
+    this.boss.setVisible(!beaten || this.ending > 0);
+    this.boss.setAlpha(beaten ? Math.max(0, this.ending / ENDING) : 1);
     drawBoss(this.boss, fight, theme, this.seconds, this.bossFlash > 0);
     this.ship.setVisible(fight.outcome !== 'lose');
-    drawPlayer(this.ship, fight.player, this.seconds);
+    drawPlayer(this.ship, fight.player, this.reducedMotion ? 0 : this.seconds);
     drawBars(this.bars, fight, theme, this.shownHp);
     this.place(this.shots, 'shot', DEPTH.shots, fight.shots, (image, s) => {
       image.setPosition(s.x, s.y - PLAYER.shotSpeed * moving);

@@ -7,6 +7,9 @@ const TAP_DISTANCE = 12;
 /** The ship moves a little further than the thumb, so the whole field is in reach. */
 const DRAG_GAIN = 1.25;
 
+/** Page elements that use the keyboard themselves. */
+const OWN_KEYS = 'input, textarea, select, button, a, [contenteditable]';
+
 type Action = 'left' | 'right' | 'up' | 'down' | 'dash';
 
 const KEYS: Record<string, Action> = {
@@ -35,8 +38,8 @@ interface Point {
  */
 export class Controls {
   used: 'touch' | 'mouse' | 'keyboard' | null = null;
-  /** Off outside a fight, so the page keeps its own clicks and keys. */
-  enabled = false;
+  /** Off outside a fight and during a pause, so the page keeps its own clicks and keys. */
+  private enabled = false;
   private readonly toWorld: (clientX: number, clientY: number) => Point;
   private readonly held = new Set<string>();
   private readonly cleanup = new AbortController();
@@ -65,8 +68,10 @@ export class Controls {
     this.cleanup.abort();
   }
 
-  /** Forgets old movement when a fight starts. A thumb that is still down keeps working. */
-  reset(): void {
+  /** Also forgets old movement. A thumb that is still down keeps working. */
+  setEnabled(enabled: boolean): void {
+    this.enabled = enabled;
+    this.held.clear();
     this.target = null;
     this.dragged = { x: 0, y: 0 };
     this.dash = false;
@@ -125,6 +130,10 @@ export class Controls {
     }
     const { drag } = this;
     if (drag?.id !== e.pointerId) return;
+    if (!this.enabled) {
+      Object.assign(drag, { x, y });
+      return;
+    }
     const dx = x - drag.x;
     const dy = y - drag.y;
     drag.x = x;
@@ -145,7 +154,7 @@ export class Controls {
   private readonly onKeyDown = (e: KeyboardEvent) => {
     const action = KEYS[e.code];
     if (!this.enabled || !action || e.ctrlKey || e.metaKey || e.altKey) return;
-    if (e.target instanceof HTMLElement && e.target.closest('input, textarea, select')) return;
+    if (e.target instanceof HTMLElement && e.target.closest(OWN_KEYS)) return;
     e.preventDefault();
     this.used = 'keyboard';
     if (action === 'dash' && !e.repeat) this.dash = true;

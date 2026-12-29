@@ -4,7 +4,7 @@ import type { Bullet, Fight, ZoneShape } from './types.ts';
 
 /**
  * An attack plans everything it will do with `at` and returns how long it lasts in seconds.
- * Rule: nothing may hurt before the player has seen a warning for it. `attacks.test.ts` checks this.
+ * Rule: nothing may hurt before the player has seen a warning for it. `fight.test.ts` checks this.
  */
 type Attack = (a: AttackTools, level: 1 | 2 | 3) => number;
 
@@ -98,14 +98,15 @@ const aimedShot: Attack = (a, level) => {
   for (let i = 0; i < volleys; i++) {
     a.at(i * every, () => {
       const angle = a.aim();
-      a.zone({ shape: 'beam', x: a.boss.x, y: a.boss.y, angle, spin: 0, half: 9 }, warn);
+      const angles = level === 1 ? [angle] : [angle, angle - 0.24, angle + 0.24];
+      for (const each of angles) {
+        const half = each === angle ? 9 : 5;
+        a.zone({ shape: 'beam', x: a.boss.x, y: a.boss.y, angle: each, spin: 0, half }, warn);
+      }
       for (let n = 0; n < 3; n++) {
         a.at(i * every + warn + n * 0.07, () => {
           a.fire();
-          a.shoot(a.boss.x, a.boss.y, angle, 420);
-          if (level === 1) return;
-          a.shoot(a.boss.x, a.boss.y, angle - 0.24, 400);
-          a.shoot(a.boss.x, a.boss.y, angle + 0.24, 400);
+          for (const each of angles) a.shoot(a.boss.x, a.boss.y, each, 420);
         });
       }
     });
@@ -287,28 +288,37 @@ const minefield: Attack = (a, level) => {
 const charge: Attack = (a, level) => {
   const slams = level;
   const warn = a.warning(0.75);
-  const fall = 0.45;
+  const top = BOSS.home.y - 18;
+  const floor = FIELD.bottom - 26;
+  const speed = 1_150 * a.speed;
+  const fall = (floor - top) / speed + 0.04;
   const every = warn + fall + 1.15;
   for (let i = 0; i < slams; i++) {
     const start = i * every;
     a.at(start, () => {
       const x = clamp(a.player.x, 50, WORLD.width - 50);
-      a.moveBoss(x, BOSS.home.y - 18, 520);
+      a.moveBoss(x, top, 520);
       a.zone({ shape: 'lane', x, half: BOSS.radius - 4 }, warn);
       a.at(start + warn, () => {
         a.boss.ramming = true;
-        a.moveBoss(x, FIELD.bottom - 26, 1_150 * a.speed);
+        a.moveBoss(x, floor, speed);
       });
     });
     a.at(start + warn + fall, () => {
       a.boss.ramming = false;
       a.emit({ type: 'slam', x: a.boss.x, y: a.boss.y });
-      // The slam throws two low waves of debris outward, then the boss climbs back.
-      for (const side of [-1, 1]) {
-        for (let n = 0; n < level + 1; n++) {
-          a.shoot(a.boss.x, a.boss.y, -DOWN + side * (0.55 + n * 0.32), 190, { radius: 7 });
+      // Debris flies up from the hole a moment later, inside a marked fan.
+      const { x, y } = a.boss;
+      const wait = a.warning(0.45);
+      a.zone({ shape: 'fan', x, y, angle: -DOWN, half: 0.3 + level * 0.22 }, wait);
+      a.at(start + warn + fall + wait, () => {
+        a.fire();
+        for (const side of [-1, 1]) {
+          for (let n = 1; n <= level + 1; n++) {
+            a.shoot(x, y, -DOWN + side * n * 0.22, 210, { radius: 7 });
+          }
         }
-      }
+      });
       a.moveBoss(BOSS.home.x, BOSS.home.y, 620);
     });
   }

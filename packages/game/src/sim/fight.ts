@@ -143,9 +143,11 @@ function startDash(f: Fight): void {
   let x = p.faceX;
   const y = p.faceY;
   if (x === 0 && y === 0) x = p.x < WORLD.width / 2 ? 1 : -1;
-  // A dash into a side wall would go nowhere, so turn it around.
+  // A dash into a wall would go nowhere, so turn it around.
   const landing = p.x + x * PLAYER.dashDistance;
   if (Math.abs(x) > 0.5 && (landing < FIELD.left - 40 || landing > FIELD.right + 40)) x = -x;
+  const height = p.y + y * PLAYER.dashDistance;
+  if (Math.abs(y) > 0.5 && (height < FIELD.top - 40 || height > FIELD.bottom + 40)) y = -y;
   p.dashX = x;
   p.dashY = y;
   p.dash = PLAYER.dashTime;

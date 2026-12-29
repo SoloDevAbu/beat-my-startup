@@ -39,58 +39,74 @@ export async function mountFight(
     type: Phaser.AUTO,
     parent,
     ...size(),
-    scale: { mode: Phaser.Scale.NONE, zoom: 1 / ratio() },
+    scale: { mode: Phaser.Scale.NONE },
     banner: false,
     audio: { noAudio: true },
     input: { mouse: false, touch: false, keyboard: false, gamepad: false },
     autoFocus: false,
   });
-  await new Promise<void>((resolve) => game.events.once(Phaser.Core.Events.READY, resolve));
+  let controls: Controls | null = null;
+  let observer: ResizeObserver | null = null;
 
-  const { canvas } = game;
-  canvas.style.display = 'block';
-  const controls = new Controls(canvas, (clientX, clientY) => {
-    const box = canvas.getBoundingClientRect();
-    const zoom = Math.min(box.width / WORLD.width, box.height / WORLD.height);
-    return {
-      x: (clientX - box.left - box.width / 2) / zoom + WORLD.width / 2,
-      y: (clientY - box.top - box.height / 2) / zoom + WORLD.height / 2,
-    };
-  });
-  scene.controls = controls;
-  const created = new Promise<void>((resolve) => {
-    game.events.once(Phaser.Core.Events.POST_RENDER, () => resolve());
-  });
-  game.scene.add('fight', scene, true);
-  await created;
-
-  const observer = new ResizeObserver(() => {
-    const { width, height } = size();
-    game.scale.setZoom(1 / ratio());
-    game.scale.resize(width, height);
-  });
-  observer.observe(parent);
-
-  return {
-    start(seed) {
-      game.resume();
-      scene.begin(seed);
-    },
-    pause: () => game.pause(),
-    resume: () => game.resume(),
-    // Sound arrives in Phase 4.
-    setMuted: () => {},
-    setReducedMotion(reduced) {
-      scene.reducedMotion = reduced;
-    },
-    captureStream: () => canvas.captureStream?.(30) ?? null,
-    destroy() {
-      if (destroyed) return;
-      destroyed = true;
-      observer.disconnect();
-      controls.destroy();
-      game.destroy(true);
-    },
-    advance: (steps) => scene.advance(steps),
+  const destroy = () => {
+    if (destroyed) return;
+    destroyed = true;
+    observer?.disconnect();
+    controls?.destroy();
+    // Browsers allow only a few WebGL contexts, and free unused ones late.
+    if (game.renderer instanceof Phaser.Renderer.WebGL.WebGLRenderer) {
+      const { gl } = game.renderer;
+      game.events.once(Phaser.Core.Events.DESTROY, () => {
+        gl.getExtension('WEBGL_lose_context')?.loseContext();
+      });
+    }
+    game.destroy(true);
   };
+
+  try {
+    await new Promise<void>((resolve) => game.events.once(Phaser.Core.Events.READY, resolve));
+    const { canvas } = game;
+    // Phaser sizes the canvas in device pixels. CSS fits it to the page.
+    Object.assign(canvas.style, { display: 'block', width: '100%', height: '100%' });
+    controls = new Controls(canvas, (clientX, clientY) => {
+      const box = canvas.getBoundingClientRect();
+      const zoom = Math.min(box.width / WORLD.width, box.height / WORLD.height);
+      return {
+        x: (clientX - box.left - box.width / 2) / zoom + WORLD.width / 2,
+        y: (clientY - box.top - box.height / 2) / zoom + WORLD.height / 2,
+      };
+    });
+    scene.controls = controls;
+    const drawn = new Promise<void>((resolve) => {
+      game.events.once(Phaser.Core.Events.POST_RENDER, () => resolve());
+    });
+    game.scene.add('fight', scene, true);
+    await drawn;
+
+    observer = new ResizeObserver(() => {
+      const { width, height } = size();
+      game.scale.resize(width, height);
+      Object.assign(canvas.style, { width: '100%', height: '100%' });
+    });
+    observer.observe(parent);
+
+    return {
+      start(seed) {
+        if (!destroyed) scene.begin(seed);
+      },
+      pause: () => scene.setPaused(true),
+      resume: () => scene.setPaused(false),
+      // Sound arrives in Phase 4.
+      setMuted: () => {},
+      setReducedMotion(reduced) {
+        scene.reducedMotion = reduced;
+      },
+      captureStream: () => (destroyed ? null : (canvas.captureStream?.(30) ?? null)),
+      destroy,
+      advance: (steps) => scene.advance(steps),
+    };
+  } catch (error) {
+    destroy();
+    throw error;
+  }
 }

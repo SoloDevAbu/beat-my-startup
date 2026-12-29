@@ -5,7 +5,8 @@ import { Bot, SKILLS, type Skill } from '../bots/bot.ts';
 import { simulate } from '../bots/simulate.ts';
 import { DT, FIELD, PLAYER, STEPS_PER_SECOND, TIMING } from './constants.ts';
 import { createFight, fightStats, stepFight } from './fight.ts';
-import type { Bullet, Fight, FightInput } from './types.ts';
+import { angleDiff } from './hazards.ts';
+import type { Bullet, Fight, FightInput, Zone } from './types.ts';
 
 const STAY: FightInput = { moveX: 0, moveY: 0, dash: false };
 const only = (id: AttackId): BossConfig => ({ ...sampleBoss, attacks: [{ id, label: id }] });
@@ -204,6 +205,60 @@ describe.each(ATTACK_IDS)('%s', (id) => {
     }
     expect(hits / attacks).toBeLessThan(0.1);
   });
+});
+
+it.each(['aimed-shot', 'spread-fan', 'rain', 'bouncer', 'charge'] as const)(
+  '%s: every bullet flies through a place that was marked first',
+  (id) => {
+    const fight = createFight(only(id), 4);
+    const marked: { zone: Zone; until: number }[] = [];
+    const known = new Set<number>();
+    while (fight.phase !== 'over') {
+      fight.player.hurt = 1;
+      fight.player.x = fight.boss.x;
+      stepFight(fight, STAY);
+      for (const zone of fight.zones) {
+        const last = marked.find((m) => m.zone.id === zone.id);
+        if (last) last.until = fight.step;
+        else marked.push({ zone, until: fight.step });
+      }
+      const recent = marked.filter((m) => fight.step - m.until < 15).map((m) => m.zone);
+      for (const b of fight.bullets) {
+        if (known.has(b.id)) continue;
+        known.add(b.id);
+        const speed = Math.hypot(b.vx, b.vy);
+        const x = b.x + (b.vx / speed) * 80;
+        const y = b.y + (b.vy / speed) * 80;
+        expect(recent.some((z) => covers(z, x, y))).toBe(true);
+      }
+    }
+    expect(known.size).toBeGreaterThan(5);
+  },
+);
+
+function covers(z: Zone, x: number, y: number): boolean {
+  if (z.shape === 'lane') return Math.abs(z.x - x) < z.half;
+  if (z.shape !== 'beam' && z.shape !== 'fan') return false;
+  const off = Math.abs(angleDiff(Math.atan2(y - z.y, x - z.x), z.angle));
+  return z.shape === 'fan' ? off < z.half + 0.01 : off * 80 < z.half;
+}
+
+it('a slam does not hit a player who just left the marked lane', () => {
+  for (const side of [-50, 50]) {
+    const fight = quietFight();
+    fight.boss.stage = 3;
+    fight.nextStep = 0;
+    fight.bag = [{ id: 'charge', label: 'x' }];
+    stepFight(fight, STAY);
+    fight.player.x = 180 + side;
+    fight.player.y = 580;
+    let slammed = -1;
+    while (slammed < 0 || fight.step - slammed < 24) {
+      stepFight(fight, STAY);
+      if (slammed < 0 && fight.events.some((e) => e.type === 'slam')) slammed = fight.step;
+    }
+    expect(fight.hitsTaken).toBe(0);
+  }
 });
 
 it('a player who never moves always loses', () => {
