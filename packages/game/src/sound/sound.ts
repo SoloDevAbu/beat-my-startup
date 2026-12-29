@@ -7,6 +7,8 @@ const AHEAD = 0.18;
 /** The same effect twice within this time is one effect. */
 const TOO_SOON = 0.04;
 const VOLUME = 1.2;
+/** Sound that has not come on after this many milliseconds is probably missing or blocked. */
+const START_WAIT = 300;
 
 /** Plays the music and the effects. Both are made while playing, so there are no sound files. */
 export class Sound {
@@ -18,6 +20,7 @@ export class Sound {
   /** True when the browser cannot play sound, and after `destroy`. */
   private off = false;
   private musicOn = false;
+  private waited = false;
   /** True while the page has paused the game. */
   private paused = false;
   private stage: 1 | 2 | 3 = 1;
@@ -40,6 +43,27 @@ export class Sound {
     this.step = 0;
     this.nextStepAt = context.currentTime + 0.05;
     this.musicOn = true;
+  }
+
+  /**
+   * Calls `then` once sound has come on, which takes a moment the first time. A device without sound
+   * delays only its first fight.
+   */
+  whenOn(then: () => void): void {
+    const { context } = this;
+    if (!context || context.state === 'running' || this.waited) {
+      then();
+      return;
+    }
+    const go = () => {
+      context.removeEventListener('statechange', check);
+      clearTimeout(timer);
+      this.waited = true;
+      then();
+    };
+    const check = () => context.state === 'running' && go();
+    const timer = setTimeout(go, START_WAIT);
+    context.addEventListener('statechange', check);
   }
 
   setStage(stage: 1 | 2 | 3): void {
@@ -79,10 +103,13 @@ export class Sound {
     this.context?.resume().catch(() => {});
   }
 
-  /** What the player hears, for a clip. Each caller gets its own track and may stop it. */
+  /**
+   * What the player hears, for a clip. Each caller gets its own track and may stop it. Null while
+   * sound is not on, because Firefox writes no video until a sound track delivers something.
+   */
   track(): MediaStreamTrack | null {
-    const context = this.open();
-    if (!context) return null;
+    const { context } = this;
+    if (context?.state !== 'running') return null;
     if (!this.recorder) {
       this.recorder = context.createMediaStreamDestination();
       this.synth?.connect(this.recorder);

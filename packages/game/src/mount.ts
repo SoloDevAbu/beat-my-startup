@@ -23,6 +23,8 @@ export async function mountFight(
 ): Promise<InternalHandle> {
   const { parent, config } = options;
   let destroyed = false;
+  /** Set while a fight waits for the sound to come on. */
+  let nextSeed: number | null = null;
   const sound = new Sound(composeSong(config), options.muted ?? false);
   const scene = new FightScene({
     config,
@@ -103,7 +105,16 @@ export async function mountFight(
         if (destroyed) return;
         // First, so that a recording which begins with the fight has a sound track to take.
         sound.start();
-        scene.begin(seed);
+        nextSeed = seed;
+        const begin = () => {
+          // A second call while waiting for the sound wins, and there is still only one fight.
+          if (destroyed || nextSeed === null) return;
+          const chosen = nextSeed;
+          nextSeed = null;
+          scene.begin(chosen);
+        };
+        if (internals.manualClock) begin();
+        else sound.whenOn(begin);
       },
       pause() {
         scene.setPaused(true);
