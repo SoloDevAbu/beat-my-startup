@@ -74,6 +74,14 @@ test('a maker with Pro puts a boss on another site', async ({ page, baseURL }) =
   shop.close();
 });
 
+test('no other page can be framed, whatever the spelling of its address', async ({ page }) => {
+  for (const path of ['/', '/pricing', '/edit/demo', '/g/demo', '/G/demo', '/EMBED/demo']) {
+    // A real visit, because the server answers other requests for a page differently.
+    const response = await page.goto(path);
+    expect(response?.headers()['x-frame-options'], path).toBe('SAMEORIGIN');
+  }
+});
+
 test('a maker subscribes to Pro, cancels it and gets a refund', async ({ page }, info) => {
   await page.goto('/pricing');
   await checkPage(page, 'pricing');

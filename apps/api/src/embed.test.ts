@@ -44,6 +44,18 @@ it('can be framed by any site, sandboxed, and only with Pro', async () => {
   expect(embed.headers.get('x-robots-tag')).toBe('noindex');
 });
 
+it('shows a page and not JSON when something is wrong', async () => {
+  const slash = await open('/embed/framed/');
+  expect(slash.headers.get('location')).toBe('/embed/framed');
+  const lost = await open('/embed/framed/extra');
+  expect(lost.status).toBe(404);
+  expect(lost.headers.get('content-type')).toContain('text/html');
+  const ASSETS = { fetch: async () => new Response('', { status: 500 }) };
+  const broken = await api.app.request('/embed/framed', {}, { ...api.env, ASSETS });
+  expect(broken.status).toBe(500);
+  expect(await broken.text()).toContain('try again later');
+});
+
 it('leaves every other page closed to other sites', async () => {
   for (const path of ['/g/framed', '/api/me', '/api/games/framed']) {
     expect((await open(path)).headers.get('x-frame-options')).toBe('SAMEORIGIN');
