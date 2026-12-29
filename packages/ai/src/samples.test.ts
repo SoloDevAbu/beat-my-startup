@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises';
+import { SKILLS, simulate } from '@bms/game/testing';
 import { type BossConfig, bossConfigSchema } from '@bms/shared';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { toBossConfig } from './boss/config.ts';
@@ -94,6 +95,19 @@ describe('the ten saved sites', () => {
       for (const b of bosses.slice(i + 1)) {
         expect(differences(a, b), `${a.bossName} and ${b.bossName}`).toBeGreaterThanOrEqual(3);
       }
+    }
+  });
+
+  it.each([
+    ['with AI answers', () => makeAll()],
+    ['with pre-written content only', () => makeAll(new FakeAiProvider('not json'))],
+  ])('can be beaten, but not by standing still, %s', async (_name, make) => {
+    const { bosses } = await make();
+    for (const boss of bosses) {
+      const outcomes = [1, 2, 3].map((seed) => simulate(boss, seed, SKILLS.skilled).outcome);
+      expect(outcomes, boss.bossName).toContain('win');
+      const idle = { ...SKILLS.beginner, speed: 0, dashSense: 0 };
+      expect(simulate(boss, 1, idle).outcome, boss.bossName).toBe('lose');
     }
   });
 
