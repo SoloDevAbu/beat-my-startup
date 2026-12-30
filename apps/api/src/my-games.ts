@@ -55,20 +55,24 @@ myGames.get('/', async (c) => {
   const { userId } = await getMaker(c);
   if (!userId) return fail(c, 401, 'not-signed-in', 'Please sign in first.');
   const db = createDb(c.env.DB);
-  const rows = await db
-    .select({ game: games, total })
-    .from(games)
-    .leftJoin(gameDays, eq(gameDays.gameId, games.id))
-    .where(eq(games.ownerId, userId))
-    .groupBy(games.id)
-    .orderBy(desc(games.createdAt));
+  const [rows, paid] = await Promise.all([
+    db
+      .select({ game: games, total })
+      .from(games)
+      .leftJoin(gameDays, eq(gameDays.gameId, games.id))
+      .where(eq(games.ownerId, userId))
+      .groupBy(games.id)
+      .orderBy(desc(games.createdAt)),
+    loadEntitlements(db, userId, Date.now()),
+  ]);
   const list = rows.map(({ game, total }) => ({
     ...game,
     bossName: gameWords(game.config).name,
     total,
   }));
-  const max = maxPublished(await loadEntitlements(db, userId, Date.now()));
-  return c.json(myGamesSchema.parse({ games: list, maxPublished: max }) satisfies MyGames);
+  return c.json(
+    myGamesSchema.parse({ games: list, maxPublished: maxPublished(paid) }) satisfies MyGames,
+  );
 });
 
 // Every route below gets a game that belongs to the maker. Someone else's game answers exactly like
@@ -77,8 +81,11 @@ myGames.get('/', async (c) => {
 myGames.use('/:slug/*', async (c, next) => {
   const slug = slugSchema.safeParse(c.req.param('slug'));
   if (!slug.success) return notFound(c);
-  const [game] = await createDb(c.env.DB).select().from(games).where(eq(games.slug, slug.data));
-  if (!game || !ownsGame(await getMaker(c), game)) return notFound(c);
+  const [[game], maker] = await Promise.all([
+    createDb(c.env.DB).select().from(games).where(eq(games.slug, slug.data)),
+    getMaker(c),
+  ]);
+  if (!game || !ownsGame(maker, game)) return notFound(c);
   c.set('game', game);
   return next();
 });
@@ -149,8 +156,11 @@ myGames.post('/:slug/unpublish', async (c) => {
 myGames.get('/:slug/stats', async (c) => {
   const db = createDb(c.env.DB);
   const ofGame = eq(gameDays.gameId, c.get('game').id);
-  const [sum] = await db.select(total).from(gameDays).where(ofGame);
-  const hasDays = gameFeatures(plansOfGame(await paidBy(c), c.get('game').id)).has('full-stats');
+  const [[sum], paid] = await Promise.all([
+    db.select(total).from(gameDays).where(ofGame),
+    paidBy(c),
+  ]);
+  const hasDays = gameFeatures(plansOfGame(paid, c.get('game').id)).has('full-stats');
   const days = hasDays
     ? await db.select().from(gameDays).where(ofGame).orderBy(desc(gameDays.day)).limit(30)
     : null;

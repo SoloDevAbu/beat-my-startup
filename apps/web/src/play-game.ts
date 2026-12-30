@@ -9,6 +9,7 @@ import {
   type SubmitPlay,
 } from '@bms/shared';
 import type { GameHandle } from '@bms/shared/game';
+import { loadMergeSet } from '@bms/shared/merge-sets';
 
 type WithoutToken<T> = T extends unknown ? Omit<T, 'token'> : never;
 /** What the server needs to know about one game that was played. */
@@ -64,6 +65,9 @@ export async function mountAny(
   hasLeft: () => boolean,
 ): Promise<GameHandle | null> {
   if (isMerge(config)) {
+    // The engine asks for the pictures too. Asking now loads both at the same time, and a failure
+    // here comes up again there.
+    loadMergeSet(config.set).catch(() => {});
     const { mountMerge } = await import('@bms/game/merge');
     if (hasLeft()) return null;
     return mountMerge({

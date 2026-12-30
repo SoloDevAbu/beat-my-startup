@@ -4,8 +4,9 @@ import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { APIError } from 'better-auth/api';
 import { betterAuth } from 'better-auth/minimal';
 import { magicLink } from 'better-auth/plugins/magic-link';
-import type { Context } from 'hono';
-import type { AppEnv } from './context.ts';
+import { type Context, Hono } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
+import { type AppEnv, fail } from './context.ts';
 import { magicLinkEmail } from './emails.ts';
 import { sha256 } from './hash.ts';
 import { logError } from './log.ts';
@@ -84,10 +85,12 @@ export function createAuth(env: Env, services: Services, requestUrl: string) {
           const allowed =
             (await useLimit(db, `login:${address}:${network}`, LIMITS.loginEmailsPerVisitor))
               .allowed &&
+            // Otherwise one visitor could write to a new stranger every few seconds.
+            (await useLimit(db, `login-emails:${network}`, LIMITS.loginEmailsPerNetwork)).allowed &&
             (await useLimit(db, `login:${address}`, LIMITS.loginEmailsPerAddress)).allowed;
           if (!allowed) {
             throw new APIError('TOO_MANY_REQUESTS', {
-              message: 'We already sent several links to this address. Please try again later.',
+              message: 'We already sent several links. Please try again later.',
             });
           }
           context?.setCookie(ASKED_COOKIE, await sha256(token), {
@@ -142,6 +145,24 @@ export function createAuth(env: Env, services: Services, requestUrl: string) {
 }
 
 export type Auth = ReturnType<typeof createAuth>;
+
+/**
+ * The parts of Better Auth that the site uses. It has about 25 more, such as changing a name or
+ * reading Google tokens, and nobody here needs them.
+ */
+export const authRoutes = new Hono<AppEnv>()
+  .use(
+    bodyLimit({
+      maxSize: 8_000,
+      onError: (c) => fail(c, 413, 'invalid-request', 'This request was refused.'),
+    }),
+  )
+  .on('POST', ['/sign-in/magic-link', '/sign-in/social', '/sign-out'], (c) =>
+    c.get('auth').handler(c.req.raw),
+  )
+  .on('GET', ['/magic-link/verify', '/callback/google', '/error'], (c) =>
+    c.get('auth').handler(c.req.raw),
+  );
 
 /** The only way to read the session. It also passes on the cookie of a session that was extended. */
 export async function getSession(c: Context<AppEnv>) {

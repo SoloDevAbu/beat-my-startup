@@ -1,0 +1,1 @@
+CREATE INDEX `games_status` ON `games` (`status`,`official`);

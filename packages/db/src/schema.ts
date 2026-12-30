@@ -115,6 +115,8 @@ export const games = sqliteTable(
     index('games_site_key').on(table.siteKey),
     index('games_owner_id').on(table.ownerId),
     index('games_maker_key_hash').on(table.makerKeyHash),
+    // For the public lists, and for the check against games that were taken down.
+    index('games_status').on(table.status, table.official),
   ],
 );
 

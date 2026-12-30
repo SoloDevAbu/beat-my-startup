@@ -1,10 +1,18 @@
-import { dareText, gameWords } from '@bms/shared';
+import { dareText, gameWords, type PublicGame } from '@bms/shared';
+import { useEffect, useState } from 'react';
 import { Link } from 'wouter';
-import { dareFor, fetchGame, messageOf } from './api.ts';
+import { dareFor, fetchGame, forgetPageGame, messageOf, pageGameFor } from './api.ts';
 import { Fight } from './fight.tsx';
 import { useLoad } from './use-load.ts';
 
 export function GamePage({ slug }: { slug: string }) {
+  // Used at once when it is there, so that the start screen never gives way to a loading text.
+  const [ready] = useState(() => pageGameFor(slug));
+  useEffect(forgetPageGame, []);
+  return ready ? <Game game={ready} /> : <LoadedGame slug={slug} />;
+}
+
+function LoadedGame({ slug }: { slug: string }) {
   const state = useLoad(slug, (signal) => fetchGame(slug, signal));
 
   if (!state) return <main className="page">Opening the game…</main>;
@@ -17,12 +25,15 @@ export function GamePage({ slug }: { slug: string }) {
       </main>
     );
   }
+  return <Game game={state.data} />;
+}
 
-  const { config, official, sponsored, showBranding, prizeLabel } = state.data;
+function Game({ game }: { game: PublicGame }) {
+  const { config, official, sponsored, showBranding, prizeLabel } = game;
   const words = gameWords(config);
-  const dare = dareFor(slug);
+  const dare = dareFor(game.slug);
   return (
-    <Fight game={state.data}>
+    <Fight game={game}>
       {!official && <p className="tag">Unofficial</p>}
       {sponsored && <p className="tag">Sponsored</p>}
       <h1>{words.name}</h1>

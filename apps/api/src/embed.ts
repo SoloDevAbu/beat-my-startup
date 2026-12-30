@@ -4,6 +4,7 @@ import { createMiddleware } from 'hono/factory';
 import { html } from 'hono/html';
 import type { AppEnv } from './context.ts';
 import { logError } from './log.ts';
+import { gamePreloads } from './preloads.ts';
 import { fillPage, findGameAndFeatures, gameStart, webApp } from './public-games.ts';
 import { EMBED_POLICY } from './security-policy.ts';
 import { simplePage } from './simple-page.ts';
@@ -20,7 +21,10 @@ export const embedHeaders = createMiddleware(async (c, next) => {
 /** The game at /embed/:slug, for the site of its maker. */
 export const embedPages = new Hono<AppEnv>()
   .get('/:slug', async (c) => {
-    const found = await findGameAndFeatures(c, c.req.param('slug'));
+    const [found, app] = await Promise.all([
+      findGameAndFeatures(c, c.req.param('slug')),
+      webApp(c),
+    ]);
     if (!found) return c.html(simplePage('No game here', ''), 404);
     const { shown, features } = found;
     const words = gameWords(shown.config);
@@ -32,7 +36,7 @@ export const embedPages = new Hono<AppEnv>()
     }
     const head = await html`<title>${words.name} | Beat My Startup</title>`;
     c.header('cache-control', 'no-cache');
-    return c.html(fillPage(await webApp(c), head, await gameStart(shown)));
+    return c.html(fillPage(app, [head, gamePreloads(app, shown)], await gameStart(shown)));
   })
   .get('/:slug/', (c) => c.redirect(`/embed/${encodeURIComponent(c.req.param('slug'))}`, 301))
   .get('*', (c) => c.html(simplePage('No game here', ''), 404))

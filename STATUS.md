@@ -150,9 +150,8 @@ and commit the migration. Never edit a migration that is already on `main`.
 - The editor asks before a link or a reload throws away unsaved changes, but not before the browser's
   Back button does.
 - A winner who reloads the page before typing an email must win again to get the prize.
-- Every request for a preview picture draws it again. With 20 visitors at once, one computer drew 91 a
-  second (half of them within 0.22 s) and served 257 home pages a second, without errors. That was the
-  local app, not Cloudflare. If a boss goes viral, store its picture in Cloudflare's cache.
+- The first request for a preview picture draws it, and Cloudflare's cache keeps it for a day in each
+  region. The cache was tested only on a local computer.
 
 ## Only the owner can do
 

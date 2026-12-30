@@ -37,6 +37,8 @@ export const LIMITS = {
   loginTriesPerVisitor: { max: 10, windowSeconds: 60 },
   /** Links to one address, asked for by one visitor. */
   loginEmailsPerVisitor: { max: 3, windowSeconds: 3_600 },
+  /** Links to any address, asked for by one visitor. An office shares this. */
+  loginEmailsPerNetwork: { max: 30, windowSeconds: 3_600 },
   /** Links to one address, whoever asks. Higher, because a stranger can use these up. */
   loginEmailsPerAddress: { max: 20, windowSeconds: 3_600 },
   /** A win can be turned into a prize for this long, and so can the link in the email. */

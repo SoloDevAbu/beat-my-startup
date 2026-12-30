@@ -21,12 +21,27 @@ test('a shared link shows its preview without scripts', async ({ browser, baseUR
 });
 
 test('the web app takes over a shared page without loading the game again', async ({ page }) => {
+  // The start screen must never give way to a loading text.
+  await page.addInitScript(() => {
+    new MutationObserver(() => {
+      if (document.body?.textContent?.includes('Opening the game')) {
+        document.documentElement.dataset.flashed = 'yes';
+      }
+    }).observe(document, { childList: true, subtree: true });
+  });
   const calls: string[] = [];
   page.on('request', (request) => calls.push(new URL(request.url()).pathname));
   await page.goto('/g/demo');
   // Only the web app has this button.
   await expect(page.getByRole('button', { name: 'Fight!' })).toBeEnabled({ timeout: 20_000 });
   expect(calls).not.toContain('/api/games/demo');
+  expect(await page.locator('html').getAttribute('data-flashed')).toBeNull();
+  // The page names the engine, so that it loads next to the app. A wrong name would load it twice.
+  const engine = await page
+    .locator('link[rel="modulepreload"][href*="/assets/"]')
+    .evaluateAll((links: HTMLLinkElement[]) => links.map((link) => new URL(link.href).pathname));
+  expect(engine.length).toBeGreaterThan(0);
+  for (const file of engine) expect(calls.filter((call) => call === file)).toHaveLength(1);
   await checkPage(page, 'shared-game');
 });
 

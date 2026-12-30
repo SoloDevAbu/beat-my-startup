@@ -11,6 +11,7 @@
     "./merge-art": "./src/merge/tokens.ts",
     "./merge-rules": "./src/merge/sim.ts",
     "./merge-testing": "./src/merge/bot.ts",
+    "./phaser-parts": "./phaser-parts.ts",
     "./testing": "./src/bots/simulate.ts"
   },
   "scripts": {

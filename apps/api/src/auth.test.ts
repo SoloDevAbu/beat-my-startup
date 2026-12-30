@@ -1,6 +1,6 @@
-import { games, sessions, users, verifications } from '@bms/db';
+import { games, rateLimits, sessions, users, verifications } from '@bms/db';
 import { meSchema } from '@bms/shared';
-import { eq } from 'drizzle-orm';
+import { eq, lte } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { createAuth } from './auth.ts';
@@ -79,6 +79,42 @@ it('limits links per address, but one visitor cannot use them all up', async () 
   for (let i = 0; i < 17; i++) expect(await ask()).toBe(200);
   expect(await ask()).toBe(429);
   expect(api.email.outbox.filter((m) => m.to === 'flood@example.com')).toHaveLength(20);
+});
+
+it('stops one visitor from writing to many strangers', async () => {
+  const { request } = api.browser();
+  let sent = 0;
+  for (let i = 0; i < 40; i++) {
+    // The limit per minute only slows a visitor down. As if a minute passed each time:
+    await api.db.delete(rateLimits).where(lte(rateLimits.expiresAt, new Date(Date.now() + 60_000)));
+    const json = { email: `stranger${i}@example.com` };
+    if ((await request('/api/auth/sign-in/magic-link', { json })).status === 200) sent++;
+  }
+  expect(sent).toBe(30);
+  // Others can still sign in.
+  await api.browser().signIn('not-a-stranger@example.com');
+});
+
+it('offers only the parts of the login library that the site uses', async () => {
+  const { request, signIn } = api.browser();
+  await signIn('parts@example.com');
+  for (const [path, json] of [
+    ['update-user', { name: 'x' }],
+    ['list-sessions', undefined],
+    ['get-session', undefined],
+    ['list-accounts', undefined],
+    ['get-access-token', { providerId: 'google' }],
+    ['sign-up/email', { email: 'a@example.com', password: 'long-enough-1', name: 'a' }],
+  ] as const) {
+    expect((await request(`/api/auth/${path}`, { json })).status, path).toBe(404);
+  }
+});
+
+it('refuses a login request that is far too large', async () => {
+  const json = { email: 'large@example.com', name: 'x'.repeat(10_000) };
+  const response = await api.browser().request('/api/auth/sign-in/magic-link', { json });
+  expect(response.status).toBe(413);
+  expect(api.email.outbox.some((m) => m.to === 'large@example.com')).toBe(false);
 });
 
 it('refuses requests that another site sends with the cookies of a visitor', async () => {

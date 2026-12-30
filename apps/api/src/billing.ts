@@ -75,11 +75,13 @@ billing.get('/', async (c) => {
   const session = await getSession(c);
   if (!session) return fail(c, 401, 'not-signed-in', 'Please sign in first.');
   const db = createDb(c.env.DB);
-  const paid = await loadEntitlements(db, session.user.id, Date.now());
-  const mine = await db
-    .select({ id: games.id, slug: games.slug })
-    .from(games)
-    .where(eq(games.ownerId, session.user.id));
+  const [paid, mine] = await Promise.all([
+    loadEntitlements(db, session.user.id, Date.now()),
+    db
+      .select({ id: games.id, slug: games.slug })
+      .from(games)
+      .where(eq(games.ownerId, session.user.id)),
+  ]);
   return c.json(
     billingSchema.parse({
       pro: paid.pro,
