@@ -11,7 +11,7 @@ import { magicLinkEmail } from './emails.ts';
 import { sha256 } from './hash.ts';
 import { logError } from './log.ts';
 import { claimDrafts } from './maker.ts';
-import { networkOf, useLimit } from './rate-limit.ts';
+import { hasRoom, networkOf, useLimit } from './rate-limit.ts';
 import type { Env, Services } from './services.ts';
 
 /** Public on purpose. It is used only together with fake services. */
@@ -80,13 +80,16 @@ export function createAuth(env: Env, services: Services, requestUrl: string) {
         sendMagicLink: async ({ email, token, url }, context) => {
           const address = email.toLowerCase();
           const network = networkOf(context?.headers?.get('cf-connecting-ip') ?? undefined);
-          // The visitor's own limit is lower and comes first, so that one visitor cannot use up
-          // the links of someone else's address.
+          const ofNetwork = `login-emails:${network}`;
+          // The visitor's own limit is lower and comes before the shared ones, so that one visitor
+          // cannot use up the links of others. A full network is refused before that, because such
+          // a try sends nothing and must not count for the visitor.
           const allowed =
+            (await hasRoom(db, ofNetwork, LIMITS.loginEmailsPerNetwork)) &&
             (await useLimit(db, `login:${address}:${network}`, LIMITS.loginEmailsPerVisitor))
               .allowed &&
             // Otherwise one visitor could write to a new stranger every few seconds.
-            (await useLimit(db, `login-emails:${network}`, LIMITS.loginEmailsPerNetwork)).allowed &&
+            (await useLimit(db, ofNetwork, LIMITS.loginEmailsPerNetwork)).allowed &&
             (await useLimit(db, `login:${address}`, LIMITS.loginEmailsPerAddress)).allowed;
           if (!allowed) {
             throw new APIError('TOO_MANY_REQUESTS', {

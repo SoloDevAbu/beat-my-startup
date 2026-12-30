@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "b32a848a-43a3-4aef-a32c-2802fc795289",
+  "id": "55e17410-71d9-4ab3-85ac-8bd50e51c0ff",
   "prevId": "4daf294d-401d-455d-93cd-3d80484039d6",
   "tables": {
     "accounts": {
@@ -376,9 +376,9 @@
           "columns": ["site_key"],
           "isUnique": false
         },
-        "games_owner_id": {
-          "name": "games_owner_id",
-          "columns": ["owner_id"],
+        "games_owner": {
+          "name": "games_owner",
+          "columns": ["owner_id", "status"],
           "isUnique": false
         },
         "games_maker_key_hash": {

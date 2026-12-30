@@ -91,6 +91,17 @@ it('stops one visitor from writing to many strangers', async () => {
     if ((await request('/api/auth/sign-in/magic-link', { json })).status === 200) sent++;
   }
   expect(sent).toBe(30);
+  // Refused tries sent nothing. So after the hour, someone who kept trying can sign in at once.
+  const passed = (ms: number) =>
+    api.db.delete(rateLimits).where(lte(rateLimits.expiresAt, new Date(Date.now() + ms)));
+  await api.db.update(rateLimits).set({ expiresAt: new Date(Date.now() + 300_000) });
+  const json = { email: 'patient@example.com' };
+  for (let i = 0; i < 4; i++) {
+    await passed(60_000);
+    expect((await request('/api/auth/sign-in/magic-link', { json })).status).toBe(429);
+  }
+  await passed(300_000);
+  expect((await request('/api/auth/sign-in/magic-link', { json })).status).toBe(200);
   // Others can still sign in.
   await api.browser().signIn('not-a-stranger@example.com');
 });

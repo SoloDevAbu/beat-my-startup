@@ -113,7 +113,8 @@ export const games = sqliteTable(
   },
   (table) => [
     index('games_site_key').on(table.siteKey),
-    index('games_owner_id').on(table.ownerId),
+    // With the status in it, because SQLite would otherwise pick `games_status` and read everybody's games.
+    index('games_owner').on(table.ownerId, table.status),
     index('games_maker_key_hash').on(table.makerKeyHash),
     // For the public lists, and for the check against games that were taken down.
     index('games_status').on(table.status, table.official),
