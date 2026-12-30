@@ -30,9 +30,13 @@ type Game = typeof games.$inferSelect;
 
 const CLAIM_MS = LIMITS.prizeClaimHours * 3_600_000;
 
-/** The prize that players can win now: it needs the plan and proof that the site is the maker's. */
-export async function activePrize(db: Db, game: Game, features: ReadonlySet<Feature>) {
-  if (game.status !== 'published' || !game.official || !features.has('prize-code')) return null;
+/** A prize needs the plan and proof that the site is the maker's. */
+export const canGivePrize = (game: Game, features: ReadonlySet<Feature>) =>
+  game.status === 'published' && game.official && features.has('prize-code');
+
+/** The prize that players can win now. */
+async function activePrize(db: Db, game: Game, features: ReadonlySet<Feature>) {
+  if (!canGivePrize(game, features)) return null;
   const [prize] = await db.select().from(prizeTable).where(eq(prizeTable.gameId, game.id));
   return prize ?? null;
 }

@@ -41,7 +41,7 @@ export async function showSitePage(
       ${content}
     </main>`;
   c.header('cache-control', 'no-cache');
-  return c.html(fillPage(await webApp(c), head, start));
+  return c.html(fillPage(await webApp(c), [head], start));
 }
 
 /** What search engines and shared links need: a title and preview for each page, and a sitemap. */

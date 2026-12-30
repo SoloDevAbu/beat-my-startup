@@ -244,3 +244,21 @@ Newest last. Each entry says what was chosen and why.
      for makers.
 102. **Pages about both games say "game", and pages of one game use its own words.** The boss stays on top of
      the home page, because it explains itself in one second.
+
+## Security and speed before launch
+
+103. **The game gets only the parts of Phaser that it uses** (`packages/game/phaser-parts.ts`). That halves
+     the engine, from 428 to 220 kB compressed. On a slow phone connection the boss was ready after 3.7
+     instead of 5.8 seconds. When a fight needs a new kind of Phaser object, add its file to the list
+     there. The playground (`pnpm playground`) still has all of Phaser, so also try the built site.
+104. **The Worker serves `/assets/`, not Cloudflare alone.** Built files never change, so browsers may keep
+     them for a year. Cloudflare answers a missing file with the home page, and the same rule would make
+     browsers keep that wrong answer for a year too. The Worker answers with 404 instead.
+105. **A game's page names its engine for the browser** (`apps/api/src/preloads.ts`), so it loads next to
+     the page's own code, not after it. Fonts are not preloaded: that made the first picture later.
+106. **Preview pictures stay in Cloudflare's cache for a day**, under a hash of everything drawn on them. A
+     changed boss gets a new picture at once, and nothing has to be deleted.
+107. **Only the login routes that the site uses are open.** Better Auth brings about 25 more, such as
+     changing a name to any length. A new kind of login must be added to `authRoutes`.
+108. **One network can ask for 30 login emails an hour**, on top of the limits for each address and visitor.
+     Otherwise one person could send our emails to hundreds of strangers.

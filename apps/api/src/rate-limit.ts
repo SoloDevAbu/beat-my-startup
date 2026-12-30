@@ -1,5 +1,5 @@
 import { type Db, rateLimits } from '@bms/db';
-import { lte, sql } from 'drizzle-orm';
+import { and, eq, gt, gte, lte, sql } from 'drizzle-orm';
 import type { Context } from 'hono';
 import { sha256 } from './hash.ts';
 
@@ -32,6 +32,16 @@ export async function useLimit(db: Db, key: string, { max, windowSeconds }: Limi
   const allowed = row.count <= max;
   const secondsLeft = Math.max(1, Math.ceil((row.expiresAt.getTime() - now) / 1_000));
   return { allowed, retryAfter: allowed ? null : secondsLeft };
+}
+
+/** Says whether a use of `key` would be allowed now, without counting one. */
+export async function hasRoom(db: Db, key: string, { max }: Limit): Promise<boolean> {
+  const isFull = and(
+    eq(rateLimits.key, await sha256(key)),
+    gt(rateLimits.expiresAt, new Date()),
+    gte(rateLimits.count, max),
+  );
+  return (await db.$count(rateLimits, isFull)) === 0;
 }
 
 /** The visitor's address. One home or server has a huge range of IPv6, so those are cut to it. */

@@ -44,7 +44,7 @@ const REAL_SETTINGS = [
 export interface Env extends Partial<Record<(typeof REAL_SETTINGS)[number], string>> {
   DB: D1Database;
   /** The built web app. */
-  ASSETS: { fetch(url: URL): Promise<Response> };
+  ASSETS: { fetch(file: URL | Request): Promise<Response> };
   /** `fake` needs no keys. `real` needs every one of `REAL_SETTINGS`. */
   SERVICES: string;
   /** Set for a test site, so that search engines do not list it next to the real one. */

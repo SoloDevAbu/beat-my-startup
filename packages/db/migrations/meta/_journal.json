@@ -57,6 +57,13 @@
       "when": 1798550520856,
       "tag": "0007_plays_indexes",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1798616733739,
+      "tag": "0008_games_indexes",
+      "breakpoints": true
     }
   ]
 }

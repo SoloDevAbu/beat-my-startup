@@ -1,5 +1,5 @@
 import { sampleBoss } from '@bms/shared/testing';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { createDb, type Db, games } from './index.ts';
 import { createTestD1 } from './testing.ts';
@@ -35,4 +35,10 @@ it('saves a game with safe defaults and reads the boss back unchanged', async ()
 it('does not allow two games with the same slug', async () => {
   await db.insert(games).values(game('2', 'same'));
   await expect(db.insert(games).values(game('3', 'same'))).rejects.toThrow();
+});
+
+it("counts a maker's published games without reading those of others", async () => {
+  const query = sql`EXPLAIN QUERY PLAN SELECT id FROM ${games} WHERE owner_id = 'a' AND status = 'published'`;
+  const [plan] = await db.all<{ detail: string }>(query);
+  expect(plan?.detail).toContain('games_owner (owner_id=? AND status=?)');
 });

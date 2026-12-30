@@ -16,6 +16,8 @@
       "/G/*",
       "/embed/*",
       "/my-data/*",
+      // Files that a browser keeps for good, see src/assets.ts.
+      "/assets/*",
       // The rest are in src/site-pages.ts. A page that is missing here still works, without its preview.
       "/",
       "/featured",

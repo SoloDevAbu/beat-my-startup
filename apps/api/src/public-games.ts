@@ -1,5 +1,5 @@
-import { gameFeatures, plansOfGame } from '@bms/core';
-import { createDb, games } from '@bms/db';
+import { gameFeatures, plansOfGame, readEntitlements } from '@bms/core';
+import { createDb, games, paymentEvents, prizes } from '@bms/db';
 import {
   type Dare,
   dareText,
@@ -12,11 +12,12 @@ import { and, eq } from 'drizzle-orm';
 import { type Context, Hono } from 'hono';
 import { html, raw } from 'hono/html';
 import { siteOrigin } from './auth.ts';
-import { loadEntitlements } from './billing.ts';
 import { CARD_SIZE, type CardPlay, drawCard } from './card/card.ts';
 import { type AppEnv, fail } from './context.ts';
+import { keepAtEdge } from './edge-cache.ts';
 import { logError } from './log.ts';
-import { activePrize } from './prizes.ts';
+import { gamePreloads } from './preloads.ts';
+import { canGivePrize } from './prizes.ts';
 import { findLeaderboard, findSharedPlay } from './scores.ts';
 
 /** A published game as anyone may see it. Drafts and hidden games answer null. */
@@ -29,15 +30,29 @@ export async function findGameAndFeatures(c: Context<AppEnv>, slugText: string) 
   const slug = slugSchema.safeParse(slugText);
   if (!slug.success) return null;
   const db = createDb(c.env.DB);
-  const [game] = await db
-    .select()
-    .from(games)
-    .where(and(eq(games.slug, slug.data), eq(games.status, 'published')));
+  const isLive = and(eq(games.slug, slug.data), eq(games.status, 'published'));
+  // One trip to the database, because it can be far away and every player waits for this.
+  const [[game], payments, [ownPrize]] = await db.batch([
+    db.select().from(games).where(isLive),
+    db
+      .select({ event: paymentEvents.event })
+      .from(paymentEvents)
+      .innerJoin(games, eq(games.ownerId, paymentEvents.accountId))
+      .where(isLive),
+    db
+      .select({ label: prizes.label })
+      .from(prizes)
+      .innerJoin(games, eq(games.id, prizes.gameId))
+      .where(isLive),
+  ]);
   if (!game) return null;
   const now = Date.now();
-  const paid = await loadEntitlements(db, game.ownerId, now);
+  const paid = readEntitlements(
+    payments.map(({ event }) => event),
+    now,
+  );
   const features = gameFeatures(plansOfGame(paid, game.id));
-  const prize = await activePrize(db, game, features);
+  const prize = (canGivePrize(game, features) && ownPrize) || null;
   const shown = publicGameSchema.parse({
     ...game,
     sponsored: game.sponsoredUntil !== null && game.sponsoredUntil.getTime() > now,
@@ -66,15 +81,22 @@ export const publicGames = new Hono<AppEnv>()
   })
   // The picture that a shared link shows. `?play=` makes it the score card of one fight.
   .get('/:slug/card.png', async (c) => {
-    const game = await findPublicGame(c, c.req.param('slug'));
+    const slug = c.req.param('slug');
+    const [game, play] = await Promise.all([
+      findPublicGame(c, slug),
+      findSharedPlay(createDb(c.env.DB), slug, c.req.query('play')),
+    ]);
     if (!game) return notFound(c);
     c.header('content-type', 'image/png');
     // Short, so that a game that is taken down also disappears here soon.
     c.header('cache-control', 'public, max-age=300');
     if (!game.official) c.header('x-robots-tag', 'noindex');
-    const play = await findSharedPlay(createDb(c.env.DB), game.slug, c.req.query('play'));
-    const { host } = new URL(siteOrigin(c.env, c.req.url));
-    return c.body(await drawCard(game, `${host}/g/${game.slug}`, play));
+    const address = `${new URL(siteOrigin(c.env, c.req.url)).host}/g/${game.slug}`;
+    // Drawing is the most work that a visitor can ask for, and one link can have many readers.
+    const picture = await keepAtEdge(c, 'card', { game, address, play }, () =>
+      drawCard(game, address, play),
+    );
+    return c.body(picture);
   });
 
 /**
@@ -87,13 +109,17 @@ export const gamePages = new Hono<AppEnv>()
     c.redirect(`/g/${encodeURIComponent(c.req.param('slug').toLowerCase())}`, 301),
   )
   .get('/:slug', async (c) => {
-    const game = await findPublicGame(c, c.req.param('slug'));
-    if (!game) return missingPage(c);
+    const slug = c.req.param('slug');
     const shareId = c.req.query('play');
-    const play = await findSharedPlay(createDb(c.env.DB), game.slug, shareId);
+    const [game, play, app] = await Promise.all([
+      findPublicGame(c, slug),
+      findSharedPlay(createDb(c.env.DB), slug, shareId),
+      webApp(c),
+    ]);
+    if (!game) return missingPage(c);
     const url = new URL(`/g/${game.slug}`, siteOrigin(c.env, c.req.url));
     const head = await gameHead(game, url, play && shareId ? { ...play, shareId } : null);
-    const page = fillPage(await webApp(c), head, await gameStart(game, play));
+    const page = fillPage(app, [head, gamePreloads(app, game)], await gameStart(game, play));
     c.header('cache-control', 'no-cache');
     if (!game.official) c.header('x-robots-tag', 'noindex');
     return c.html(page);
@@ -119,7 +145,7 @@ export async function webApp(c: Context<AppEnv>): Promise<string> {
 async function missingPage(c: Context<AppEnv>) {
   const head = await html`<title>No game here | Beat My Startup</title>`;
   c.header('x-robots-tag', 'noindex');
-  return c.html(fillPage(await webApp(c), head, ''), 404);
+  return c.html(fillPage(await webApp(c), [head], ''), 404);
 }
 
 function gameHead(game: PublicGame, page: URL, play: (CardPlay & { shareId: string }) | null) {
@@ -185,9 +211,9 @@ export function gameStart(game: PublicGame, play?: CardPlay) {
 }
 
 /** `apps/web/index.html` marks the two places. */
-export function fillPage(page: string, head: unknown, body: unknown): string {
+export function fillPage(page: string, heads: unknown[], body: unknown): string {
   const parts = /^(.*)<!--head-->.*<!--\/head-->(.*)<!--app-->(.*)$/s.exec(page);
   if (!parts) throw new Error('The web app has no marks for the server to fill');
   const [, start, middle, end] = parts;
-  return `${start}${head}${middle}${body}${end}`;
+  return `${start}${heads.join('')}${middle}${body}${end}`;
 }

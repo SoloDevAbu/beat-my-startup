@@ -6,7 +6,8 @@ import { HTTPException } from 'hono/http-exception';
 import { secureHeaders } from 'hono/secure-headers';
 import { account } from './account.ts';
 import { admin } from './admin.ts';
-import { createAuth, getSession, googleIsSetUp } from './auth.ts';
+import { assetFiles } from './assets.ts';
+import { authRoutes, createAuth, getSession, googleIsSetUp } from './auth.ts';
 import { billing, paymentWebhook } from './billing.ts';
 import { type AppEnv, fail } from './context.ts';
 import { createGame } from './create-game.ts';
@@ -46,6 +47,8 @@ export function createApp(getServices: (env: Env) => Services) {
     await next();
     c.res.headers.set('content-security-policy', PAGE_POLICY);
   });
+  // Before the services, because these are only files.
+  app.route('/assets', assetFiles);
   app.use(async (c, next) => {
     const services = getServices(c.env);
     c.set('services', services);
@@ -58,7 +61,7 @@ export function createApp(getServices: (env: Env) => Services) {
     return c.json({ ok: true });
   });
 
-  app.on(['GET', 'POST'], '/api/auth/*', (c) => c.get('auth').handler(c.req.raw));
+  app.route('/api/auth', authRoutes);
   app.route('/api/dev/inbox', devInbox);
 
   app.route('/api/dev/sites', devSites);
